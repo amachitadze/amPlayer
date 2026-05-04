@@ -271,37 +271,6 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                     transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
                     className="w-full h-full bg-white rounded-full shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] flex items-center justify-center p-3 sm:p-4 border-[10px] sm:border-[20px] border-white ring-1 ring-gray-100 relative z-10"
                   >
-                    {/* Visualization Waves - Integrated into the Border */}
-                    <AnimatePresence>
-                      {isPlaying && (
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                          <div className="w-full h-full relative">
-                            {[...Array(60)].map((_, i) => (
-                              <motion.div
-                                key={i}
-                                initial={{ height: 4, opacity: 0 }}
-                                animate={{ 
-                                  height: [4, Math.random() * 40 + 20, 4],
-                                  opacity: [0.1, 0.4, 0.1]
-                                }}
-                                transition={{ 
-                                  duration: 0.3 + Math.random() * 0.4,
-                                  repeat: Infinity,
-                                  delay: i * 0.01
-                                }}
-                                className="absolute w-[2px] sm:w-[3px] bg-primary-500 rounded-full"
-                                style={{
-                                  left: '50%',
-                                  top: '50%',
-                                  transform: `translate(-50%, -50%) rotate(${i * 6}deg) translateY(-110px) sm:translateY(-150px) md:translateY(-190px)`
-                                }}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </AnimatePresence>
-
                     <div className="w-full h-full rounded-full bg-gradient-to-tr from-gray-200 via-gray-50 to-gray-200 flex items-center justify-center overflow-hidden relative">
                       <img src="https://i.postimg.cc/28P4hW7Y/App-icon-Player.png" alt="Vinyl Logo" className="w-2/3 h-2/3 object-contain opacity-20" />
                       <div className="absolute inset-0 border-[40px] sm:border-[60px] md:border-[80px] border-black/5 rounded-full" />

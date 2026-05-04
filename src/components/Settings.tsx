@@ -48,56 +48,39 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
             </button>
           </div>
 
-          <div className="space-y-8">
-            {/* Theme Selection */}
-            <div>
-              <div className="flex items-center space-x-3 mb-4">
-                <Palette size={18} className="text-[var(--text-muted)]" />
-                <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.theme}</label>
+          <div className="space-y-6">
+            {/* Theme & Language Selection */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div className="flex items-center space-x-3 mb-2">
+                  <Palette size={16} className="text-[var(--text-muted)]" />
+                  <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.theme}</label>
+                </div>
+                <select 
+                  value={theme}
+                  onChange={(e) => setTheme(e.target.value as Theme)}
+                  className="w-full bg-[var(--bg-main)] text-[var(--text-main)] border border-[var(--border-color)] rounded-xl p-3 font-bold text-sm focus:outline-none focus:border-primary-500 appearance-none cursor-pointer"
+                >
+                  <option value="light">{translations.common.themes.light}</option>
+                  <option value="dark">{translations.common.themes.dark}</option>
+                  <option value="retro">{translations.common.themes.retro}</option>
+                  <option value="cyberpunk">{translations.common.themes.cyberpunk}</option>
+                </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                {(['light', 'dark', 'retro', 'cyberpunk'] as Theme[]).map((tKey) => (
-                  <button
-                    key={tKey}
-                    onClick={() => setTheme(tKey)}
-                    className={`py-3 px-4 rounded-xl font-bold transition-all border-2 text-sm text-left flex items-center justify-between ${
-                      theme === tKey 
-                      ? 'bg-black text-white border-black shadow-md' 
-                      : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-transparent hover:border-[var(--border-color)]'
-                    }`}
-                  >
-                    <span>{translations.common.themes[tKey]}</span>
-                    <div className={`w-3 h-3 rounded-full theme-preview-${tKey} border border-white/20 shadow-sm`} />
-                  </button>
-                ))}
-              </div>
-            </div>
 
-            {/* Language Selection */}
-            <div>
-              <div className="flex items-center space-x-3 mb-4">
-                <Globe size={18} className="text-[var(--text-muted)]" />
-                <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.language}</label>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { key: 'ka', label: 'ქართული' },
-                  { key: 'en', label: 'English' },
-                  { key: 'ru', label: 'Русский' },
-                  { key: 'es', label: 'Español' }
-                ].map((lang) => (
-                  <button
-                    key={lang.key}
-                    onClick={() => setLanguage(lang.key as Language)}
-                    className={`py-3 rounded-xl font-bold transition-all border-2 ${
-                      language === lang.key 
-                      ? 'bg-black text-white border-black shadow-md' 
-                      : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-transparent hover:border-[var(--border-color)]'
-                    }`}
-                  >
-                    {lang.label}
-                  </button>
-                ))}
+              <div>
+                <div className="flex items-center space-x-3 mb-2">
+                  <Globe size={16} className="text-[var(--text-muted)]" />
+                  <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.language}</label>
+                </div>
+                <select 
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value as Language)}
+                  className="w-full bg-[var(--bg-main)] text-[var(--text-main)] border border-[var(--border-color)] rounded-xl p-3 font-bold text-sm focus:outline-none focus:border-primary-500 appearance-none cursor-pointer"
+                >
+                  <option value="ka">ქართული</option>
+                  <option value="es">Español</option>
+                </select>
               </div>
             </div>
 
@@ -110,14 +93,14 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={handleExport}
-                  className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-4 rounded-xl font-bold transition-all"
+                  className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-3 rounded-xl font-bold transition-all text-sm"
                 >
-                  <Download size={18} />
+                  <Download size={16} />
                   <span>{translations.common.export}</span>
                 </button>
-                <label className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-4 rounded-xl font-bold transition-all cursor-pointer text-center">
-                  <Upload size={18} />
-                  <span className="ml-3">{translations.common.import}</span>
+                <label className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-3 rounded-xl font-bold transition-all cursor-pointer text-center text-sm">
+                  <Upload size={16} />
+                  <span className="ml-2">{translations.common.import}</span>
                   <input type="file" accept=".json" onChange={handleImport} className="hidden" />
                 </label>
               </div>
@@ -133,9 +116,9 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                     onClose();
                   }
                 }}
-                className="w-full flex items-center justify-center space-x-3 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white py-4 rounded-xl font-bold transition-all group"
+                className="w-full flex items-center justify-center space-x-3 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white py-3 rounded-xl font-bold transition-all group text-sm"
                >
-                 <Trash2 size={18} />
+                 <Trash2 size={16} />
                  <span>Reset All Data</span>
                </button>
             </div>
