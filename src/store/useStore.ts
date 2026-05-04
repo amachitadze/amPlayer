@@ -1,0 +1,117 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { ka } from '../locales/ka';
+import { es } from '../locales/es';
+import { STORAGE_KEY } from '../config';
+
+/**
+ * ტიპების განსაზღვრა
+ */
+export type Language = 'ka' | 'es';
+
+export interface Playlist {
+  id: string; // YouTube პლეილისტის ID
+  title: string;
+  addedAt: number;
+}
+
+interface AppState {
+  language: Language;
+  playlists: Playlist[];
+  currentPlaylistId: string | null;
+  currentVideoId: string | null;
+  isPlaying: boolean;
+  showVideo: boolean;
+  isShuffled: boolean;
+  repeatMode: 'none' | 'all' | 'one';
+  showQueue: boolean;
+  favorites: string[];
+  
+  // ფუნქციები
+  setLanguage: (lang: Language) => void;
+  addPlaylist: (playlist: Playlist) => void;
+  removePlaylist: (id: string) => void;
+  renamePlaylist: (id: string, newTitle: string) => void;
+  setCurrentPlaylist: (id: string | null) => void;
+  setPlaylists: (playlists: Playlist[]) => void;
+  setIsPlaying: (playing: boolean) => void;
+  setShowVideo: (show: boolean) => void;
+  setShowQueue: (show: boolean) => void;
+  toggleShuffle: () => void;
+  toggleRepeat: () => void;
+  toggleFavorite: (videoId: string) => void;
+  
+  // თარგმანების დამხმარე ფუნქცია
+  t: () => typeof ka;
+}
+
+/**
+ * Zustand Store - მართავს აპლიკაციის გლობალურ მდგომარეობას
+ */
+export const useStore = create<AppState>()(
+  persist(
+    (set, get) => ({
+      language: 'ka',
+      playlists: [],
+      currentPlaylistId: null,
+      currentVideoId: null,
+      isPlaying: false,
+      showVideo: false,
+      isShuffled: false,
+      repeatMode: 'none',
+      showQueue: false,
+      favorites: [],
+
+      setLanguage: (language) => set({ language }),
+      
+      addPlaylist: (playlist) => set((state) => ({
+        playlists: [playlist, ...state.playlists]
+      })),
+
+      removePlaylist: (id) => set((state) => ({
+        playlists: state.playlists.filter(p => p.id !== id),
+        currentPlaylistId: state.currentPlaylistId === id ? null : state.currentPlaylistId
+      })),
+
+      renamePlaylist: (id, newTitle) => set((state) => ({
+        playlists: state.playlists.map(p => p.id === id ? { ...p, title: newTitle } : p)
+      })),
+
+      setCurrentPlaylist: (currentPlaylistId) => set({ currentPlaylistId }),
+      
+      setPlaylists: (playlists) => set({ playlists }),
+      
+      setIsPlaying: (isPlaying) => set({ isPlaying }),
+
+      setShowVideo: (showVideo) => set({ showVideo }),
+
+      setShowQueue: (showQueue) => set({ showQueue }),
+
+      toggleShuffle: () => set((state) => ({ isShuffled: !state.isShuffled })),
+
+      toggleRepeat: () => set((state) => {
+        const modes: ('none' | 'all' | 'one')[] = ['none', 'all', 'one'];
+        const currentIndex = modes.indexOf(state.repeatMode);
+        const nextIndex = (currentIndex + 1) % modes.length;
+        return { repeatMode: modes[nextIndex] };
+      }),
+
+      toggleFavorite: (videoId) => set((state) => {
+        const isFavorite = state.favorites.includes(videoId);
+        if (isFavorite) {
+          return { favorites: state.favorites.filter(id => id !== videoId) };
+        } else {
+          return { favorites: [videoId, ...state.favorites] };
+        }
+      }),
+
+      t: () => {
+        const lang = get().language;
+        return lang === 'ka' ? ka : es;
+      }
+    }),
+    {
+      name: STORAGE_KEY,
+    }
+  )
+);
