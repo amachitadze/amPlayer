@@ -1,12 +1,12 @@
 import React from 'react';
-import { useStore, Language, Playlist } from '../store/useStore';
-import { X, Globe, Download, Upload, Trash2 } from 'lucide-react';
+import { useStore, Language, Playlist, Theme } from '../store/useStore';
+import { X, Globe, Download, Upload, Trash2, Palette } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { exportData } from '../lib/utils';
 import { STORAGE_KEY } from '../config';
 
 export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => {
-  const { language, setLanguage, playlists, setPlaylists, t } = useStore();
+  const { language, setLanguage, theme, setTheme, playlists, setPlaylists, t } = useStore();
   const translations = t();
 
   const handleExport = () => {
@@ -34,39 +34,65 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm px-4">
         <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className="w-full max-w-lg bg-white p-6 md:p-10 rounded-xl shadow-2xl mx-4"
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          className="w-full max-w-lg bg-[var(--surface)] p-6 md:p-10 rounded-xl shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar"
         >
           <div className="flex justify-between items-center mb-8">
-            <h3 className="text-xl font-bold text-gray-900 tracking-tight">{translations.common.settings}</h3>
-            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
+            <h3 className="text-xl font-bold text-[var(--text-main)] tracking-tight">{translations.common.settings}</h3>
+            <button onClick={onClose} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]">
               <X size={20} />
             </button>
           </div>
 
           <div className="space-y-8">
+            {/* Theme Selection */}
+            <div>
+              <div className="flex items-center space-x-3 mb-4">
+                <Palette size={18} className="text-[var(--text-muted)]" />
+                <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.theme}</label>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {(['light', 'dark', 'retro', 'cyberpunk'] as Theme[]).map((tKey) => (
+                  <button
+                    key={tKey}
+                    onClick={() => setTheme(tKey)}
+                    className={`py-3 px-4 rounded-xl font-bold transition-all border-2 text-sm text-left flex items-center justify-between ${
+                      theme === tKey 
+                      ? 'bg-black text-white border-black shadow-md' 
+                      : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-transparent hover:border-[var(--border-color)]'
+                    }`}
+                  >
+                    <span>{translations.common.themes[tKey]}</span>
+                    <div className={`w-3 h-3 rounded-full theme-preview-${tKey} border border-white/20 shadow-sm`} />
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Language Selection */}
             <div>
               <div className="flex items-center space-x-3 mb-4">
-                <Globe size={18} className="text-gray-400" />
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{translations.common.language}</label>
+                <Globe size={18} className="text-[var(--text-muted)]" />
+                <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.language}</label>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { key: 'ka', label: 'ქართული' },
+                  { key: 'en', label: 'English' },
+                  { key: 'ru', label: 'Русский' },
                   { key: 'es', label: 'Español' }
                 ].map((lang) => (
                   <button
                     key={lang.key}
                     onClick={() => setLanguage(lang.key as Language)}
-                    className={`py-4 rounded-xl font-bold transition-all border-2 ${
+                    className={`py-3 rounded-xl font-bold transition-all border-2 ${
                       language === lang.key 
                       ? 'bg-black text-white border-black shadow-md' 
-                      : 'bg-white text-gray-400 border-gray-100 hover:border-gray-200'
+                      : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-transparent hover:border-[var(--border-color)]'
                     }`}
                   >
                     {lang.label}
@@ -78,18 +104,18 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
             {/* Data Management */}
             <div>
               <div className="flex items-center space-x-3 mb-4">
-                <Download size={18} className="text-gray-400" />
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Data Management</label>
+                <Download size={18} className="text-[var(--text-muted)]" />
+                <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Data Management</label>
               </div>
-              <div className="flex flex-col md:flex-row gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={handleExport}
-                  className="flex-1 flex items-center justify-center space-x-3 bg-gray-50 hover:bg-gray-100 text-gray-900 py-4 rounded-xl font-bold transition-all"
+                  className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-4 rounded-xl font-bold transition-all"
                 >
                   <Download size={18} />
                   <span>{translations.common.export}</span>
                 </button>
-                <label className="flex-1 flex items-center justify-center space-x-3 bg-gray-50 hover:bg-gray-100 text-gray-900 py-4 rounded-xl font-bold transition-all cursor-pointer text-center">
+                <label className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-4 rounded-xl font-bold transition-all cursor-pointer text-center">
                   <Upload size={18} />
                   <span className="ml-3">{translations.common.import}</span>
                   <input type="file" accept=".json" onChange={handleImport} className="hidden" />
@@ -98,7 +124,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
             </div>
 
             {/* Reset / Danger Zone */}
-            <div className="pt-6 border-t border-gray-50">
+            <div className="pt-6 border-t border-[var(--border-color)]">
                <button 
                 onClick={() => {
                   if (confirm(translations.messages.confirmDelete)) {
@@ -107,7 +133,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                     onClose();
                   }
                 }}
-                className="w-full flex items-center justify-center space-x-3 text-red-500 hover:bg-red-50 py-4 rounded-xl font-bold transition-all"
+                className="w-full flex items-center justify-center space-x-3 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white py-4 rounded-xl font-bold transition-all group"
                >
                  <Trash2 size={18} />
                  <span>Reset All Data</span>

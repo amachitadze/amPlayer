@@ -14,7 +14,14 @@ export const es = {
     import: 'Importar',
     settings: 'Ajustes',
     language: 'Idioma',
-    playlists: 'Listas',
+    theme: 'Tema',
+    themes: {
+      light: 'Blanco Simple',
+      dark: 'Oscuro',
+      retro: 'Retro',
+      cyberpunk: 'Cyberpunk'
+    },
+    playlists: 'Listas de reproducción',
     noPlaylists: 'No hay listas',
     nowPlaying: 'Reproduciendo ahora',
     emptyQueue: 'Cola vacía',

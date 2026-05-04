@@ -8,6 +8,7 @@ import { STORAGE_KEY } from '../config';
  * ტიპების განსაზღვრა
  */
 export type Language = 'ka' | 'es';
+export type Theme = 'light' | 'dark' | 'retro' | 'cyberpunk';
 
 export interface Playlist {
   id: string; // YouTube პლეილისტის ID
@@ -17,6 +18,7 @@ export interface Playlist {
 
 interface AppState {
   language: Language;
+  theme: Theme;
   playlists: Playlist[];
   currentPlaylistId: string | null;
   currentVideoId: string | null;
@@ -29,6 +31,7 @@ interface AppState {
   
   // ფუნქციები
   setLanguage: (lang: Language) => void;
+  setTheme: (theme: Theme) => void;
   addPlaylist: (playlist: Playlist) => void;
   removePlaylist: (id: string) => void;
   renamePlaylist: (id: string, newTitle: string) => void;
@@ -52,6 +55,7 @@ export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
       language: 'ka',
+      theme: 'light',
       playlists: [],
       currentPlaylistId: null,
       currentVideoId: null,
@@ -63,6 +67,7 @@ export const useStore = create<AppState>()(
       favorites: [],
 
       setLanguage: (language) => set({ language }),
+      setTheme: (theme) => set({ theme }),
       
       addPlaylist: (playlist) => set((state) => ({
         playlists: [playlist, ...state.playlists]

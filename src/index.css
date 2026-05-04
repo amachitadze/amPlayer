@@ -3,16 +3,65 @@
 
 @theme {
   --font-sans: "Inter", "Noto Sans Georgian", ui-sans-serif, system-ui, sans-serif;
-  --color-primary-500: #fdc202;
-  --color-primary-600: #e5af02;
   --radius-xl: 12px;
   --radius-2xl: 12px;
   --radius-3xl: 12px;
+  
+  --color-primary-50: var(--primary-50);
+  --color-primary-500: var(--primary-500);
+}
+
+:root {
+  --primary-50: #FFF9E6;
+  --primary-500: #fdc202;
+  --bg-main: #F9FAFB;
+  --surface: #FFFFFF;
+  --text-main: #111827;
+  --text-muted: #6B7280;
+  --border-color: #F3F4F6;
+  --card-bg: #FFFFFF;
+  --card-hover: #F9FAFB;
+}
+
+[data-theme='dark'] {
+  --primary-50: #1E1B00;
+  --primary-500: #fdc202;
+  --bg-main: #0F172A;
+  --surface: #1E293B;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+  --border-color: #334155;
+  --card-bg: #1E293B;
+  --card-hover: #334155;
+}
+
+[data-theme='retro'] {
+  --primary-50: #FDF5E6;
+  --primary-500: #D2691E;
+  --bg-main: #F5DEB3;
+  --surface: #FFF8DC;
+  --text-main: #5D4037;
+  --text-muted: #8D6E63;
+  --border-color: #D2B48C;
+  --card-bg: #FFF8DC;
+  --card-hover: #F5DEB3;
+}
+
+[data-theme='cyberpunk'] {
+  --primary-50: #2D0031;
+  --primary-500: #FF00FF;
+  --bg-main: #0D0221;
+  --surface: #190E4F;
+  --text-main: #00FF9F;
+  --text-muted: #FF00FF;
+  --border-color: #FF00FF;
+  --card-bg: #190E4F;
+  --card-hover: #2D0031;
 }
 
 @layer base {
   body {
-    @apply bg-[#F9FAFB] text-gray-900 antialiased h-screen overflow-hidden;
+    @apply bg-[var(--bg-main)] text-[var(--text-main)] antialiased h-screen overflow-hidden transition-colors duration-300;
   }
 }
 

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { Player } from './components/Player';
 import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
+import { useStore } from './store/useStore';
 
 /**
  * მთავარი აპლიკაციის კომპონენტი
@@ -11,9 +12,14 @@ export default function App() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const theme = useStore((state) => state.theme);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   return (
-    <div className="flex h-screen w-full bg-[#F9FAFB] overflow-hidden">
+    <div className="flex h-screen w-full bg-[var(--bg-main)] overflow-hidden transition-colors duration-300">
       {/* მარცხენა მენიუ */}
       <Sidebar 
         isOpen={isMenuOpen}

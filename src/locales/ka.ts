@@ -14,6 +14,13 @@ export const ka = {
     import: 'იმპორტი',
     settings: 'პარამეტრები',
     language: 'ენა',
+    theme: 'თემა',
+    themes: {
+      light: 'სადა თეთრი',
+      dark: 'მუქი',
+      retro: 'რეტრო',
+      cyberpunk: 'კიბერპანკი'
+    },
     playlists: 'პლეილისტები',
     noPlaylists: 'პლეილისტები არ არის',
     nowPlaying: 'ახლა უკრავს',

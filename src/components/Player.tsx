@@ -37,9 +37,31 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [prevVideoTitle, setPrevVideoTitle] = useState('');
 
   const currentVideoId = playlistItems[currentIndex] || null;
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
+
+  // Desktop Notifications
+  useEffect(() => {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+  }, []);
+
+  const showNotification = (title: string, author: string) => {
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification("Avma Play - Now Playing", {
+          body: `${title} - ${author}`,
+          icon: "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png",
+          silent: false
+        });
+      } catch (e) {
+        console.warn("Notification failed", e);
+      }
+    }
+  };
 
   const updatePlaylistInfo = () => {
     if (playerRef.current && typeof playerRef.current.getPlaylist === 'function') {
@@ -47,6 +69,13 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       const index = playerRef.current.getPlaylistIndex() || 0;
       setPlaylistItems(list);
       setCurrentIndex(index);
+
+      // Notify on track change
+      const videoData = playerRef.current.getVideoData?.();
+      if (videoData && videoData.title && videoData.title !== prevVideoTitle) {
+        setPrevVideoTitle(videoData.title);
+        showNotification(videoData.title, videoData.author || "YouTube");
+      }
     }
   };
 
@@ -178,12 +207,12 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   if (!currentPlaylistId || (currentPlaylistId === 'favorites' && favorites.length === 0)) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[#F9FAFB]">
+      <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[var(--bg-main)]">
         <header className="absolute top-0 left-0 right-0 p-6 flex lg:hidden items-center justify-between z-20">
-          <button onClick={onOpenMenu} className="p-3 bg-white shadow-sm rounded-xl text-gray-900 active:scale-95 transition-transform">
+          <button onClick={onOpenMenu} className="p-3 bg-[var(--surface)] shadow-sm rounded-xl text-[var(--text-main)] active:scale-95 transition-transform">
             <Menu size={24} />
           </button>
-          <span className="font-bold text-lg text-gray-900">{translations.common.appName}</span>
+          <span className="font-bold text-lg text-[var(--text-main)]">{translations.common.appName}</span>
           <div className="w-12" />
         </header>
 
@@ -191,12 +220,12 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           <motion.div 
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="w-24 h-24 bg-white rounded-xl shadow-sm border border-gray-100 flex items-center justify-center mx-auto mb-8"
+            className="w-24 h-24 bg-[var(--surface)] rounded-xl shadow-sm border border-[var(--border-color)] flex items-center justify-center mx-auto mb-8"
           >
-            {currentPlaylistId === 'favorites' ? <Heart className="text-red-200" size={40} /> : <Music className="text-gray-200" size={40} />}
+            {currentPlaylistId === 'favorites' ? <Heart className="text-red-200" size={40} /> : <Music className="text-[var(--text-muted)]" size={40} />}
           </motion.div>
-          <h2 className="text-2xl font-black text-gray-900 tracking-tight">{translations.common.appName}</h2>
-          <p className="text-gray-400 text-sm leading-relaxed">
+          <h2 className="text-2xl font-black text-[var(--text-main)] tracking-tight">{translations.common.appName}</h2>
+          <p className="text-[var(--text-muted)] text-sm leading-relaxed">
             {currentPlaylistId === 'favorites' 
               ? ((translations.common as any).emptyFavorites || 'Your favorites list is empty.') 
               : translations.common.noPlaylists}
@@ -207,7 +236,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-[#F9FAFB] relative h-full overflow-hidden">
+    <div className="flex-1 flex flex-col bg-[var(--bg-main)] relative h-full overflow-hidden">
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-64 sm:pb-80">
         <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 items-center justify-center pt-8">
@@ -216,10 +245,10 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           <div className="hidden lg:flex w-full items-center justify-end mb-8 shrink-0">
             <button 
               onClick={() => setShowVideo(!showVideo)}
-              className={`flex items-center space-x-3 px-6 py-3 rounded-xl font-bold text-sm transition-all border border-gray-100 ${
+              className={`flex items-center space-x-3 px-6 py-3 rounded-xl font-bold text-sm transition-all border border-[var(--border-color)] ${
                 showVideo 
                 ? 'bg-primary-500 text-black shadow-lg scale-105' 
-                : 'bg-white text-gray-600 opacity-80 hover:opacity-100 hover:border-gray-200'
+                : 'bg-[var(--surface)] text-[var(--text-muted)] opacity-80 hover:opacity-100 hover:border-primary-500'
               }`}
             >
               {showVideo ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -228,7 +257,6 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           </div>
 
           <div className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-8">
-            {/* Visual View (Vinyl) */}
             <AnimatePresence mode="wait">
               {!showVideo && (
                 <motion.div
@@ -241,8 +269,39 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   <motion.div 
                     animate={{ rotate: isPlaying ? 360 : 0 }}
                     transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                    className="w-full h-full bg-white rounded-full shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] flex items-center justify-center p-3 sm:p-4 border-[10px] sm:border-[20px] border-white ring-1 ring-gray-100"
+                    className="w-full h-full bg-white rounded-full shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] flex items-center justify-center p-3 sm:p-4 border-[10px] sm:border-[20px] border-white ring-1 ring-gray-100 relative z-10"
                   >
+                    {/* Visualization Waves - Integrated into the Border */}
+                    <AnimatePresence>
+                      {isPlaying && (
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                          <div className="w-full h-full relative">
+                            {[...Array(60)].map((_, i) => (
+                              <motion.div
+                                key={i}
+                                initial={{ height: 4, opacity: 0 }}
+                                animate={{ 
+                                  height: [4, Math.random() * 40 + 20, 4],
+                                  opacity: [0.1, 0.4, 0.1]
+                                }}
+                                transition={{ 
+                                  duration: 0.3 + Math.random() * 0.4,
+                                  repeat: Infinity,
+                                  delay: i * 0.01
+                                }}
+                                className="absolute w-[2px] sm:w-[3px] bg-primary-500 rounded-full"
+                                style={{
+                                  left: '50%',
+                                  top: '50%',
+                                  transform: `translate(-50%, -50%) rotate(${i * 6}deg) translateY(-110px) sm:translateY(-150px) md:translateY(-190px)`
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </AnimatePresence>
+
                     <div className="w-full h-full rounded-full bg-gradient-to-tr from-gray-200 via-gray-50 to-gray-200 flex items-center justify-center overflow-hidden relative">
                       <img src="https://i.postimg.cc/28P4hW7Y/App-icon-Player.png" alt="Vinyl Logo" className="w-2/3 h-2/3 object-contain opacity-20" />
                       <div className="absolute inset-0 border-[40px] sm:border-[60px] md:border-[80px] border-black/5 rounded-full" />
@@ -257,7 +316,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
 
             {/* Video Framework */}
-            <div className={`w-full max-w-3xl aspect-video bg-black rounded-xl overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] border border-gray-100 relative group transition-all duration-700 ease-out ${
+            <div className={`w-full max-w-3xl aspect-video bg-black rounded-xl overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] border border-[var(--border-color)] relative group transition-all duration-700 ease-out ${
               showVideo ? 'opacity-100 translate-y-0 scale-100 z-10' : 'opacity-0 translate-y-10 scale-95 pointer-events-none absolute -z-10'
             }`}>
               <div className="absolute inset-0 bg-black flex items-center justify-center">
@@ -286,16 +345,16 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       </div>
 
       {/* Player Controls - Mobile Optimized */}
-      <div className="absolute bottom-0 left-0 right-0 z-40 bg-white/60 backdrop-blur-3xl pb-8 sm:pb-12 pt-6 sm:pt-10 border-t border-gray-100/30">
+      <div className="absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/80 backdrop-blur-3xl pb-8 sm:pb-12 pt-6 sm:pt-10 border-t border-[var(--border-color)]">
         <div className="max-w-4xl mx-auto px-6 sm:px-8">
           
           {/* Progress Bar - Above Controls */}
           <div className="relative w-full mb-8 group">
-            <div className="flex items-center justify-between mb-2 text-[10px] font-black text-gray-400 uppercase tracking-widest">
+            <div className="flex items-center justify-between mb-2 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">
               <span>{formatTime(currentTime)}</span>
               <span>{formatTime(duration)}</span>
             </div>
-            <div className="relative h-1.5 sm:h-2 w-full bg-gray-100 rounded-xl overflow-hidden">
+            <div className="relative h-1.5 sm:h-2 w-full bg-[var(--bg-main)] rounded-xl overflow-hidden">
                <motion.div 
                  className="absolute top-0 left-0 h-full bg-primary-500 shadow-[0_0_8px_rgba(253,194,2,0.4)]"
                  style={{ width: `${(currentTime / (duration || 1)) * 100}%` }}
@@ -318,19 +377,19 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             <div className="flex items-center space-x-2 sm:space-x-12">
               <button 
                 onClick={onOpenMenu}
-                className="text-gray-900 transition-all active:scale-90 p-2 lg:hidden bg-gray-100/50 rounded-xl"
+                className="text-[var(--text-main)] transition-all active:scale-90 p-2 lg:hidden bg-[var(--bg-main)] rounded-xl"
               >
                 <Menu size={20} className="sm:w-8 sm:h-8" />
               </button>
               <button 
                 onClick={() => setShowQueue(!showQueue)}
-                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl ${showQueue ? 'bg-primary-500 text-black' : 'text-gray-400 bg-gray-50/50'}`}
+                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl ${showQueue ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}
               >
                 <ListMusic size={18} className="sm:w-7 sm:h-7" />
               </button>
               <button 
                 onClick={toggleShuffle}
-                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl hidden sm:flex ${isShuffled ? 'bg-primary-500 text-black' : 'text-gray-400 bg-gray-50/50'}`}
+                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl hidden sm:flex ${isShuffled ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}
               >
                 <Shuffle size={18} className="sm:w-7 sm:h-7" />
               </button>
@@ -340,7 +399,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             <div className="flex items-center space-x-4 sm:space-x-12">
               <button 
                 onClick={skipPrev}
-                className="text-gray-900 transition-all hover:scale-125 active:scale-75"
+                className="text-[var(--text-main)] transition-all hover:scale-125 active:scale-75"
               >
                 <SkipBack className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" />
               </button>
@@ -350,14 +409,14 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                 className="w-16 h-16 sm:w-24 sm:h-24 bg-black text-white rounded-[50px] flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all"
               >
                 {isPlaying ? 
-                  <Pause className="w-8 h-8 sm:w-12 sm:h-12" fill="currentColor" /> : 
+                  <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-primary-500" fill="currentColor" /> : 
                   <Play className="w-8 h-8 sm:w-12 sm:h-12 ml-1 sm:ml-2" fill="currentColor" />
                 }
               </button>
               
               <button 
                 onClick={skipNext}
-                className="text-gray-900 transition-all hover:scale-125 active:scale-75"
+                className="text-[var(--text-main)] transition-all hover:scale-125 active:scale-75"
               >
                 <SkipForward className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" />
               </button>
@@ -367,23 +426,23 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             <div className="flex items-center space-x-2 sm:space-x-12">
               <button 
                 onClick={() => currentVideoId && toggleFavorite(currentVideoId)}
-                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl border border-gray-100 ${isFavorite ? 'bg-red-500 text-white border-transparent' : 'text-gray-400 bg-gray-50/50'}`}
+                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl border border-[var(--border-color)] ${isFavorite ? 'bg-red-500 text-white border-transparent shadow-lg shadow-red-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}
               >
                 <Heart size={18} className="sm:w-7 sm:h-7" fill={isFavorite ? "currentColor" : "none"} />
               </button>
               <button 
                 onClick={() => setShowVideo(!showVideo)}
-                className={`transition-all active:scale-90 p-2 rounded-xl border border-gray-100 ${showVideo ? 'bg-primary-500 text-black' : 'text-gray-400 bg-gray-50/50'}`}
+                className={`transition-all active:scale-90 p-2 rounded-xl border border-[var(--border-color)] ${showVideo ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}
               >
                 {showVideo ? <EyeOff size={18} className="sm:w-7 sm:h-7" /> : <Eye size={18} className="sm:w-7 sm:h-7" />}
               </button>
             </div>
           </div>
 
-          {/* 2. PROGRESS / VOLUME SLIDER - Positioned BELOW buttons (Desktop Only) */}
+          {/* 2. VOLUME SLIDER */}
           <div className="relative w-full group px-2 max-w-lg mx-auto hidden sm:block">
             <div className="absolute inset-x-2 flex items-center top-[12px]">
-              <div className="w-full h-[6px] bg-gray-100 rounded-xl" />
+              <div className="w-full h-[6px] bg-[var(--bg-main)] rounded-xl" />
             </div>
             <div 
               className="absolute inset-x-2 flex items-center top-[12px]"
@@ -425,7 +484,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
-              className="absolute bottom-0 left-0 right-0 bg-white z-[60] rounded-t-xl shadow-[0_-20px_40px_rgba(0,0,0,0.1)] lg:right-auto lg:left-0 lg:top-0 lg:w-96 lg:rounded-none lg:h-full lg:translate-y-0"
+              className="absolute bottom-0 left-0 right-0 bg-[var(--surface)] z-[60] rounded-t-xl shadow-[0_-20px_40px_rgba(0,0,0,0.1)] lg:right-auto lg:left-0 lg:top-0 lg:w-96 lg:rounded-none lg:h-full lg:translate-y-0 border-r border-[var(--border-color)]"
             >
               <div className="p-6 h-full flex flex-col">
                 <div className="flex items-center justify-between mb-6">
@@ -433,18 +492,18 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                     <div className="w-10 h-10 bg-primary-500 rounded-xl flex items-center justify-center">
                       <ListMusic size={24} className="text-black" />
                     </div>
-                    <h3 className="font-black text-xl text-gray-900 italic tracking-tight">Up Next</h3>
+                    <h3 className="font-black text-xl text-[var(--text-main)] italic tracking-tight">Up Next</h3>
                   </div>
                   <button 
                     onClick={() => setShowQueue(false)}
-                    className="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-900 transition-colors"
+                    className="w-10 h-10 bg-[var(--bg-main)] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
                   >
                     <ChevronDown size={24} className="lg:hidden" />
                     <X size={24} className="hidden lg:block" />
                   </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto space-y-2 pr-2 custom-scrollbar">
+                <div className="flex-1 overflow-y-auto space-y-2 pr-2 no-scrollbar">
                   {playlistItems.length > 0 ? (
                     playlistItems.map((id, index) => (
                       <button
@@ -453,11 +512,11 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                         className={`w-full flex items-center p-4 rounded-xl transition-all group ${
                           index === currentIndex 
                           ? 'bg-primary-500/10 border border-primary-500/20' 
-                          : 'hover:bg-gray-50 bg-white border border-transparent'
+                          : 'hover:bg-[var(--card-hover)] bg-[var(--surface)] border border-transparent'
                         }`}
                       >
                         <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                          index === currentIndex ? 'bg-primary-500 text-black' : 'bg-gray-100 text-gray-400 group-hover:bg-primary-500/20 group-hover:text-primary-600'
+                          index === currentIndex ? 'bg-primary-500 text-black' : 'bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:bg-primary-500/20 group-hover:text-primary-600'
                         }`}>
                           {index === currentIndex && isPlaying ? (
                             <motion.div 
@@ -468,12 +527,12 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                           ) : index + 1}
                         </div>
                         <div className="ml-4 text-left overflow-hidden">
-                          <p className={`text-sm font-bold truncate ${index === currentIndex ? 'text-gray-900' : 'text-gray-600'}`}>
+                          <p className={`text-sm font-bold truncate ${index === currentIndex ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>
                             {index === currentIndex && playerRef.current?.getVideoData?.()?.title 
                               ? playerRef.current.getVideoData().title 
                               : `Video ID: ${id.slice(0, 8)}...`}
                           </p>
-                          <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold">YouTube Track</p>
+                          <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold">YouTube Track</p>
                         </div>
                         {index === currentIndex && (
                           <div className="ml-auto">
