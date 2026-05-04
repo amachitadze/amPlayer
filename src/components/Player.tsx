@@ -33,11 +33,37 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   const [volume, setVolume] = useState(100);
   const [isPlayerReady, setIsPlayerReady] = useState(false);
-  const [playlistItems, setPlaylistItems] = useState<string[]>([]);
+  const [playlistItems, setPlaylistItems] = useState<string[]>(() => {
+    const cached = localStorage.getItem('avma_playlist_cache');
+    return cached ? JSON.parse(cached) : [];
+  });
+  const [trackTitlesMap, setTrackTitlesMap] = useState<Record<string, string>>(() => {
+    const cached = localStorage.getItem('avma_titles_cache');
+    return cached ? JSON.parse(cached) : {};
+  });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [prevVideoTitle, setPrevVideoTitle] = useState('');
+  const [visibleItems, setVisibleItems] = useState(100);
+
+  // Cache playlist and titles changes
+  useEffect(() => {
+    if (playlistItems.length > 0) {
+      localStorage.setItem('avma_playlist_cache', JSON.stringify(playlistItems));
+    }
+    localStorage.setItem('avma_titles_cache', JSON.stringify(trackTitlesMap));
+  }, [playlistItems, trackTitlesMap]);
+
+  // Clear cache if current playlist is empty/removed
+  useEffect(() => {
+    if (!currentPlaylistId) {
+      setPlaylistItems([]);
+      setTrackTitlesMap({});
+      localStorage.removeItem('avma_playlist_cache');
+      localStorage.removeItem('avma_titles_cache');
+    }
+  }, [currentPlaylistId]);
 
   const currentVideoId = playlistItems[currentIndex] || null;
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
@@ -67,14 +93,30 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     if (playerRef.current && typeof playerRef.current.getPlaylist === 'function') {
       const list = playerRef.current.getPlaylist() || [];
       const index = playerRef.current.getPlaylistIndex() || 0;
-      setPlaylistItems(list);
+      
+      // Update items if they changed or we have more now
+      if (list.length !== playlistItems.length) {
+        setPlaylistItems(list);
+      }
+      
       setCurrentIndex(index);
 
-      // Notify on track change
+      // Notify on track change and save current track title to map
       const videoData = playerRef.current.getVideoData?.();
-      if (videoData && videoData.title && videoData.title !== prevVideoTitle) {
-        setPrevVideoTitle(videoData.title);
-        showNotification(videoData.title, videoData.author || "YouTube");
+      const currentId = playlistItems[index];
+
+      if (videoData && videoData.title) {
+        if (currentId && (!trackTitlesMap[currentId] || trackTitlesMap[currentId] !== videoData.title)) {
+          setTrackTitlesMap(prev => ({
+            ...prev,
+            [currentId]: videoData.title
+          }));
+        }
+
+        if (videoData.title !== prevVideoTitle) {
+          setPrevVideoTitle(videoData.title);
+          showNotification(videoData.title, videoData.author || "YouTube");
+        }
       }
     }
   };
@@ -256,32 +298,32 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             </button>
           </div>
 
-          <div className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-8">
-            <AnimatePresence mode="wait">
-              {!showVideo && (
-                <motion.div
-                  key="vinyl"
-                  initial={{ opacity: 0, scale: 0.8, rotate: -10 }}
-                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                  exit={{ opacity: 0, scale: 0.8, rotate: 10 }}
-                  className="relative group flex flex-col items-center w-full max-w-lg aspect-square"
-                >
-                  <motion.div 
-                    animate={{ rotate: isPlaying ? 360 : 0 }}
-                    transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                    className="w-full h-full bg-white rounded-full shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] flex items-center justify-center p-3 sm:p-4 border-[10px] sm:border-[20px] border-white ring-1 ring-gray-100 relative z-10"
+            <div className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2">
+              <AnimatePresence mode="wait">
+                {!showVideo && (
+                  <motion.div
+                    key="vinyl"
+                    initial={{ opacity: 0, scale: 0.8, rotate: -10 }}
+                    animate={{ opacity: 1, scale: 1.1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.8, rotate: 10 }}
+                    className="relative group shrink-0 w-[340px] h-[340px] sm:w-[680px] sm:h-[680px] aspect-square mx-auto"
                   >
-                    <div className="w-full h-full rounded-full bg-gradient-to-tr from-gray-200 via-gray-50 to-gray-200 flex items-center justify-center overflow-hidden relative">
-                      <img src="https://i.postimg.cc/28P4hW7Y/App-icon-Player.png" alt="Vinyl Logo" className="w-2/3 h-2/3 object-contain opacity-20" />
-                      <div className="absolute inset-0 border-[40px] sm:border-[60px] md:border-[80px] border-black/5 rounded-full" />
-                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 sm:w-16 sm:h-16 bg-transparent rounded-full shadow-inner flex items-center justify-center z-10 border-4 border-gray-50">
-                         <div className="w-3 h-3 sm:w-4 sm:h-4 bg-gray-200/50 rounded-full" />
+                    <motion.div 
+                      animate={{ rotate: isPlaying ? 360 : 0 }}
+                      transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
+                      className="w-full h-full bg-white rounded-full shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] flex items-center justify-center p-3 sm:p-[40px] border-[12px] sm:border-[36px] border-white ring-1 ring-gray-100 relative z-10 overflow-hidden"
+                    >
+                      <div className="w-full h-full rounded-full bg-gradient-to-tr from-gray-200 via-gray-50 to-gray-200 flex items-center justify-center overflow-hidden relative">
+                        <img src="https://i.postimg.cc/28P4hW7Y/App-icon-Player.png" alt="Vinyl Logo" className="w-2/3 h-2/3 object-contain opacity-20" />
+                        <div className="absolute inset-0 border-[40px] sm:border-[60px] md:border-[80px] border-black/5 rounded-full" />
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 sm:w-20 sm:h-20 bg-transparent rounded-full shadow-inner flex items-center justify-center z-10 border-4 border-gray-50">
+                           <div className="w-3 h-3 sm:w-5 sm:h-5 bg-gray-200/50 rounded-full" />
+                        </div>
                       </div>
-                    </div>
+                    </motion.div>
                   </motion.div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                )}
+              </AnimatePresence>
 
 
             {/* Video Framework */}
@@ -312,6 +354,24 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           </div>
         </div>
       </div>
+
+      {/* Track Title - Positioned 60px above controls */}
+      {!showVideo && playerRef.current?.getVideoData?.()?.title && (
+        <div className="absolute bottom-[200px] sm:bottom-[230px] left-0 right-0 z-30 pointer-events-none mb-[60px]">
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center w-full px-[20px] max-w-4xl mx-auto"
+          >
+            <h3 className="text-base sm:text-lg font-semibold text-[var(--text-main)] italic tracking-tight truncate leading-tight">
+               {playerRef.current.getVideoData().title}
+            </h3>
+            <p className="text-[10px] text-[var(--text-muted)] font-medium uppercase tracking-[0.25em] mt-2 opacity-80">
+              {playerRef.current.getVideoData().author || "YouTube Music"}
+            </p>
+          </motion.div>
+        </div>
+      )}
 
       {/* Player Controls - Mobile Optimized */}
       <div className="absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/80 backdrop-blur-3xl pb-8 sm:pb-12 pt-6 sm:pt-10 border-t border-[var(--border-color)]">
@@ -453,15 +513,15 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
-              className="absolute bottom-0 left-0 right-0 bg-[var(--surface)] z-[60] rounded-t-xl shadow-[0_-20px_40px_rgba(0,0,0,0.1)] lg:right-auto lg:left-0 lg:top-0 lg:w-96 lg:rounded-none lg:h-full lg:translate-y-0 border-r border-[var(--border-color)]"
+              className="absolute bottom-0 left-0 right-0 bg-[var(--surface)] z-[60] rounded-t-[32px] shadow-[0_-20px_40px_rgba(0,0,0,0.1)] lg:right-auto lg:left-0 lg:top-[60px] lg:w-96 lg:rounded-none lg:h-[calc(100%-60px)] lg:translate-y-0 border-r border-[var(--border-color)] max-h-[calc(100%-60px)] flex flex-col"
             >
-              <div className="p-6 h-full flex flex-col">
+              <div className="p-6 flex flex-col min-h-0 h-full">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center space-x-3">
                     <div className="w-10 h-10 bg-primary-500 rounded-xl flex items-center justify-center">
                       <ListMusic size={24} className="text-black" />
                     </div>
-                    <h3 className="font-black text-xl text-[var(--text-main)] italic tracking-tight">Up Next</h3>
+                    <h3 className="font-black text-xl text-[var(--text-main)] italic tracking-tight">ამ სიაშია</h3>
                   </div>
                   <button 
                     onClick={() => setShowQueue(false)}
@@ -472,9 +532,9 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto space-y-2 pr-2 no-scrollbar">
-                  {playlistItems.length > 0 ? (
-                    playlistItems.map((id, index) => (
+                <div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin">
+                  {playlistItems.slice(0, visibleItems).length > 0 ? (
+                    playlistItems.slice(0, visibleItems).map((id, index) => (
                       <button
                         key={`${id}-${index}`}
                         onClick={() => playAt(index)}
@@ -497,9 +557,9 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                         </div>
                         <div className="ml-4 text-left overflow-hidden">
                           <p className={`text-sm font-bold truncate ${index === currentIndex ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>
-                            {index === currentIndex && playerRef.current?.getVideoData?.()?.title 
+                            {trackTitlesMap[id] || (index === currentIndex && playerRef.current?.getVideoData?.()?.title 
                               ? playerRef.current.getVideoData().title 
-                              : `Video ID: ${id.slice(0, 8)}...`}
+                              : `Track ${index + 1}`)}
                           </p>
                           <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold">YouTube Track</p>
                         </div>
@@ -515,6 +575,14 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                       <Music size={48} className="mb-4" />
                       <p className="text-sm font-bold">Queue is empty</p>
                     </div>
+                  )}
+                  {visibleItems < playlistItems.length && (
+                    <button 
+                      onClick={() => setVisibleItems(prev => prev + 20)}
+                      className="w-full py-4 text-[10px] font-black text-primary-500 uppercase tracking-[0.2em] hover:bg-primary-500/5 rounded-xl transition-all"
+                    >
+                      Load More Items...
+                    </button>
                   )}
                 </div>
               </div>

@@ -113,7 +113,9 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                   if (confirm(translations.messages.confirmDelete)) {
                     setPlaylists([]);
                     localStorage.removeItem(STORAGE_KEY);
+                    localStorage.removeItem('avma_playlist_cache');
                     onClose();
+                    window.location.reload(); // Force reload to clear all states
                   }
                 }}
                 className="w-full flex items-center justify-center space-x-3 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white py-3 rounded-xl font-bold transition-all group text-sm"
