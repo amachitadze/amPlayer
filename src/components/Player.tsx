@@ -3,7 +3,7 @@ import YouTube, { YouTubeProps } from 'react-youtube';
 import { useStore } from '../store/useStore';
 import { 
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1,
-  Volume2, Monitor, Music, Menu, Eye, EyeOff, Layout, Heart, ListMusic, ChevronDown, X
+  Volume2, Monitor, Music, Menu, Eye, EyeOff, Layout, Heart, ListMusic, ChevronDown, X, Trash2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -13,6 +13,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     isShuffled, toggleShuffle, repeatMode, toggleRepeat,
     showQueue, setShowQueue,
     favorites, toggleFavorite,
+    removeTrackFromPlaylist,
     t 
   } = useStore();
   const translations = t();
@@ -33,6 +34,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   const [volume, setVolume] = useState(100);
   const [isPlayerReady, setIsPlayerReady] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
   const [playlistItems, setPlaylistItems] = useState<string[]>(() => {
     const cached = localStorage.getItem('avma_playlist_cache');
     return cached ? JSON.parse(cached) : [];
@@ -197,13 +199,18 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   }, [volume, isPlayerReady]);
 
   const onStateChange: YouTubeProps['onStateChange'] = (event) => {
-    updatePlaylistInfo();
-    // 1: PLAYING, 2: PAUSED, 3: BUFFERING, -1: UNSTARTED, 0: ENDED
-    if (event.data === 1) {
+    const state = event.data;
+    // 1: PLAYING, 2: PAUSED, 3: BUFFERING, -1: UNSTARTED, 0: ENDED, 5: CUED
+    setIsBuffering(state === 3);
+    
+    if (state === 1) {
       setIsPlaying(true);
-    } else if (event.data === 2 || event.data === 0 || event.data === -1) {
+      setIsBuffering(false);
+    } else if (state === 2 || state === 0 || state === -1) {
       setIsPlaying(false);
     }
+    
+    updatePlaylistInfo();
 
     // Auto-switch to next playlist when current one ends
     if (event.data === 0) { // ENDED
@@ -331,8 +338,16 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                     className="relative group shrink-0 w-[340px] h-[340px] sm:w-[680px] sm:h-[680px] aspect-square mx-auto"
                   >
                     <motion.div 
-                      animate={{ rotate: isPlaying ? 360 : 0 }}
-                      transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
+                      animate={{ 
+                        rotate: isPlaying ? 360 : 0,
+                        scale: isBuffering ? [1, 0.98, 1] : 1,
+                        opacity: isBuffering ? 0.8 : 1
+                      }}
+                      transition={{ 
+                        rotate: { duration: 15, repeat: Infinity, ease: "linear" },
+                        scale: { duration: 1.5, repeat: Infinity, ease: "easeInOut" },
+                        opacity: { duration: 1.5, repeat: Infinity, ease: "easeInOut" }
+                      }}
                       className="w-full h-full bg-white rounded-full shadow-[0_50px_100px_-20px_rgba(0,0,0,0.15)] flex items-center justify-center p-3 sm:p-[40px] border-[12px] sm:border-[36px] border-white ring-1 ring-gray-100 relative z-10 overflow-hidden"
                     >
                       <div className="w-full h-full rounded-full bg-gradient-to-tr from-gray-200 via-gray-50 to-gray-200 flex items-center justify-center overflow-hidden relative">
@@ -356,21 +371,31 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                 <Music className="text-gray-900 animate-pulse" size={64} />
               </div>
               <div className="absolute inset-0 w-full h-full">
-                <YouTube 
-                  opts={{
-                    ...opts,
-                    playerVars: {
-                      ...opts.playerVars,
-                      listType: currentPlaylistId === 'favorites' ? undefined : 'playlist',
-                      list: currentPlaylistId === 'favorites' ? undefined : currentPlaylistId,
-                      playlist: currentPlaylistId === 'favorites' ? favorites.join(',') : undefined,
-                    }
-                  }} 
-                  onReady={onReady} 
-                  onStateChange={onStateChange}
-                  className="w-full h-full"
-                  containerClassName="w-full h-full"
-                />
+                {(() => {
+                  const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
+                  const isCustom = currentPlaylist?.type === 'custom';
+                  const tracks = currentPlaylist?.tracks || [];
+
+                  return (
+                    <YouTube 
+                      opts={{
+                        ...opts,
+                        playerVars: {
+                          ...opts.playerVars,
+                          listType: isCustom ? undefined : (currentPlaylistId === 'favorites' ? undefined : 'playlist'),
+                          list: isCustom ? undefined : (currentPlaylistId === 'favorites' ? undefined : currentPlaylistId),
+                          playlist: isCustom 
+                            ? tracks.join(',') 
+                            : (currentPlaylistId === 'favorites' ? favorites.join(',') : undefined),
+                        }
+                      }} 
+                      onReady={onReady} 
+                      onStateChange={onStateChange}
+                      className="w-full h-full"
+                      containerClassName="w-full h-full"
+                    />
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -556,42 +581,64 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
                 <div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin">
                   {playlistItems.slice(0, visibleItems).length > 0 ? (
-                    playlistItems.slice(0, visibleItems).map((id, index) => (
-                      <button
-                        key={`${id}-${index}`}
-                        onClick={() => playAt(index)}
-                        className={`w-full flex items-center p-4 rounded-xl transition-all group ${
-                          index === currentIndex 
-                          ? 'bg-primary-500/10 border border-primary-500/20' 
-                          : 'hover:bg-[var(--card-hover)] bg-[var(--surface)] border border-transparent'
-                        }`}
-                      >
-                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                          index === currentIndex ? 'bg-primary-500 text-black' : 'bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:bg-primary-500/20 group-hover:text-primary-600'
-                        }`}>
-                          {index === currentIndex && isPlaying ? (
-                            <motion.div 
-                              animate={{ scaleY: [1, 0.4, 1] }} 
-                              transition={{ duration: 0.5, repeat: Infinity }}
-                              className="w-0.5 h-3 bg-current mx-px"
-                            />
-                          ) : index + 1}
+                    playlistItems.slice(0, visibleItems).map((id, index) => {
+                      const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
+                      const isCustom = currentPlaylist?.type === 'custom';
+                      
+                      return (
+                        <div key={`${id}-${index}`} className="relative group">
+                          <button
+                            onClick={() => playAt(index)}
+                            className={`w-full flex items-center p-4 rounded-xl transition-all ${
+                              index === currentIndex 
+                              ? 'bg-primary-500/10 border border-primary-500/20' 
+                              : 'hover:bg-[var(--card-hover)] bg-[var(--surface)] border border-transparent'
+                            }`}
+                          >
+                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+                              index === currentIndex ? 'bg-primary-500 text-black' : 'bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:bg-primary-500/20 group-hover:text-primary-600'
+                            }`}>
+                              {index === currentIndex && isPlaying ? (
+                                <motion.div 
+                                  animate={{ scaleY: [1, 0.4, 1] }} 
+                                  transition={{ duration: 0.5, repeat: Infinity }}
+                                  className="w-0.5 h-3 bg-current mx-px"
+                                />
+                              ) : index + 1}
+                            </div>
+                            <div className="ml-4 text-left overflow-hidden pr-10">
+                              <p className={`text-sm font-bold truncate ${index === currentIndex ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>
+                                {trackTitlesMap[id] || (index === currentIndex && playerRef.current?.getVideoData?.()?.title 
+                                  ? playerRef.current.getVideoData().title 
+                                  : `Track ${index + 1}`)}
+                              </p>
+                              <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold">YouTube Track</p>
+                            </div>
+                            {index === currentIndex && (
+                              <div className="ml-auto">
+                                <div className="w-2 h-2 bg-primary-500 rounded-xl animate-pulse shadow-[0_0_8px_rgba(253,194,2,1)]" />
+                              </div>
+                            )}
+                          </button>
+                          
+                          {isCustom && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (window.confirm('ნამდვილად გსურთ ამ სიმღერის ამოშლა კრებულიდან?')) {
+                                  removeTrackFromPlaylist(currentPlaylistId!, id);
+                                  // Refresh playlist items
+                                  setTimeout(updatePlaylistInfo, 200);
+                                }
+                              }}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-red-500/40 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100 z-10"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
                         </div>
-                        <div className="ml-4 text-left overflow-hidden">
-                          <p className={`text-sm font-bold truncate ${index === currentIndex ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>
-                            {trackTitlesMap[id] || (index === currentIndex && playerRef.current?.getVideoData?.()?.title 
-                              ? playerRef.current.getVideoData().title 
-                              : `Track ${index + 1}`)}
-                          </p>
-                          <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold">YouTube Track</p>
-                        </div>
-                        {index === currentIndex && (
-                          <div className="ml-auto">
-                            <div className="w-2 h-2 bg-primary-500 rounded-xl animate-pulse shadow-[0_0_8px_rgba(253,194,2,1)]" />
-                          </div>
-                        )}
-                      </button>
-                    ))
+                      );
+                    })
                   ) : (
                     <div className="h-40 flex flex-col items-center justify-center text-center opacity-40">
                       <Music size={48} className="mb-4" />

@@ -11,9 +11,11 @@ export type Language = 'ka' | 'es';
 export type Theme = 'light' | 'dark' | 'retro' | 'cyberpunk';
 
 export interface Playlist {
-  id: string; // YouTube პლეილისტის ID
+  id: string; // YouTube პლეილისტის ID ან 'custom_...' ჩვენი კრებულებისთვის
   title: string;
   addedAt: number;
+  type?: 'youtube_playlist' | 'custom';
+  tracks?: string[]; // ვიდეოების ID-ების მასივი (მხოლოდ custom ტიპისთვის)
 }
 
 interface AppState {
@@ -33,7 +35,9 @@ interface AppState {
   setLanguage: (lang: Language) => void;
   setTheme: (theme: Theme) => void;
   addPlaylist: (playlist: Playlist) => void;
+  addTrackToCustomPlaylist: (playlistId: string, videoId: string) => void;
   removePlaylist: (id: string) => void;
+  removeTrackFromPlaylist: (playlistId: string, videoId: string) => void;
   renamePlaylist: (id: string, newTitle: string) => void;
   setCurrentPlaylist: (id: string | null) => void;
   setPlaylists: (playlists: Playlist[]) => void;
@@ -73,9 +77,30 @@ export const useStore = create<AppState>()(
         playlists: [playlist, ...state.playlists]
       })),
 
+      addTrackToCustomPlaylist: (playlistId, videoId) => set((state) => ({
+        playlists: state.playlists.map(p => {
+          if (p.id === playlistId) {
+            const tracks = p.tracks || [];
+            if (!tracks.includes(videoId)) {
+              return { ...p, tracks: [videoId, ...tracks] };
+            }
+          }
+          return p;
+        })
+      })),
+
       removePlaylist: (id) => set((state) => ({
         playlists: state.playlists.filter(p => p.id !== id),
         currentPlaylistId: state.currentPlaylistId === id ? null : state.currentPlaylistId
+      })),
+
+      removeTrackFromPlaylist: (playlistId, videoId) => set((state) => ({
+        playlists: state.playlists.map(p => {
+          if (p.id === playlistId && p.tracks) {
+            return { ...p, tracks: p.tracks.filter(tid => tid !== videoId) };
+          }
+          return p;
+        })
       })),
 
       renamePlaylist: (id, newTitle) => set((state) => ({

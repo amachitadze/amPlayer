@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore } from '../store/useStore';
-import { Music, Plus, Settings as SettingsIcon, Trash2, Edit2, X, Heart, GripVertical } from 'lucide-react';
+import { Music, Plus, Settings as SettingsIcon, Trash2, Edit2, X, Heart, GripVertical, Library } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 
 export const Sidebar = ({ 
@@ -116,7 +116,11 @@ export const Sidebar = ({
                       }}
                     >
                       <div className={`p-2 rounded-xl shrink-0 ${currentPlaylistId === playlist.id ? 'bg-white/10' : 'bg-[var(--bg-main)]'}`}>
-                        <Music size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
+                        {playlist.type === 'custom' ? (
+                          <Library size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
+                        ) : (
+                          <Music size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
+                        )}
                       </div>
                       <span className="ml-3 font-bold text-sm truncate">{playlist.title}</span>
                     </div>

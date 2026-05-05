@@ -1,23 +1,51 @@
-import { useStore } from '../store/useStore';
-import { Plus, X, Link as LinkIcon } from 'lucide-react';
-import { extractPlaylistId } from '../lib/utils';
+import { useStore, Playlist } from '../store/useStore';
+import { Plus, X, Link as LinkIcon, Music } from 'lucide-react';
+import { extractPlaylistId, extractVideoId } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import React, { useState } from 'react';
 
-export const AddPlaylistModal = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => {
-  const [url, setUrl] = useState('');
+export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen: boolean, onClose: () => void, initialUrl?: string }) => {
+  const [url, setUrl] = useState(initialUrl);
   const [title, setTitle] = useState('');
-  const { addPlaylist, t } = useStore();
+  const { addPlaylist, addTrackToCustomPlaylist, playlists, t } = useStore();
   const translations = t();
 
+  // Reset or set URL when initialUrl changes or modal opens
+  React.useEffect(() => {
+    if (isOpen) {
+      setUrl(initialUrl);
+    }
+  }, [isOpen, initialUrl]);
+
   const handleAdd = () => {
-    const id = extractPlaylistId(url);
-    if (id) {
+    const playlistId = extractPlaylistId(url);
+    const videoId = extractVideoId(url);
+
+    if (playlistId) {
       addPlaylist({
-        id,
-        title: title || `Playlist ${id}`,
+        id: playlistId,
+        title: title || `Playlist ${playlistId}`,
         addedAt: Date.now(),
+        type: 'youtube_playlist'
       });
+      setUrl('');
+      setTitle('');
+      onClose();
+    } else if (videoId) {
+      // Find or create 'My Collection'
+      const myCollection = playlists.find(p => p.type === 'custom' && p.title === 'ჩემი კრებული');
+      
+      if (myCollection) {
+        addTrackToCustomPlaylist(myCollection.id, videoId);
+      } else {
+        addPlaylist({
+          id: `custom_${Date.now()}`,
+          title: 'ჩემი კრებული',
+          addedAt: Date.now(),
+          type: 'custom',
+          tracks: [videoId]
+        });
+      }
       setUrl('');
       setTitle('');
       onClose();

@@ -7,6 +7,15 @@ export function extractPlaylistId(url: string): string | null {
 }
 
 /**
+ * YouTube ვიდეოს ID-ს ექსტრაქცია ბმულიდან
+ */
+export function extractVideoId(url: string): string | null {
+  const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+  const match = url.match(regExp);
+  return (match && match[7].length === 11) ? match[7] : null;
+}
+
+/**
  * მონაცემების ექსპორტი JSON ფაილად
  */
 export function exportData(data: any, filename: string) {

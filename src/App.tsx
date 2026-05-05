@@ -11,6 +11,7 @@ import { useStore } from './store/useStore';
  */
 export default function App() {
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [initialShareUrl, setInitialShareUrl] = useState('');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const theme = useStore((state) => state.theme);
@@ -18,6 +19,23 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  // Handle incoming shared URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedUrl = params.get('url') || params.get('text');
+    
+    if (sharedUrl) {
+      // Check if it's likely a YouTube URL
+      if (sharedUrl.includes('youtube.com') || sharedUrl.includes('youtu.be')) {
+        setInitialShareUrl(sharedUrl);
+        setIsAddOpen(true);
+        
+        // Clean up the URL state
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+  }, []);
 
   return (
     <div className="flex h-screen w-full bg-[var(--bg-main)] overflow-hidden transition-colors duration-300">
@@ -40,7 +58,11 @@ export default function App() {
       {/* მოდალური ფანჯრები */}
       <AddPlaylistModal 
         isOpen={isAddOpen} 
-        onClose={() => setIsAddOpen(false)} 
+        initialUrl={initialShareUrl}
+        onClose={() => {
+          setIsAddOpen(false);
+          setInitialShareUrl('');
+        }} 
       />
       <Settings 
         isOpen={isSettingsOpen} 
