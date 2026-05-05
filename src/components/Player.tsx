@@ -96,23 +96,28 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       const list = playerRef.current.getPlaylist() || [];
       const index = playerRef.current.getPlaylistIndex() || 0;
       
-      // Update items if they changed or we have more now
-      if (list.length !== playlistItems.length) {
+      // Update items if they changed
+      if (list.length !== playlistItems.length || JSON.stringify(list) !== JSON.stringify(playlistItems)) {
         setPlaylistItems(list);
       }
       
-      setCurrentIndex(index);
+      if (index !== currentIndex) {
+        setCurrentIndex(index);
+      }
 
       // Notify on track change and save current track title to map
       const videoData = playerRef.current.getVideoData?.();
-      const currentId = playlistItems[index];
+      const currentId = list[index];
 
-      if (videoData && videoData.title) {
-        if (currentId && (!trackTitlesMap[currentId] || trackTitlesMap[currentId] !== videoData.title)) {
-          setTrackTitlesMap(prev => ({
-            ...prev,
-            [currentId]: videoData.title
-          }));
+      if (videoData && videoData.title && currentId) {
+        if (!trackTitlesMap[currentId] || trackTitlesMap[currentId] !== videoData.title) {
+          setTrackTitlesMap(prev => {
+            if (prev[currentId] === videoData.title) return prev;
+            return {
+              ...prev,
+              [currentId]: videoData.title
+            };
+          });
         }
 
         if (videoData.title !== prevVideoTitle) {
@@ -141,13 +146,15 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     let interval: any;
     if (isPlaying && isPlayerReady) {
       interval = setInterval(() => {
-        if (playerRef.current) {
+        if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function') {
           const time = playerRef.current.getCurrentTime();
           const dur = playerRef.current.getDuration();
-          setCurrentTime(time);
+          
+          // Only update if difference is significant enough (e.g. > 0.8s) or precision needed
+          setCurrentTime(prev => Math.abs(prev - time) > 0.4 ? time : prev);
           setDuration(dur);
         }
-      }, 500);
+      }, 1000); // Increased interval to 1s to reduce re-renders
     }
     return () => clearInterval(interval);
   }, [isPlaying, isPlayerReady]);
@@ -206,11 +213,15 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     if (state === 1) {
       setIsPlaying(true);
       setIsBuffering(false);
+      // Only update playlist info if we just started playing or metadata might have changed
+      updatePlaylistInfo();
     } else if (state === 2 || state === 0 || state === -1) {
       setIsPlaying(false);
     }
     
-    updatePlaylistInfo();
+    if (state === 0) {
+      updatePlaylistInfo();
+    }
 
     // Auto-switch to next playlist when current one ends
     if (event.data === 0) { // ENDED
@@ -343,6 +354,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                         scale: isBuffering ? [1, 0.98, 1] : 1,
                         opacity: isBuffering ? 0.8 : 1
                       }}
+                      style={{ willChange: 'transform', transform: 'translate3d(0,0,0)' }}
                       transition={{ 
                         rotate: { duration: 15, repeat: Infinity, ease: "linear" },
                         scale: { duration: 1.5, repeat: Infinity, ease: "easeInOut" },

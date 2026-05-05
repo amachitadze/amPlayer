@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen: boolean, onClose: () => void, initialUrl?: string }) => {
   const [url, setUrl] = useState(initialUrl);
   const [title, setTitle] = useState('');
+  const [mode, setMode] = useState<'playlist' | 'track'>('playlist');
   const { addPlaylist, addTrackToCustomPlaylist, playlists, t } = useStore();
   const translations = t();
 
@@ -14,6 +15,13 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
   React.useEffect(() => {
     if (isOpen) {
       setUrl(initialUrl);
+      if (initialUrl) {
+        if (initialUrl.includes('list=')) {
+          setMode('playlist');
+        } else if (initialUrl.includes('v=') || initialUrl.includes('youtu.be/')) {
+          setMode('track');
+        }
+      }
     }
   }, [isOpen, initialUrl]);
 
@@ -21,36 +29,40 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
     const playlistId = extractPlaylistId(url);
     const videoId = extractVideoId(url);
 
-    if (playlistId) {
-      addPlaylist({
-        id: playlistId,
-        title: title || `Playlist ${playlistId}`,
-        addedAt: Date.now(),
-        type: 'youtube_playlist'
-      });
-      setUrl('');
-      setTitle('');
-      onClose();
-    } else if (videoId) {
-      // Find or create 'My Collection'
-      const myCollection = playlists.find(p => p.type === 'custom' && p.title === 'ჩემი კრებული');
-      
-      if (myCollection) {
-        addTrackToCustomPlaylist(myCollection.id, videoId);
-      } else {
+    if (mode === 'playlist') {
+      if (playlistId) {
         addPlaylist({
-          id: `custom_${Date.now()}`,
-          title: 'ჩემი კრებული',
+          id: playlistId,
+          title: title || `Playlist ${playlistId}`,
           addedAt: Date.now(),
-          type: 'custom',
-          tracks: [videoId]
+          type: 'youtube_playlist'
         });
+        setUrl('');
+        setTitle('');
+        onClose();
+      } else {
+        alert('გთხოვთ შეიყვანოთ ვალიდური YouTube პლეილისტის ლინკი');
       }
-      setUrl('');
-      setTitle('');
-      onClose();
     } else {
-      alert(translations.messages.invalidUrl);
+      if (videoId) {
+        const myCollection = playlists.find(p => p.type === 'custom' && p.title === 'ჩემი კრებული');
+        if (myCollection) {
+          addTrackToCustomPlaylist(myCollection.id, videoId);
+        } else {
+          addPlaylist({
+            id: `custom_${Date.now()}`,
+            title: 'ჩემი კრებული',
+            addedAt: Date.now(),
+            type: 'custom',
+            tracks: [videoId]
+          });
+        }
+        setUrl('');
+        setTitle('');
+        onClose();
+      } else {
+        alert('გთხოვთ შეიყვანოთ ვალიდური YouTube ვიდეოს ლინკი');
+      }
     }
   };
 
@@ -72,42 +84,77 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
             </button>
           </div>
 
+          <div className="flex p-1 bg-[var(--bg-main)] rounded-xl mb-6">
+            <button
+              onClick={() => setMode('playlist')}
+              className={`flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all ${
+                mode === 'playlist' 
+                ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' 
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              პლეილისტი
+            </button>
+            <button
+              onClick={() => setMode('track')}
+              className={`flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all ${
+                mode === 'track' 
+                ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' 
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              ჩემი კრებული
+            </button>
+          </div>
+
           <div className="space-y-4">
             <div>
               <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-2 ml-1 uppercase tracking-widest">
-                {translations.common.searchPlaceholder}
+                {mode === 'playlist' ? 'პლეილისტის ბმული' : 'ვიდეოს ბმული'}
               </label>
               <div className="relative">
-                <LinkIcon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                {mode === 'playlist' ? (
+                  <LinkIcon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                ) : (
+                  <Music size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                )}
                 <input
                   type="text"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  placeholder="https://youtube.com/playlist?list=..."
+                  placeholder={mode === 'playlist' ? "https://youtube.com/playlist?list=..." : "https://youtube.com/watch?v=..."}
                   className="w-full bg-[var(--bg-main)] border border-[var(--border-color)] focus:border-primary-500 rounded-xl py-4 pl-12 pr-4 text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-2 ml-1 uppercase tracking-widest">
-                Playlist Title (Optional)
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="My Favorites"
-                className="w-full bg-[var(--bg-main)] border border-[var(--border-color)] focus:border-primary-500 rounded-xl py-4 px-4 text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
-              />
-            </div>
+            {mode === 'playlist' && (
+              <div>
+                <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-2 ml-1 uppercase tracking-widest">
+                  პლეილისტის სახელი (არააუცილებელი)
+                </label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="მაგ: ჩემი საყვარელი მუსიკა"
+                  className="w-full bg-[var(--bg-main)] border border-[var(--border-color)] focus:border-primary-500 rounded-xl py-4 px-4 text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50 focus:outline-none focus:ring-4 focus:ring-primary-500/10"
+                />
+              </div>
+            )}
+
+            {mode === 'track' && (
+              <p className="text-[10px] text-primary-600 bg-primary-500/5 p-3 rounded-lg border border-primary-500/10 italic">
+                * სიმღერა დაემატება თქვენს ინდივიდუალურ კრებულში.
+              </p>
+            )}
 
             <button
               onClick={handleAdd}
               disabled={!url}
-              className="w-full bg-black text-white py-4 rounded-xl font-bold hover:bg-gray-900 disabled:opacity-50 transition-all shadow-lg active:scale-[0.98] mt-4"
+              className="w-full bg-black text-white dark:bg-white dark:text-black py-4 rounded-xl font-bold hover:opacity-90 disabled:opacity-50 transition-all shadow-lg active:scale-[0.98] mt-4"
             >
-              {translations.common.save}
+              {mode === 'playlist' ? translations.common.save : 'კრებულში დამატება'}
             </button>
           </div>
         </motion.div>
