@@ -1,6 +1,6 @@
 {
-  "name": "AvMa Play",
-  "short_name": "AvMa",
+  "name": "YT Player",
+  "short_name": "YT Player",
   "start_url": "./",
   "scope": "/",
   "display": "standalone",
