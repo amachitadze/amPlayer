@@ -1,13 +1,21 @@
 import React from 'react';
 import { useStore, Language, Playlist, Theme } from '../store/useStore';
-import { X, Globe, Download, Upload, Trash2, Palette } from 'lucide-react';
+import { useUIStore } from '../store/useUIStore';
+import { X, Globe, Download, Upload, Trash2, Palette, Smartphone } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { exportData } from '../lib/utils';
 import { STORAGE_KEY } from '../config';
 
 export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => {
   const { language, setLanguage, theme, setTheme, playlists, setPlaylists, t } = useStore();
+  const { deferredPrompt, isInstalled } = useUIStore();
   const translations = t();
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+  };
 
   const handleExport = () => {
     exportData(playlists, 'minimalist-player-data');
@@ -30,6 +38,8 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
     }
   };
 
+  const [showAbout, setShowAbout] = React.useState(false);
+
   if (!isOpen) return null;
 
   return (
@@ -42,91 +52,204 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
           className="w-full max-w-lg bg-[var(--surface)] p-6 md:p-10 rounded-xl shadow-2xl overflow-y-auto max-h-[90vh] no-scrollbar"
         >
           <div className="flex justify-between items-center mb-8">
-            <h3 className="text-xl font-bold text-[var(--text-main)] tracking-tight">{translations.common.settings}</h3>
-            <button onClick={onClose} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]">
-              <X size={20} />
-            </button>
-          </div>
-
-          <div className="space-y-6">
-            {/* Theme & Language Selection */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <div className="flex items-center space-x-3 mb-2">
-                  <Palette size={16} className="text-[var(--text-muted)]" />
-                  <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.theme}</label>
-                </div>
-                <select 
-                  value={theme}
-                  onChange={(e) => setTheme(e.target.value as Theme)}
-                  className="w-full bg-[var(--bg-main)] text-[var(--text-main)] border border-[var(--border-color)] rounded-xl p-3 font-bold text-sm focus:outline-none focus:border-primary-500 appearance-none cursor-pointer"
+            <h3 className="text-xl font-bold text-[var(--text-main)] tracking-tight">
+              {showAbout ? "აპლიკაციის შესახებ" : translations.common.settings}
+            </h3>
+            <div className="flex items-center space-x-2">
+              {showAbout && (
+                <button 
+                  onClick={() => setShowAbout(false)}
+                  className="text-xs font-bold text-primary-500 hover:underline"
                 >
-                  <option value="light">{translations.common.themes.light}</option>
-                  <option value="dark">{translations.common.themes.dark}</option>
-                  <option value="retro">{translations.common.themes.retro}</option>
-                  <option value="cyberpunk">{translations.common.themes.cyberpunk}</option>
-                </select>
-              </div>
-
-              <div>
-                <div className="flex items-center space-x-3 mb-2">
-                  <Globe size={16} className="text-[var(--text-muted)]" />
-                  <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.language}</label>
-                </div>
-                <select 
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value as Language)}
-                  className="w-full bg-[var(--bg-main)] text-[var(--text-main)] border border-[var(--border-color)] rounded-xl p-3 font-bold text-sm focus:outline-none focus:border-primary-500 appearance-none cursor-pointer"
-                >
-                  <option value="ka">ქართული</option>
-                  <option value="es">Español</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Data Management */}
-            <div>
-              <div className="flex items-center space-x-3 mb-4">
-                <Download size={18} className="text-[var(--text-muted)]" />
-                <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Data Management</label>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <button
-                  onClick={handleExport}
-                  className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-3 rounded-xl font-bold transition-all text-sm"
-                >
-                  <Download size={16} />
-                  <span>{translations.common.export}</span>
+                  უკან
                 </button>
-                <label className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-3 rounded-xl font-bold transition-all cursor-pointer text-center text-sm">
-                  <Upload size={16} />
-                  <span className="ml-2">{translations.common.import}</span>
-                  <input type="file" accept=".json" onChange={handleImport} className="hidden" />
-                </label>
-              </div>
-            </div>
-
-            {/* Reset / Danger Zone */}
-            <div className="pt-6 border-t border-[var(--border-color)]">
-               <button 
-                onClick={() => {
-                  if (confirm(translations.messages.confirmDelete)) {
-                    setPlaylists([]);
-                    localStorage.removeItem(STORAGE_KEY);
-                    localStorage.removeItem('avma_playlist_cache');
-                    onClose();
-                    window.location.reload(); // Force reload to clear all states
-                  }
-                }}
-                className="w-full flex items-center justify-center space-x-3 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white py-3 rounded-xl font-bold transition-all group text-sm"
-               >
-                 <Trash2 size={16} />
-                 <span>Reset All Data</span>
-               </button>
+              )}
+              <button onClick={onClose} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]">
+                <X size={20} />
+              </button>
             </div>
           </div>
+
+          <AnimatePresence mode="wait">
+            {!showAbout ? (
+              <motion.div 
+                key="settings-content"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="space-y-6"
+              >
+                {/* Theme & Language Selection */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="flex items-center space-x-3 mb-2">
+                      <Palette size={16} className="text-[var(--text-muted)]" />
+                      <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.theme}</label>
+                    </div>
+                    <select 
+                      value={theme}
+                      onChange={(e) => setTheme(e.target.value as Theme)}
+                      className="w-full bg-[var(--bg-main)] text-[var(--text-main)] border border-[var(--border-color)] rounded-xl p-3 font-bold text-sm focus:outline-none focus:border-primary-500 appearance-none cursor-pointer"
+                    >
+                      <option value="light">{translations.common.themes.light}</option>
+                      <option value="dark">{translations.common.themes.dark}</option>
+                      <option value="retro">{translations.common.themes.retro}</option>
+                      <option value="cyberpunk">{translations.common.themes.cyberpunk}</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center space-x-3 mb-2">
+                      <Globe size={16} className="text-[var(--text-muted)]" />
+                      <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{translations.common.language}</label>
+                    </div>
+                    <select 
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value as Language)}
+                      className="w-full bg-[var(--bg-main)] text-[var(--text-main)] border border-[var(--border-color)] rounded-xl p-3 font-bold text-sm focus:outline-none focus:border-primary-500 appearance-none cursor-pointer"
+                    >
+                      <option value="ka">ქართული</option>
+                      <option value="es">Español</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Data Management */}
+                <div>
+                  <div className="flex items-center space-x-3 mb-4">
+                    <Download size={18} className="text-[var(--text-muted)]" />
+                    <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Data Management</label>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      onClick={handleExport}
+                      className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-3 rounded-xl font-bold transition-all text-sm"
+                    >
+                      <Download size={16} />
+                      <span>{translations.common.export}</span>
+                    </button>
+                    <label className="flex-1 flex items-center justify-center space-x-3 bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-[var(--border-color)] py-3 rounded-xl font-bold transition-all cursor-pointer text-center text-sm">
+                      <Upload size={16} />
+                      <span className="ml-2">{translations.common.import}</span>
+                      <input type="file" accept=".json" onChange={handleImport} className="hidden" />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Info / About Button */}
+                <div className="pt-4">
+                  <button 
+                    onClick={() => setShowAbout(true)}
+                    className="w-full flex items-center justify-center space-x-3 bg-primary-500/10 hover:bg-primary-500/20 text-primary-500 py-3 rounded-xl font-bold transition-all text-sm"
+                  >
+                    <span>აპლიკაციის შესახებ</span>
+                  </button>
+                </div>
+
+                {/* Reset / Danger Zone */}
+                <div className="pt-6 border-t border-[var(--border-color)]">
+                   <button 
+                    onClick={() => {
+                      if (confirm(translations.messages.confirmDelete)) {
+                        setPlaylists([]);
+                        localStorage.removeItem(STORAGE_KEY);
+                        localStorage.removeItem('avma_playlist_cache');
+                        localStorage.removeItem('avma_titles_cache');
+                        onClose();
+                        window.location.reload(); 
+                      }
+                    }}
+                    className="w-full flex items-center justify-center space-x-3 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white py-3 rounded-xl font-bold transition-all group text-sm"
+                   >
+                     <Trash2 size={16} />
+                     <span>Reset All Data</span>
+                   </button>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div 
+                key="about-content"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="space-y-6 text-[var(--text-main)]"
+              >
+                <div className="space-y-4">
+                  <div className="p-4 bg-primary-500/5 rounded-xl border border-primary-500/10">
+                    <p className="text-sm leading-relaxed text-[var(--text-main)]">
+                      <span className="font-bold text-primary-500">avma play</span> არის სრულიად უფასო, ღია კოდის მქონე ვებ-აპლიკაცია. 
+                      მისი საშუალებით შეგიძლიათ თქვენი საყვარელი YouTube პლეილისტები ერთ სივრცეში მოაქციოთ, თავი აარიდოთ ზედმეტ რეკლამებს 
+                      და მინიმალისტური დიზაინის წყალობით, მუსიკას ჩაკეტილ რეჟიმშიც კი შეუფერხებლად მოუსმინოთ.
+                    </p>
+                  </div>
+
+                  {!isInstalled && deferredPrompt && (
+                    <div className="pt-2">
+                       <button
+                        onClick={handleInstallClick}
+                        className="w-full bg-primary-500 hover:bg-primary-400 text-black py-4 rounded-xl font-bold text-sm flex items-center justify-center space-x-3 transition-all active:scale-95 shadow-lg shadow-primary-500/10"
+                      >
+                        <Smartphone size={18} />
+                        <span>დააინსტალირე აპლიკაცია</span>
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">ავტორი</p>
+                      <a 
+                        href="https://avma.vercel.app/" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-lg font-black italic tracking-tight text-primary-500 hover:scale-105 transition-transform inline-block"
+                      >
+                        avma
+                      </a>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">ვერსია</p>
+                      <p className="font-mono font-bold text-lg italic tracking-tight text-[var(--text-main)]">3.0.0</p>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-primary-500/5 rounded-xl border border-primary-500/10">
+                    <p className="text-sm leading-relaxed mb-4">
+                      საუკეთესო გამოცდილებისთვის და რეკლამების გარეშე მოსასმენად, აუცილებელია გამოიყენოთ 
+                      <span className="font-bold text-primary-500"> Brave Browser</span>.
+                    </p>
+                    <a 
+                      href="https://brave.com/" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center space-x-2 bg-[var(--text-main)] text-[var(--bg-main)] px-4 py-2 rounded-lg font-bold text-xs hover:scale-105 transition-transform"
+                    >
+                      <span>გადმოწერე Brave</span>
+                    </a>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">ინსტრუქცია (Brave)</p>
+                      <ul className="text-xs space-y-2 list-disc list-inside opacity-80 leading-relaxed">
+                        <li>დააინსტალირეთ Brave Browser თქვენს მოწყობილობაზე</li>
+                        <li>გახსენით ეს საიტი Brave-ში</li>
+                        <li>დააჭირეთ სამ წერტილს (მენიუ) ან მისამართების ზოლში "Install" ღილაკს</li>
+                        <li>აირჩიეთ "Add to Home Screen" ან "Install App"</li>
+                      </ul>
+                    </div>
+                    
+                    <div className="p-3 bg-blue-500/5 rounded-lg border border-blue-500/10 text-[10px] text-blue-500/80 leading-tight italic text-center">
+                      ინსტალაციის შემდეგ აპლიკაცია იმუშავებს როგორც დამოუკიდებელი ფლეიერი თქვენს მოწყობილობაში.
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
       </div>
     </AnimatePresence>
+
   );
 };

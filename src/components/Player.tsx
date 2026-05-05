@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 
 export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const { 
-    currentPlaylistId, isPlaying, setIsPlaying, showVideo, setShowVideo, 
+    playlists, currentPlaylistId, setCurrentPlaylist, isPlaying, setIsPlaying, showVideo, setShowVideo, 
     isShuffled, toggleShuffle, repeatMode, toggleRepeat,
     showQueue, setShowQueue,
     favorites, toggleFavorite,
@@ -24,7 +24,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     playerVars: {
       listType: 'playlist',
       list: currentPlaylistId || undefined,
-      autoplay: 0,
+      autoplay: 1,
       controls: 1,
       modestbranding: 1,
       rel: 0,
@@ -203,6 +203,28 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       setIsPlaying(true);
     } else if (event.data === 2 || event.data === 0 || event.data === -1) {
       setIsPlaying(false);
+    }
+
+    // Auto-switch to next playlist when current one ends
+    if (event.data === 0) { // ENDED
+      if (playerRef.current && typeof playerRef.current.getPlaylistIndex === 'function') {
+        const index = playerRef.current.getPlaylistIndex();
+        const list = playerRef.current.getPlaylist() || [];
+        
+        // If it's the last video in the current playlist
+        if (index === list.length - 1 && list.length > 0) {
+          // Find current playlist index in bookmarks
+          const currentIdx = playlists.findIndex(p => p.id === currentPlaylistId);
+          
+          if (currentIdx !== -1 && currentIdx < playlists.length - 1) {
+            // Switch to next playlist in bookmarks
+            setCurrentPlaylist(playlists[currentIdx + 1].id);
+          } else if (currentPlaylistId !== 'favorites') {
+            // If it's the last bookmark or not a bookmark, go to favorites
+            setCurrentPlaylist('favorites');
+          }
+        }
+      }
     }
   };
 

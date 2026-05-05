@@ -3,6 +3,7 @@ import { Sidebar } from './components/Sidebar';
 import { Player } from './components/Player';
 import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
+import { InstallPrompt } from './components/InstallPrompt';
 import { useStore } from './store/useStore';
 
 /**
@@ -20,6 +21,9 @@ export default function App() {
 
   return (
     <div className="flex h-screen w-full bg-[var(--bg-main)] overflow-hidden transition-colors duration-300">
+      {/* PWA ინსტალაციის შეტყობინება */}
+      <InstallPrompt />
+      
       {/* მარცხენა მენიუ */}
       <Sidebar 
         isOpen={isMenuOpen}
