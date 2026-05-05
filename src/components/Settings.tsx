@@ -240,7 +240,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                     </div>
                     
                     <div className="p-3 bg-blue-500/5 rounded-lg border border-blue-500/10 text-[10px] text-blue-500/80 leading-tight italic text-center">
-                      ინსტალაციის შემდეგ აპლიკაცია იმუშავებს როგორც დამოუკიდებელი ფლეიერი თქვენს მოწყობილობაში.
+                      ინსტალაციის შემდეგ აპლიკაცია იმუშავებს როგორც დამოუკიდებელი ფლეიერი და გამოჩნდება "გაზიარების" (Share) მენიუში YouTube-დან პირდაპირ დასამატებლად.
                     </div>
                   </div>
                 </div>

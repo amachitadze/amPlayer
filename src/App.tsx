@@ -22,19 +22,29 @@ export default function App() {
 
   // Handle incoming shared URL
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const sharedUrl = params.get('url') || params.get('text');
-    
-    if (sharedUrl) {
-      // Check if it's likely a YouTube URL
-      if (sharedUrl.includes('youtube.com') || sharedUrl.includes('youtu.be')) {
+    const handleShare = () => {
+      const params = new URLSearchParams(window.location.search);
+      const urlParam = params.get('url');
+      const textParam = params.get('text');
+      const titleParam = params.get('title');
+      
+      // Combine all shared text to look for a URL
+      const fullText = `${urlParam || ''} ${textParam || ''} ${titleParam || ''}`;
+      
+      // Look for a YouTube link in the shared text
+      const ytMatch = fullText.match(/https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/\S+/);
+      const sharedUrl = ytMatch ? ytMatch[0] : null;
+      
+      if (sharedUrl) {
         setInitialShareUrl(sharedUrl);
         setIsAddOpen(true);
         
         // Clean up the URL state
         window.history.replaceState({}, document.title, window.location.pathname);
       }
-    }
+    };
+
+    handleShare();
   }, []);
 
   return (

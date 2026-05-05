@@ -1,9 +1,10 @@
 {
   "name": "AvMa Play",
   "short_name": "AvMa",
-  "start_url": "/",
+  "start_url": "./",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#F9FAFB",
+  "background_color": "#000000",
   "theme_color": "#fdc202",
   "icons": [
     {

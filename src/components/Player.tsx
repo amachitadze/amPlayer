@@ -374,19 +374,24 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                 {(() => {
                   const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
                   const isCustom = currentPlaylist?.type === 'custom';
+                  const isFavorites = currentPlaylistId === 'favorites';
                   const tracks = currentPlaylist?.tracks || [];
+                  
+                  // stable key to prevent re-mount except when switching between modes
+                  const playerMode = isCustom ? 'custom' : (isFavorites ? 'favorites' : 'playlist');
 
                   return (
                     <YouTube 
+                      key={playerMode}
                       opts={{
                         ...opts,
                         playerVars: {
                           ...opts.playerVars,
-                          listType: isCustom ? undefined : (currentPlaylistId === 'favorites' ? undefined : 'playlist'),
-                          list: isCustom ? undefined : (currentPlaylistId === 'favorites' ? undefined : currentPlaylistId),
+                          listType: isCustom ? undefined : (isFavorites ? undefined : 'playlist'),
+                          list: isCustom ? undefined : (isFavorites ? undefined : currentPlaylistId!),
                           playlist: isCustom 
                             ? tracks.join(',') 
-                            : (currentPlaylistId === 'favorites' ? favorites.join(',') : undefined),
+                            : (isFavorites ? favorites.join(',') : undefined),
                         }
                       }} 
                       onReady={onReady} 
