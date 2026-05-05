@@ -16,14 +16,19 @@ export function extractVideoId(url: string): string | null {
 }
 
 /**
- * მონაცემების ექსპორტი JSON ფაილად
+ * მონაცემების ექსპორტი JSON ფაილად თარიღით
  */
-export function exportData(data: any, filename: string) {
+export function exportData(data: any, prefix: string = 'avma-backup') {
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
+  const timeStr = `${now.getHours().toString().padStart(2, '0')}-${now.getMinutes().toString().padStart(2, '0')}`;
+  const filename = `${prefix}-${dateStr}_${timeStr}.json`;
+  
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${filename}.json`;
+  link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
 }

@@ -18,7 +18,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
   };
 
   const handleExport = () => {
-    exportData(playlists, 'minimalist-player-data');
+    exportData(playlists, 'avma-backup');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
