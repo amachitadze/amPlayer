@@ -32,12 +32,12 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       controls: 1,
       modestbranding: 1,
       rel: 0,
-      index: lastVideoIndex, // Restore last played index
     },
   };
 
   const [volume, setVolume] = useState(100);
   const [isPlayerReady, setIsPlayerReady] = useState(false);
+  const hasRestoredRef = useRef(false);
   const [isBuffering, setIsBuffering] = useState(false);
   const [playlistItems, setPlaylistItems] = useState<string[]>(() => {
     const cached = localStorage.getItem('avma_playlist_cache');
@@ -100,14 +100,17 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       const list = playerRef.current.getPlaylist() || [];
       const index = playerRef.current.getPlaylistIndex() || 0;
       
-      // Update items if they changed
-      if (list.length !== playlistItems.length || JSON.stringify(list) !== JSON.stringify(playlistItems)) {
-        setPlaylistItems(list);
+      // Update items if they changed and we actually have a list
+      // This prevents the UI from going empty while YouTube API is loading
+      if (list.length > 0) {
+        if (list.length !== playlistItems.length || JSON.stringify(list) !== JSON.stringify(playlistItems)) {
+          setPlaylistItems(list);
+        }
       }
       
-      if (index !== currentIndex) {
+      if (index !== currentIndex && index !== -1) {
         setCurrentIndex(index);
-        setCurrentVideoIndex(index); // Save index to store
+        setCurrentVideoIndex(index);
       }
 
       // Notify on track change and save current track title to map
@@ -182,14 +185,26 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     setIsPlayerReady(true);
     updatePlaylistInfo();
     
-    // Force play immediately on ready if autoplay is enabled
-    // This helps bypass some browser idle-time checks
-    if (autoPlayLast) {
-      setTimeout(() => {
-        if (playerRef.current && typeof playerRef.current.playVideo === 'function') {
-          playerRef.current.playVideo();
+    // Initial state restoration - only once per mount
+    if (!hasRestoredRef.current) {
+      hasRestoredRef.current = true;
+      
+      if (lastVideoIndex > 0) {
+        if (autoPlayLast) {
+          playerRef.current.playVideoAt(lastVideoIndex);
+        } else {
+          playerRef.current.cuePlaylist({
+            list: currentPlaylistId,
+            listType: 'playlist',
+            index: lastVideoIndex
+          });
         }
-      }, 500);
+      } else if (autoPlayLast) {
+        playerRef.current.playVideo();
+      }
+      
+      // Double check playlist info after a short delay to ensure UI list is populated
+      setTimeout(updatePlaylistInfo, 1500);
     }
 
     try {
