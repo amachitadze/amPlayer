@@ -53,7 +53,7 @@ export const Sidebar = ({
         className={`fixed lg:static inset-y-0 left-0 w-[320px] bg-[var(--surface)] border-r border-[var(--border-color)] flex flex-col z-[70] shadow-2xl lg:shadow-none lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
         <div className="h-[60px] relative flex items-center border-b border-[var(--border-color)]">
-          <img src="https://i.postimg.cc/rwxb0bPc/Avma-play-Logo.png" alt="Avma Play" className="h-[60px] w-auto block select-none" />
+          <img src="https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg" alt="Avma Play" className="h-[55px] w-auto block select-none px-2" />
           <button onClick={onClose} className="absolute right-[14px] top-1/2 -translate-y-1/2 p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors lg:hidden text-[var(--text-main)]">
             <X size={20} />
           </button>
