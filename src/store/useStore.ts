@@ -30,6 +30,7 @@ interface AppState {
   repeatMode: 'none' | 'all' | 'one';
   showQueue: boolean;
   favorites: string[];
+  autoPlayLast: boolean;
   
   // ფუნქციები
   setLanguage: (lang: Language) => void;
@@ -40,6 +41,8 @@ interface AppState {
   removeTrackFromPlaylist: (playlistId: string, videoId: string) => void;
   renamePlaylist: (id: string, newTitle: string) => void;
   setCurrentPlaylist: (id: string | null) => void;
+  setCurrentVideoId: (id: string | null) => void;
+  setAutoPlayLast: (autoPlay: boolean) => void;
   setPlaylists: (playlists: Playlist[]) => void;
   setIsPlaying: (playing: boolean) => void;
   setShowVideo: (show: boolean) => void;
@@ -69,6 +72,7 @@ export const useStore = create<AppState>()(
       repeatMode: 'none',
       showQueue: false,
       favorites: [],
+      autoPlayLast: true, // Default to true as it's a desired feature
 
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),
@@ -91,7 +95,8 @@ export const useStore = create<AppState>()(
 
       removePlaylist: (id) => set((state) => ({
         playlists: state.playlists.filter(p => p.id !== id),
-        currentPlaylistId: state.currentPlaylistId === id ? null : state.currentPlaylistId
+        currentPlaylistId: state.currentPlaylistId === id ? null : state.currentPlaylistId,
+        currentVideoId: state.currentPlaylistId === id ? null : state.currentVideoId
       })),
 
       removeTrackFromPlaylist: (playlistId, videoId) => set((state) => ({
@@ -100,7 +105,8 @@ export const useStore = create<AppState>()(
             return { ...p, tracks: p.tracks.filter(tid => tid !== videoId) };
           }
           return p;
-        })
+        }),
+        currentVideoId: state.currentVideoId === videoId ? null : state.currentVideoId
       })),
 
       renamePlaylist: (id, newTitle) => set((state) => ({
@@ -108,6 +114,10 @@ export const useStore = create<AppState>()(
       })),
 
       setCurrentPlaylist: (currentPlaylistId) => set({ currentPlaylistId }),
+      
+      setCurrentVideoId: (currentVideoId) => set({ currentVideoId }),
+
+      setAutoPlayLast: (autoPlayLast) => set({ autoPlayLast }),
       
       setPlaylists: (playlists) => set({ playlists }),
       

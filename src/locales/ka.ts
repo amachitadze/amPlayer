@@ -15,6 +15,7 @@ export const ka = {
     settings: 'პარამეტრები',
     language: 'ენა',
     theme: 'თემა',
+    autoPlay: 'ავტო-ჩართვა ჩატვირთვისას',
     themes: {
       light: 'სადა თეთრი',
       dark: 'მუქი',

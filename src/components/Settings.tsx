@@ -7,7 +7,14 @@ import { exportData } from '../lib/utils';
 import { STORAGE_KEY } from '../config';
 
 export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => {
-  const { language, setLanguage, theme, setTheme, playlists, setPlaylists, t } = useStore();
+  const { 
+    language, setLanguage, 
+    theme, setTheme, 
+    playlists, setPlaylists, 
+    autoPlayLast, setAutoPlayLast,
+    setCurrentPlaylist, setCurrentVideoId,
+    t 
+  } = useStore();
   const { deferredPrompt, isInstalled } = useUIStore();
   const translations = t();
 
@@ -114,6 +121,23 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                   </div>
                 </div>
 
+                {/* Auto Play Toggle */}
+                <div className="flex items-center justify-between p-4 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl">
+                  <div className="flex items-center space-x-3">
+                    <Smartphone size={18} className="text-[var(--text-muted)]" />
+                    <span className="text-sm font-bold text-[var(--text-main)]">{translations.common.autoPlay}</span>
+                  </div>
+                  <button 
+                    onClick={() => setAutoPlayLast(!autoPlayLast)}
+                    className={`w-12 h-6 rounded-full transition-all relative ${autoPlayLast ? 'bg-primary-500' : 'bg-[var(--border-color)]'}`}
+                  >
+                    <motion.div 
+                      animate={{ x: autoPlayLast ? 26 : 2 }}
+                      className="absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm"
+                    />
+                  </button>
+                </div>
+
                 {/* Data Management */}
                 <div>
                   <div className="flex items-center space-x-3 mb-4">
@@ -152,6 +176,8 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                     onClick={() => {
                       if (confirm(translations.messages.confirmDelete)) {
                         setPlaylists([]);
+                        setCurrentPlaylist(null);
+                        setCurrentVideoId(null);
                         localStorage.removeItem(STORAGE_KEY);
                         localStorage.removeItem('avma_playlist_cache');
                         localStorage.removeItem('avma_titles_cache');

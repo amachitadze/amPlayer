@@ -14,6 +14,8 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     showQueue, setShowQueue,
     favorites, toggleFavorite,
     removeTrackFromPlaylist,
+    currentVideoId: lastVideoId, setCurrentVideoId,
+    autoPlayLast,
     t 
   } = useStore();
   const translations = t();
@@ -25,7 +27,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     playerVars: {
       listType: 'playlist',
       list: currentPlaylistId || undefined,
-      autoplay: 1,
+      autoplay: autoPlayLast ? 1 : 0,
       controls: 1,
       modestbranding: 1,
       rel: 0,
@@ -110,6 +112,11 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       const currentId = list[index];
 
       if (videoData && videoData.title && currentId) {
+        // Save current video ID to store
+        if (lastVideoId !== currentId) {
+          setCurrentVideoId(currentId);
+        }
+
         if (!trackTitlesMap[currentId] || trackTitlesMap[currentId] !== videoData.title) {
           setTrackTitlesMap(prev => {
             if (prev[currentId] === videoData.title) return prev;
@@ -395,6 +402,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   return (
                     <YouTube 
                       key={playerMode}
+                      videoId={lastVideoId || undefined}
                       opts={{
                         ...opts,
                         playerVars: {

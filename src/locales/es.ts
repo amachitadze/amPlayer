@@ -15,6 +15,7 @@ export const es = {
     settings: 'Ajustes',
     language: 'Idioma',
     theme: 'Tema',
+    autoPlay: 'Auto-reproduce al cargar',
     themes: {
       light: 'Blanco Simple',
       dark: 'Oscuro',
