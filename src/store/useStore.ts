@@ -24,6 +24,7 @@ interface AppState {
   playlists: Playlist[];
   currentPlaylistId: string | null;
   currentVideoId: string | null;
+  currentVideoIndex: number;
   isPlaying: boolean;
   showVideo: boolean;
   isShuffled: boolean;
@@ -42,6 +43,7 @@ interface AppState {
   renamePlaylist: (id: string, newTitle: string) => void;
   setCurrentPlaylist: (id: string | null) => void;
   setCurrentVideoId: (id: string | null) => void;
+  setCurrentVideoIndex: (index: number) => void;
   setAutoPlayLast: (autoPlay: boolean) => void;
   setPlaylists: (playlists: Playlist[]) => void;
   setIsPlaying: (playing: boolean) => void;
@@ -66,6 +68,7 @@ export const useStore = create<AppState>()(
       playlists: [],
       currentPlaylistId: null,
       currentVideoId: null,
+      currentVideoIndex: 0,
       isPlaying: false,
       showVideo: false,
       isShuffled: false,
@@ -116,6 +119,8 @@ export const useStore = create<AppState>()(
       setCurrentPlaylist: (currentPlaylistId) => set({ currentPlaylistId }),
       
       setCurrentVideoId: (currentVideoId) => set({ currentVideoId }),
+
+      setCurrentVideoIndex: (currentVideoIndex) => set({ currentVideoIndex }),
 
       setAutoPlayLast: (autoPlayLast) => set({ autoPlayLast }),
       

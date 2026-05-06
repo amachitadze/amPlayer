@@ -15,6 +15,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     favorites, toggleFavorite,
     removeTrackFromPlaylist,
     currentVideoId: lastVideoId, setCurrentVideoId,
+    currentVideoIndex: lastVideoIndex, setCurrentVideoIndex,
     autoPlayLast,
     t 
   } = useStore();
@@ -31,6 +32,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       controls: 1,
       modestbranding: 1,
       rel: 0,
+      index: lastVideoIndex, // Restore last played index
     },
   };
 
@@ -105,6 +107,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       
       if (index !== currentIndex) {
         setCurrentIndex(index);
+        setCurrentVideoIndex(index); // Save index to store
       }
 
       // Notify on track change and save current track title to map
@@ -178,6 +181,17 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     playerRef.current = event.target;
     setIsPlayerReady(true);
     updatePlaylistInfo();
+    
+    // Force play immediately on ready if autoplay is enabled
+    // This helps bypass some browser idle-time checks
+    if (autoPlayLast) {
+      setTimeout(() => {
+        if (playerRef.current && typeof playerRef.current.playVideo === 'function') {
+          playerRef.current.playVideo();
+        }
+      }, 500);
+    }
+
     try {
       if (playerRef.current && typeof playerRef.current.setVolume === 'function') {
         playerRef.current.setVolume(volume);
@@ -402,7 +416,6 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   return (
                     <YouTube 
                       key={playerMode}
-                      videoId={lastVideoId || undefined}
                       opts={{
                         ...opts,
                         playerVars: {
