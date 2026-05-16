@@ -101,3 +101,25 @@
     scrollbar-color: var(--primary-500) transparent;
   }
 }
+
+@keyframes wave-1 {
+  0% { height: 4px; }
+  50% { height: 16px; }
+  100% { height: 4px; }
+}
+
+@keyframes wave-2 {
+  0% { height: 8px; }
+  50% { height: 12px; }
+  100% { height: 8px; }
+}
+
+@keyframes wave-3 {
+  0% { height: 12px; }
+  50% { height: 4px; }
+  100% { height: 12px; }
+}
+
+.animate-wave-1 { animation: wave-1 0.6s ease-in-out infinite; }
+.animate-wave-2 { animation: wave-2 0.8s ease-in-out infinite; }
+.animate-wave-3 { animation: wave-3 0.7s ease-in-out infinite; }

@@ -4,6 +4,8 @@ import { Player } from './components/Player';
 import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
 import { InstallPrompt } from './components/InstallPrompt';
+import { LandingPage } from './components/LandingPage';
+import { RadioPage } from './components/RadioPage';
 import { useStore } from './store/useStore';
 
 /**
@@ -14,7 +16,11 @@ export default function App() {
   const [initialShareUrl, setInitialShareUrl] = useState('');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  
   const theme = useStore((state) => state.theme);
+  const appMode = useStore((state) => state.appMode);
+  const setAppMode = useStore((state) => state.setAppMode);
+  const setIsPlaying = useStore((state) => state.setIsPlaying);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -37,6 +43,7 @@ export default function App() {
       
       if (sharedUrl) {
         setInitialShareUrl(sharedUrl);
+        setAppMode('youtube');
         setIsAddOpen(true);
         
         // Clean up the URL state
@@ -45,7 +52,26 @@ export default function App() {
     };
 
     handleShare();
-  }, []);
+  }, [setAppMode]);
+
+  // Stop YouTube playback when entering Radio mode
+  useEffect(() => {
+    if (appMode === 'radio') {
+      setIsPlaying(false);
+    }
+  }, [appMode, setIsPlaying]);
+
+  if (appMode === 'selection') {
+    return <LandingPage />;
+  }
+
+  if (appMode === 'radio') {
+    return (
+      <div className="h-screen w-full overflow-hidden">
+        <RadioPage onBack={() => setAppMode('selection')} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen w-full bg-[var(--bg-main)] overflow-hidden transition-colors duration-300">

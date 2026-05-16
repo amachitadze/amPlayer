@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore } from '../store/useStore';
-import { Music, Plus, Settings as SettingsIcon, Trash2, Edit2, X, Heart, GripVertical, Library } from 'lucide-react';
+import { Music, Plus, Settings as SettingsIcon, Trash2, Edit2, X, Heart, GripVertical, Library, Radio as RadioIcon } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 
 export const Sidebar = ({ 
@@ -14,7 +14,7 @@ export const Sidebar = ({
   onOpenAdd: () => void, 
   onOpenSettings: () => void 
 }) => {
-  const { playlists, currentPlaylistId, setCurrentPlaylist, removePlaylist, renamePlaylist, setPlaylists, t } = useStore();
+  const { playlists, currentPlaylistId, setCurrentPlaylist, removePlaylist, renamePlaylist, setPlaylists, setAppMode, t } = useStore();
   const translations = t();
 
   const handleRename = (id: string, currentTitle: string) => {
@@ -60,6 +60,19 @@ export const Sidebar = ({
         </div>
 
         <div className="p-[14px] flex-1 overflow-y-auto space-y-4 no-scrollbar">
+          <button 
+            onClick={() => {
+              setAppMode('selection');
+              if (window.innerWidth < 1024) onClose();
+            }}
+            className="w-full flex items-center p-[14px] h-[60px] rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-all cursor-pointer shadow-lg shadow-blue-500/20 group mb-2"
+          >
+            <div className="bg-white/10 p-2 rounded-xl group-hover:scale-110 transition-all">
+              <RadioIcon size={20} className="shrink-0 text-white" />
+            </div>
+            <span className="ml-4 font-bold text-sm tracking-tight text-white uppercase tracking-wider">რადიო / მენიუ</span>
+          </button>
+
           <button 
             onClick={() => {
               onOpenAdd();

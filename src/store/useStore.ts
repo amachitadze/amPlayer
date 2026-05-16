@@ -31,11 +31,14 @@ interface AppState {
   repeatMode: 'none' | 'all' | 'one';
   showQueue: boolean;
   favorites: string[];
+  radioFavorites: string[];
   autoPlayLast: boolean;
+  appMode: 'selection' | 'youtube' | 'radio';
   
   // ფუნქციები
   setLanguage: (lang: Language) => void;
   setTheme: (theme: Theme) => void;
+  setAppMode: (mode: 'selection' | 'youtube' | 'radio') => void;
   addPlaylist: (playlist: Playlist) => void;
   addTrackToCustomPlaylist: (playlistId: string, videoId: string) => void;
   removePlaylist: (id: string) => void;
@@ -52,6 +55,7 @@ interface AppState {
   toggleShuffle: () => void;
   toggleRepeat: () => void;
   toggleFavorite: (videoId: string) => void;
+  toggleRadioFavorite: (stationId: string) => void;
   
   // თარგმანების დამხმარე ფუნქცია
   t: () => typeof ka;
@@ -75,10 +79,13 @@ export const useStore = create<AppState>()(
       repeatMode: 'none',
       showQueue: false,
       favorites: [],
+      radioFavorites: [],
       autoPlayLast: true, // Default to true as it's a desired feature
+      appMode: 'selection',
 
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),
+      setAppMode: (appMode) => set({ appMode }),
       
       addPlaylist: (playlist) => set((state) => ({
         playlists: [playlist, ...state.playlists]
@@ -147,6 +154,15 @@ export const useStore = create<AppState>()(
           return { favorites: state.favorites.filter(id => id !== videoId) };
         } else {
           return { favorites: [videoId, ...state.favorites] };
+        }
+      }),
+
+      toggleRadioFavorite: (stationId) => set((state) => {
+        const isFavorite = state.radioFavorites.includes(stationId);
+        if (isFavorite) {
+          return { radioFavorites: state.radioFavorites.filter(id => id !== stationId) };
+        } else {
+          return { radioFavorites: [stationId, ...state.radioFavorites] };
         }
       }),
 

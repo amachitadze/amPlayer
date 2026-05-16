@@ -229,6 +229,22 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     }
   };
 
+  // Sync store state to player
+  useEffect(() => {
+    if (playerRef.current && isPlayerReady) {
+      try {
+        const state = playerRef.current.getPlayerState();
+        if (!isPlaying && state === 1) {
+          playerRef.current.pauseVideo();
+        } else if (isPlaying && (state === 2 || state === 5 || state === -1)) {
+          playerRef.current.playVideo();
+        }
+      } catch (e) {
+        // Silently catch
+      }
+    }
+  }, [isPlaying, isPlayerReady]);
+
   useEffect(() => {
     if (playerRef.current && isPlayerReady) {
       try {

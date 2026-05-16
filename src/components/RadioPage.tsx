@@ -1,0 +1,602 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import Hls from 'hls.js';
+import { useStore } from '../store/useStore';
+import { GEORGIAN_RADIO_STATIONS, RadioStation } from '../data/radioStations';
+import { Settings } from './Settings';
+
+interface RadioPageProps {
+  onBack: () => void;
+}
+
+export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [stations, setStations] = useState<RadioStation[]>(GEORGIAN_RADIO_STATIONS);
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentStation, setCurrentStation] = useState<RadioStation | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [volume, setVolume] = useState(80);
+  const [errorStatus, setErrorStatus] = useState<string | null>(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const hlsRef = useRef<Hls | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const radioFavorites = useStore((state) => state.radioFavorites);
+  const toggleRadioFavorite = useStore((state) => state.toggleRadioFavorite);
+  const theme = useStore((state) => state.theme);
+  const translations = useStore((state) => state.t());
+
+  // Fetch more stations from Radio Browser API
+  useEffect(() => {
+    const fetchStations = async () => {
+      setIsLoading(true);
+      try {
+        // Fetch Georgian stations from public Radio Browser API
+        console.log("Fetching stations from Radio Browser...");
+        const response = await fetch('https://de1.api.radio-browser.info/json/stations/bycountry/Georgia');
+        if (!response.ok) throw new Error("Radio Browser API error");
+        const data = await response.json();
+        console.log(`Found ${data.length} potential stations`);
+        
+        const apiStations: RadioStation[] = data
+          .filter((s: any) => {
+            // Keep filter for HTTPS to ensure playback works in browser
+            // But log if we find an HTTP one that we are skipping
+            const isHttps = s.url_resolved && s.url_resolved.startsWith('https://');
+            
+            // Refined Georgian check: check name, tags, and languages
+            const nameLower = (s.name || '').toLowerCase();
+            const tagsLower = (s.tags || '').toLowerCase();
+            const languageLower = (s.language || '').toLowerCase();
+            
+            const isGeorgian = languageLower.includes('georgian') || 
+                               tagsLower.includes('georgian') ||
+                               nameLower.includes('ქართული') ||
+                               nameLower.includes('georgia') ||
+                               tagsLower.includes('tbilisi') ||
+                               tagsLower.includes('kutaisi') ||
+                               tagsLower.includes('batumi') ||
+                               (s.languagecodes && s.languagecodes.includes('ka')) ||
+                               s.countrycode === 'GE';
+
+            // Explicitly exclude religious or unrelated content that often stays in GE tag
+            const isUnwanted = nameLower.includes('abdulbasit') || 
+                               nameLower.includes('quran') ||
+                               nameLower.includes('islam') ||
+                               nameLower.includes('bible') ||
+                               tagsLower.includes('religious') ||
+                               tagsLower.includes('islamic') ||
+                               tagsLower.includes('quran') ||
+                               tagsLower.includes('koran') ||
+                               nameLower.includes('radio paradise') || // Popular but not Georgian
+                               nameLower.includes('fip'); // Popular but not Georgian
+                               
+            return isHttps && isGeorgian && !isUnwanted;
+          })
+          .map((s: any) => ({
+            id: `api-${s.stationuuid}`,
+            name: s.name.trim(),
+            url: s.url_resolved,
+            logo: s.favicon || 'https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg',
+            description: s.tags ? s.tags.split(',').slice(0, 3).join(', ') : 'ქართული რადიო'
+          }));
+
+        // Merge with static stations, avoid duplicates by URL OR Name
+        const allStations = [...GEORGIAN_RADIO_STATIONS];
+        apiStations.forEach(apiS => {
+          const isDuplicateUrl = allStations.some(s => s.url.split('?')[0] === apiS.url.split('?')[0]);
+          const isDuplicateName = allStations.some(s => s.name.toLowerCase().trim() === apiS.name.toLowerCase().trim());
+          
+          if (!isDuplicateUrl && !isDuplicateName) {
+            allStations.push(apiS);
+          }
+        });
+
+        console.log(`Final station count: ${allStations.length}`);
+        setStations(allStations);
+      } catch (err) {
+        console.error("Failed to fetch stations:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchStations();
+  }, []);
+
+  // Filter stations
+  const filteredStations = stations.filter(s => 
+    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.description && s.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  // Sort: favorites first
+  const sortedStations = [...filteredStations].sort((a, b) => {
+    const aFav = radioFavorites.includes(a.id) ? 1 : 0;
+    const bFav = radioFavorites.includes(b.id) ? 1 : 0;
+    return bFav - aFav;
+  });
+
+  const handlePlayStation = (station: RadioStation) => {
+    setErrorStatus(null);
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (currentStation?.id === station.id) {
+      if (isPlaying) {
+        audio.pause();
+      } else {
+        setIsConnecting(true);
+        audio.play().catch((err) => {
+          console.error("Playback error:", err?.message || err);
+          setErrorStatus('ვერ მოხერხდა დაკვრა');
+          setIsConnecting(false);
+        });
+      }
+    } else {
+      setCurrentStation(station);
+      setIsConnecting(true);
+      
+      // Clean up previous HLS instance COMPLETELY
+      if (hlsRef.current) {
+        hlsRef.current.detachMedia();
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+
+      audio.pause();
+      audio.removeAttribute('src'); 
+      audio.load();
+
+      if (station.url.includes('.m3u8') && Hls.isSupported()) {
+        const hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          backBufferLength: 90
+        });
+        hls.loadSource(station.url);
+        hls.attachMedia(audio);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          audio.play().catch(err => {
+            console.error("HLS Play error:", err?.message || "Playback blocked");
+          });
+        });
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) {
+            console.warn("HLS fatal error:", data.type);
+            switch (data.type) {
+              case Hls.ErrorTypes.NETWORK_ERROR:
+                hls.startLoad();
+                break;
+              case Hls.ErrorTypes.MEDIA_ERROR:
+                hls.recoverMediaError();
+                break;
+              default:
+                setErrorStatus('ვერ მოხერხდა ჩართვა');
+                setIsConnecting(false);
+                hls.destroy();
+                break;
+            }
+          }
+        });
+        hlsRef.current = hls;
+      } else {
+        audio.src = station.url;
+        audio.play().catch((err) => {
+          console.error("Native Play error:", err?.message || "Source error");
+          setErrorStatus('ნაკადის შეცდომა');
+          setIsConnecting(false);
+        });
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = volume / 100;
+    }
+  }, [volume]);
+
+  // Handle cleanup on unmount or mode switch
+  useEffect(() => {
+    return () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+      }
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+        audioRef.current.load();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isSearchExpanded && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isSearchExpanded]);
+
+  return (
+    <div className="flex flex-col h-full bg-[var(--bg-main)] relative">
+      {/* Sidebar Overlay */}
+      <AnimatePresence>
+        {isMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsMenuOpen(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Sidebar Navigation */}
+      <motion.aside
+        initial={{ x: '-100%' }}
+        animate={{ x: isMenuOpen ? 0 : '-100%' }}
+        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+        className="fixed inset-y-0 left-0 w-[280px] bg-[var(--surface)] border-r border-[var(--border-color)] z-[110] flex flex-col shadow-2xl"
+      >
+        <div className="h-[70px] flex items-center px-6 border-b border-[var(--border-color)]">
+           <img src="https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg" alt="Avma Play" className="h-[45px] w-auto" />
+           <button onClick={() => setIsMenuOpen(false)} className="ml-auto p-2 hover:bg-[var(--bg-main)] rounded-full text-[var(--text-main)]">
+             <X size={20} />
+           </button>
+        </div>
+
+        <div className="flex-1 py-4 overflow-y-auto space-y-1 scrollbar-hide">
+          <div className="px-3 mb-2">
+            <h3 className="px-3 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2">ნავიგაცია</h3>
+            <button 
+              onClick={() => {
+                onBack();
+                setIsMenuOpen(false);
+              }}
+              className="w-full flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-[var(--bg-main)] text-[var(--text-main)] transition-colors group"
+            >
+              <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-all">
+                <Music4 size={20} />
+              </div>
+              <span className="font-bold text-sm tracking-tight capitalize">მუსიკალური ფლეიერი</span>
+            </button>
+
+            <button 
+              onClick={() => setIsMenuOpen(false)}
+              className="w-full flex items-center gap-4 px-4 py-3 rounded-xl bg-blue-500/10 text-blue-500 transition-colors"
+            >
+              <div className="p-2 rounded-lg bg-blue-500 text-white">
+                <RadioIcon size={20} />
+              </div>
+              <span className="font-bold text-sm tracking-tight capitalize">რადიო ეთერი</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="px-3 py-4 border-t border-[var(--border-color)]">
+           <button 
+            onClick={() => {
+              setIsSettingsOpen(true);
+              setIsMenuOpen(false);
+            }}
+            className="w-full flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-[var(--bg-main)] text-[var(--text-main)] transition-colors group"
+          >
+            <div className="p-2 rounded-lg bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:bg-[var(--text-main)] group-hover:text-[var(--surface)] transition-all">
+              <SettingsIcon size={20} />
+            </div>
+            <span className="font-bold text-sm tracking-tight capitalize">{translations.common.settings}</span>
+          </button>
+        </div>
+      </motion.aside>
+
+      <audio 
+        ref={audioRef} 
+        onPlay={() => {
+          setIsPlaying(true);
+          setIsConnecting(false);
+          setErrorStatus(null);
+        }}
+        onPlaying={() => {
+          setIsConnecting(false);
+        }}
+        onWaiting={() => {
+          setIsConnecting(true);
+        }}
+        onPause={() => {
+          setIsPlaying(false);
+          setIsConnecting(false);
+        }}
+        onError={() => {
+          // DO NOT log the error object directly as it contains circular references to React nodes
+          const errorCode = audioRef.current?.error?.code;
+          console.error("Audio playback error code:", errorCode);
+          
+          if (errorCode === 1) setErrorStatus("შეწყდა");
+          else if (errorCode === 2) setErrorStatus("ქსელის შეცდომა");
+          else if (errorCode === 3) setErrorStatus("დეკოდირების შეცდომა");
+          else if (errorCode === 4) setErrorStatus("ფორმატი არ არის მხარდაჭერილი");
+          else setErrorStatus('შეცდომა');
+          
+          setIsPlaying(false);
+          setIsConnecting(false);
+        }}
+        preload="none"
+        crossOrigin={undefined}
+      />
+
+      {/* Header */}
+      <header className="flex flex-col border-b border-[var(--border-color)] bg-[var(--surface)] sticky top-0 z-20 shadow-sm transition-all duration-300">
+        <div className="h-[70px] flex items-center justify-between px-6 relative">
+          
+          <AnimatePresence mode="wait">
+            {!isSearchExpanded ? (
+              <motion.div 
+                key="header-default"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="flex items-center gap-4 overflow-hidden"
+              >
+                <button 
+                  onClick={() => setIsMenuOpen(true)}
+                  className="p-2 hover:bg-[var(--bg-main)] rounded-full transition-colors text-[var(--text-main)]"
+                >
+                  <Menu size={24} />
+                </button>
+                <div className="flex flex-col">
+                  <h1 className="text-xl font-bold text-[var(--text-main)] leading-none whitespace-nowrap">ქართული რადიო</h1>
+                  <p className="text-[var(--text-muted)] text-xs mt-1">პირდაპირი ეთერი</p>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div 
+                key="header-search"
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 50 }}
+                className="flex-1 flex items-center gap-4"
+              >
+                <div className="flex-1 relative">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={18} />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    placeholder="მოძებნე რადიო სადგური..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full h-11 pl-12 pr-4 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all font-medium"
+                  />
+                </div>
+                <button 
+                  onClick={() => {
+                    setIsSearchExpanded(false);
+                    setSearchQuery('');
+                  }}
+                  className="p-3 bg-[var(--bg-main)] hover:bg-red-500/10 hover:text-red-500 rounded-2xl text-[var(--text-muted)] transition-all"
+                >
+                  <X size={22} />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {!isSearchExpanded && (
+            <div className="flex items-center gap-2">
+               <button 
+                onClick={() => setIsSearchExpanded(true)}
+                className="absolute right-[20px] p-3 hover:bg-[var(--bg-main)] rounded-2xl transition-all text-[var(--text-main)] border border-transparent hover:border-[var(--border-color)]"
+              >
+                <Search size={22} />
+              </button>
+              {/* This invisible spacer keeps the volume control correctly positioned when visible on desktop if needed, 
+                  but here we are putting search at the absolute right 20px */}
+              <div className="w-12 h-12"></div>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <Settings 
+        isOpen={isSettingsOpen} 
+        onClose={() => setIsSettingsOpen(false)} 
+      />
+
+      {/* Main Content */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-5xl mx-auto p-6 pb-32">
+          {isLoading && stations.length <= GEORGIAN_RADIO_STATIONS.length ? (
+            <div className="flex flex-col items-center justify-center py-20 text-[var(--text-muted)]">
+              <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
+              <p className="text-base font-medium">მიმდინარეობს რადიო სადგურების ძიება...</p>
+            </div>
+          ) : null}
+          {radioFavorites.length > 0 && searchQuery === '' && (
+            <section className="mb-10">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 px-2">
+                ფავორიტები
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {sortedStations.filter(s => radioFavorites.includes(s.id)).map(station => (
+                  <RadioCard 
+                    key={station.id} 
+                    station={station} 
+                    currentStationId={currentStation?.id}
+                    isPlaying={isPlaying}
+                    isConnecting={isConnecting && currentStation?.id === station.id}
+                    isFavorite={true}
+                    onPlay={() => handlePlayStation(station)}
+                    onFavorite={() => toggleRadioFavorite(station.id)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 px-2">
+              {searchQuery ? 'ძიების შედეგები' : 'ყველა სადგური'}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sortedStations.filter(s => !radioFavorites.includes(s.id) || searchQuery !== '').map(station => (
+                <RadioCard 
+                  key={station.id} 
+                  station={station} 
+                  currentStationId={currentStation?.id}
+                  isPlaying={isPlaying}
+                  isConnecting={isConnecting && currentStation?.id === station.id}
+                  isFavorite={radioFavorites.includes(station.id)}
+                  onPlay={() => handlePlayStation(station)}
+                  onFavorite={() => toggleRadioFavorite(station.id)}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* Bottom Mini Player */}
+      <AnimatePresence>
+        {currentStation && (
+          <motion.div
+            initial={{ y: 100 }}
+            animate={{ y: 0 }}
+            exit={{ y: 100 }}
+            className="h-[80px] bg-[var(--surface)] border-t border-[var(--border-color)] px-6 flex items-center justify-between z-30 shadow-2xl"
+          >
+            <div className="flex items-center gap-4 flex-1 min-w-0">
+              <div className="w-12 h-12 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] overflow-hidden flex items-center justify-center p-2 shrink-0">
+                <img src={currentStation.logo} alt={currentStation.name} className="w-full h-full object-contain" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-[var(--text-main)] font-bold truncate">{currentStation.name}</span>
+                {errorStatus ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-red-500 text-xs font-bold uppercase tracking-wider">{errorStatus}</span>
+                    <button 
+                      onClick={() => currentStation && handlePlayStation(currentStation)}
+                      className="text-[10px] bg-red-500 text-white px-2 py-0.5 rounded-full hover:bg-red-600 transition-colors font-bold uppercase"
+                    >
+                      გამეორება
+                    </button>
+                  </div>
+                ) : isConnecting ? (
+                  <span className="text-blue-500 text-xs flex items-center gap-2">
+                    <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                    მიმდინარეობს კავშირი...
+                  </span>
+                ) : (
+                  <span className="text-emerald-500 text-xs flex items-center gap-1 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Live Stream
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-6 shrink-0">
+              <button 
+                onClick={() => handlePlayStation(currentStation)}
+                className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700 transition-all transform active:scale-95 shadow-lg shadow-blue-500/20 shrink-0"
+              >
+                {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" className="ml-1" />}
+              </button>
+            </div>
+
+            <div className="flex-1 justify-end hidden sm:flex">
+                <div className="flex items-center gap-4 bg-[var(--bg-main)] p-2 rounded-full px-6 border border-[var(--border-color)]">
+                  <Volume2 size={16} className="text-[var(--text-muted)]" />
+                  <input 
+                    type="range" 
+                    min="0" 
+                    max="100" 
+                    value={volume}
+                    onChange={(e) => setVolume(parseInt(e.target.value))}
+                    className="w-32 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                  />
+                </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+const RadioCard: React.FC<{
+  station: RadioStation;
+  currentStationId?: string;
+  isPlaying: boolean;
+  isConnecting: boolean;
+  isFavorite: boolean;
+  onPlay: () => void;
+  onFavorite: () => void;
+}> = ({ station, currentStationId, isPlaying, isConnecting, isFavorite, onPlay, onFavorite }) => {
+  const isCurrent = currentStationId === station.id;
+  const [imgError, setImgError] = React.useState(false);
+
+  return (
+    <motion.div 
+      layout
+      className={`group p-4 rounded-2xl border transition-all hover:shadow-md cursor-pointer flex items-center gap-4 ${isCurrent ? 'bg-blue-500/10 border-blue-500/40 shadow-blue-500/5' : 'bg-[var(--surface)] border-[var(--border-color)]'}`}
+      onClick={onPlay}
+    >
+      <div className="relative w-16 h-16 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] overflow-hidden flex items-center justify-center p-2 shrink-0">
+        {!imgError ? (
+          <img 
+            src={station.logo} 
+            alt={station.name} 
+            className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-500"
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <RadioIcon className="text-[var(--text-muted)] opacity-50" size={32} />
+        )}
+        {isCurrent && (isPlaying || isConnecting) && (
+          <div className="absolute inset-0 bg-blue-600/30 flex items-center justify-center backdrop-blur-[1px]">
+            {isConnecting ? (
+               <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <div className="flex gap-1 items-end h-6">
+                <motion.div animate={{ height: [4, 16, 4] }} transition={{ repeat: Infinity, duration: 0.5 }} className="w-1 bg-white rounded-full" />
+                <motion.div animate={{ height: [4, 20, 4] }} transition={{ repeat: Infinity, duration: 0.7, delay: 0.1 }} className="w-1 bg-white rounded-full" />
+                <motion.div animate={{ height: [4, 14, 4] }} transition={{ repeat: Infinity, duration: 0.6, delay: 0.2 }} className="w-1 bg-white rounded-full" />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <h3 className="font-bold text-[var(--text-main)] truncate text-base leading-tight">{station.name}</h3>
+        <p className="text-[var(--text-muted)] text-xs mt-1 line-clamp-1">{station.description || 'ქართული რადიო'}</p>
+      </div>
+
+      <div className="flex flex-col items-center gap-2 shrink-0">
+        <button 
+          onClick={(e) => {
+            e.stopPropagation();
+            onFavorite();
+          }}
+          className={`p-2 rounded-full transition-colors ${isFavorite ? 'text-red-500 bg-red-500/10' : 'text-[var(--text-muted)] hover:bg-[var(--bg-main)]'}`}
+        >
+          <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
+        </button>
+        <div className={`p-2.5 rounded-full ${isCurrent ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'bg-[var(--bg-main)] text-[var(--text-muted)] opacity-0 group-hover:opacity-100 flex items-center justify-center'}`}>
+          {isCurrent && isConnecting ? (
+            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          ) : isCurrent && isPlaying ? (
+            <Pause size={20} fill="currentColor" />
+          ) : (
+            <Play size={20} fill="currentColor" className="ml-0.5" />
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+};
