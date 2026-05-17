@@ -4,7 +4,7 @@ import YouTube, { YouTubeProps } from 'react-youtube';
 import { useStore, Playlist } from '../store/useStore';
 import { 
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1,
-  Volume2, Monitor, Music, Menu, Eye, EyeOff, Layout, Heart, ListMusic, ChevronDown, X, Trash2, FolderHeart, Plus, Upload
+  Volume2, Monitor, Music, Menu, Eye, EyeOff, Layout, Heart, ListMusic, ChevronDown, X, Trash2, FolderHeart, Plus, Upload, Clock, Timer
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { get, set as idbSet } from 'idb-keyval';
@@ -19,8 +19,32 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     currentVideoId: lastVideoId, setCurrentVideoId,
     currentVideoIndex: lastVideoIndex, setCurrentVideoIndex,
     autoPlayLast, appMode,
+    sleepTimerEndTime, setSleepTimer,
     t 
   } = useStore();
+
+  const [remainingTime, setRemainingTime] = useState<string | null>(null);
+  const [isSleepMenuOpen, setIsSleepMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!sleepTimerEndTime) {
+      setRemainingTime(null);
+      return;
+    }
+    const update = () => {
+      const diff = sleepTimerEndTime - Date.now();
+      if (diff <= 0) {
+        setRemainingTime(null);
+        return;
+      }
+      const m = Math.floor(diff / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      setRemainingTime(`${m}:${s.toString().padStart(2, '0')}`);
+    };
+    update();
+    const interval = setInterval(update, 1000);
+    return () => clearInterval(interval);
+  }, [sleepTimerEndTime]);
   const translations = t();
   const playerRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -523,8 +547,80 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]">
             <Menu size={24} />
           </button>
-          <div className="flex-1 flex justify-center pr-10">
+          <div className="flex-1 flex justify-center">
             <Logo className="h-[55px]" />
+          </div>
+          
+          <div className="relative">
+            <button 
+              onClick={() => setIsSleepMenuOpen(!isSleepMenuOpen)}
+              className={`p-2 rounded-xl transition-all ${
+                sleepTimerEndTime 
+                  ? 'bg-blue-500/10 text-blue-500 shadow-lg shadow-blue-500/10' 
+                  : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-40 hover:opacity-100'
+              }`}
+            >
+              <div className="relative">
+                <Clock size={22} />
+                {remainingTime && (
+                  <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+                )}
+              </div>
+            </button>
+
+            <AnimatePresence>
+              {isSleepMenuOpen && (
+                <>
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setIsSleepMenuOpen(false)}
+                    className="fixed inset-0 z-[100]"
+                  />
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                    className="absolute right-0 mt-2 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden"
+                  >
+                    <div className="px-3 py-2 border-b border-[var(--border-color)] mb-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">ავტო გათიშვა</span>
+                      {remainingTime && (
+                        <p className="text-blue-500 text-xs font-bold mt-1">{remainingTime} დარჩა</p>
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      {[15, 30, 45, 60, 90, 120].map((mins) => (
+                        <button
+                          key={mins}
+                          onClick={() => {
+                            setSleepTimer(mins);
+                            setIsSleepMenuOpen(false);
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group"
+                        >
+                          <span className="text-sm font-bold text-[var(--text-main)]">{mins} წუთი</span>
+                          <Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" />
+                        </button>
+                      ))}
+                      {sleepTimerEndTime && (
+                        <button
+                          onClick={() => {
+                            setSleepTimer(null);
+                            setIsSleepMenuOpen(false);
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 hover:bg-red-500/10 text-red-500 rounded-xl transition-colors mt-2"
+                        >
+                          <span className="text-sm font-bold">გაუქმება</span>
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
           </div>
         </header>
 
@@ -557,8 +653,81 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]">
             <Menu size={24} />
           </button>
-          <div className="flex-1 flex justify-center pr-10">
+          
+          <div className="flex-1 flex justify-center">
             <Logo className="h-[55px]" />
+          </div>
+
+          <div className="relative">
+            <button 
+              onClick={() => setIsSleepMenuOpen(!isSleepMenuOpen)}
+              className={`p-2 rounded-xl transition-all ${
+                sleepTimerEndTime 
+                  ? 'bg-blue-500/10 text-blue-500 shadow-lg shadow-blue-500/10' 
+                  : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-40 hover:opacity-100'
+              }`}
+            >
+              <div className="relative">
+                <Clock size={22} />
+                {remainingTime && (
+                  <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+                )}
+              </div>
+            </button>
+
+            <AnimatePresence>
+              {isSleepMenuOpen && (
+                <>
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setIsSleepMenuOpen(false)}
+                    className="fixed inset-0 z-[100]"
+                  />
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                    className="absolute right-0 mt-2 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden"
+                  >
+                    <div className="px-3 py-2 border-b border-[var(--border-color)] mb-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">ავტო გათიშვა</span>
+                      {remainingTime && (
+                        <p className="text-blue-500 text-xs font-bold mt-1">{remainingTime} დარჩა</p>
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      {[15, 30, 45, 60, 90, 120].map((mins) => (
+                        <button
+                          key={mins}
+                          onClick={() => {
+                            setSleepTimer(mins);
+                            setIsSleepMenuOpen(false);
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group"
+                        >
+                          <span className="text-sm font-bold text-[var(--text-main)]">{mins} წუთი</span>
+                          <Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" />
+                        </button>
+                      ))}
+                      {sleepTimerEndTime && (
+                        <button
+                          onClick={() => {
+                            setSleepTimer(null);
+                            setIsSleepMenuOpen(false);
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 hover:bg-red-500/10 text-red-500 rounded-xl transition-colors mt-2"
+                        >
+                          <span className="text-sm font-bold">გაუქმება</span>
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
           </div>
         </header>
 

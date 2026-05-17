@@ -36,11 +36,13 @@ interface AppState {
   autoPlayLast: boolean;
   appMode: 'selection' | 'youtube' | 'radio' | 'local';
   localTracks: string[]; // მასივი რომელიც ინახავს ლოკალურ ID-ებს (IndexedDB-სთვის)
+  sleepTimerEndTime: number | null;
   
   // ფუნქციები
   setLanguage: (lang: Language) => void;
   setTheme: (theme: Theme) => void;
   setAppMode: (mode: 'selection' | 'youtube' | 'radio' | 'local') => void;
+  setSleepTimer: (minutes: number | null) => void;
   addPlaylist: (playlist: Playlist) => void;
   addLocalPlaylist: (playlist: Playlist) => void;
   setLocalPlaylists: (playlists: Playlist[]) => void;
@@ -95,10 +97,14 @@ export const useStore = create<AppState>()(
       autoPlayLast: true, // Default to true as it's a desired feature
       appMode: 'selection',
       localTracks: [],
+      sleepTimerEndTime: null,
 
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),
       setAppMode: (appMode) => set({ appMode }),
+      setSleepTimer: (minutes) => set({ 
+        sleepTimerEndTime: minutes === null ? null : Date.now() + minutes * 60 * 1000 
+      }),
       
       setLocalTracks: (localTracks) => set({ localTracks }),
       addLocalTrack: (id) => set((state) => ({ 

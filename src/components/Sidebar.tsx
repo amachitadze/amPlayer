@@ -1,7 +1,7 @@
 import React from 'react';
 import { Logo } from './Logo';
 import { useStore } from '../store/useStore';
-import { Music, Plus, Settings as SettingsIcon, Trash2, Edit2, X, Heart, GripVertical, Library, Radio as RadioIcon, FolderHeart } from 'lucide-react';
+import { Music, Plus, Settings as SettingsIcon, Trash2, Edit2, X, Heart, GripVertical, Library, Radio as RadioIcon, FolderHeart, Clock, Timer } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 
 export const Sidebar = ({ 
@@ -19,7 +19,7 @@ export const Sidebar = ({
     playlists, localPlaylists, currentPlaylistId, 
     setCurrentPlaylist, removePlaylist, removeLocalPlaylist, 
     renamePlaylist, renameLocalPlaylist, setPlaylists, setLocalPlaylists, 
-    appMode, setAppMode, t 
+    appMode, setAppMode, t, sleepTimerEndTime, setSleepTimer
   } = useStore();
   const translations = t();
 
@@ -54,6 +54,30 @@ export const Sidebar = ({
       setPlaylists(newItems);
     }
   };
+
+  const [remainingTime, setRemainingTime] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!sleepTimerEndTime) {
+      setRemainingTime(null);
+      return;
+    }
+
+    const updateTimer = () => {
+      const diff = sleepTimerEndTime - Date.now();
+      if (diff <= 0) {
+        setRemainingTime(null);
+        return;
+      }
+      const mins = Math.floor(diff / 1000 / 60);
+      const secs = Math.floor((diff / 1000) % 60);
+      setRemainingTime(`${mins}:${secs.toString().padStart(2, '0')}`);
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [sleepTimerEndTime]);
 
   return (
     <>
@@ -205,6 +229,39 @@ export const Sidebar = ({
             </div>
             <span>{translations.common.settings}</span>
           </button>
+        </div>
+
+        {/* Sleep Timer in Sidebar */}
+        <div className="bg-[var(--bg-main)]/50 border-t border-[var(--border-color)] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">ავტო გათიშვა</h4>
+            {remainingTime && (
+              <span className="text-primary-500 text-[11px] font-bold animate-pulse">{remainingTime}</span>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[15, 30, 45, 60, 90, 120].map((mins) => (
+              <button
+                key={mins}
+                onClick={() => setSleepTimer(mins)}
+                className={`py-2 rounded-lg text-[10px] font-bold transition-all border ${
+                  sleepTimerEndTime && Math.round((sleepTimerEndTime - Date.now()) / 60000) === mins
+                    ? 'bg-primary-500 text-black border-primary-500'
+                    : 'bg-[var(--surface)] text-[var(--text-main)] border-[var(--border-color)] hover:border-primary-500/50'
+                }`}
+              >
+                {mins}'
+              </button>
+            ))}
+            {sleepTimerEndTime && (
+              <button
+                onClick={() => setSleepTimer(null)}
+                className="col-span-3 py-2 rounded-lg text-[10px] font-bold border border-red-500/30 bg-red-500/5 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center gap-1"
+              >
+                <X size={10} /> გაუქმება
+              </button>
+            )}
+          </div>
         </div>
 
       </motion.aside>

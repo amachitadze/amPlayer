@@ -21,6 +21,24 @@ export default function App() {
   const appMode = useStore((state) => state.appMode);
   const setAppMode = useStore((state) => state.setAppMode);
   const setIsPlaying = useStore((state) => state.setIsPlaying);
+  const sleepTimerEndTime = useStore((state) => state.sleepTimerEndTime);
+  const setSleepTimer = useStore((state) => state.setSleepTimer);
+
+  useEffect(() => {
+    if (!sleepTimerEndTime) return;
+
+    const interval = setInterval(() => {
+      if (Date.now() >= sleepTimerEndTime) {
+        setIsPlaying(false);
+        setSleepTimer(null);
+        // If we are in radio mode, we might need a way to stop it. 
+        // But RadioPage is a separate route. 
+        // We'll rely on global state or event if needed.
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [sleepTimerEndTime, setIsPlaying, setSleepTimer]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);

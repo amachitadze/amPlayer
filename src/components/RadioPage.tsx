@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Logo } from './Logo';
-import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon } from 'lucide-react';
+import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Hls from 'hls.js';
 import { useStore } from '../store/useStore';
@@ -31,6 +31,41 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const toggleRadioFavorite = useStore((state) => state.toggleRadioFavorite);
   const theme = useStore((state) => state.theme);
   const translations = useStore((state) => state.t());
+  const sleepTimerEndTime = useStore((state) => state.sleepTimerEndTime);
+  const setSleepTimer = useStore((state) => state.setSleepTimer);
+
+  const [remainingTime, setRemainingTime] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!sleepTimerEndTime) {
+      setRemainingTime(null);
+      return;
+    }
+
+    const updateTimer = () => {
+      const now = Date.now();
+      const diff = sleepTimerEndTime - now;
+
+      if (diff <= 0) {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.removeAttribute('src');
+          audioRef.current.load();
+        }
+        setIsPlaying(false);
+        setSleepTimer(null);
+        return;
+      }
+
+      const minutes = Math.floor(diff / 1000 / 60);
+      const seconds = Math.floor((diff / 1000) % 60);
+      setRemainingTime(`${minutes}:${seconds.toString().padStart(2, '0')}`);
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [sleepTimerEndTime, setSleepTimer]);
 
   // Fetch more stations from Radio Browser API
   useEffect(() => {
@@ -265,6 +300,40 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               <span className="font-bold text-sm tracking-tight capitalize">რადიო ეთერი</span>
             </button>
           </div>
+
+          <div className="px-3 mb-2">
+            <h3 className="px-5 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] mb-3 flex items-center justify-between">
+              <span>ავტო გათიშვა</span>
+              {remainingTime && (
+                <span className="text-blue-500 lowercase font-bold tracking-normal animate-pulse">{remainingTime}</span>
+              )}
+            </h3>
+            <div className="px-3 grid grid-cols-2 gap-2">
+              {[15, 30, 45, 60, 90, 120].map((mins) => (
+                <button
+                  key={mins}
+                  onClick={() => setSleepTimer(mins)}
+                  className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-bold transition-all ${
+                    sleepTimerEndTime && Math.round((sleepTimerEndTime - Date.now()) / 60000) === mins
+                      ? 'bg-blue-500 border-blue-500 text-white shadow-lg shadow-blue-500/20'
+                      : 'bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-main)] hover:border-blue-500/50'
+                  }`}
+                >
+                  <Clock size={14} />
+                  {mins} წთ
+                </button>
+              ))}
+              {sleepTimerEndTime && (
+                <button
+                  onClick={() => setSleepTimer(null)}
+                  className="col-span-2 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-red-500/20 bg-red-500/5 text-red-500 text-xs font-bold hover:bg-red-500 hover:text-white transition-all"
+                >
+                  <X size={14} />
+                  გაუქმება
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="px-3 py-4 border-t border-[var(--border-color)]">
@@ -326,10 +395,10 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             {!isSearchExpanded ? (
               <motion.div 
                 key="header-default"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                className="flex items-center gap-4 overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="flex-1 flex items-center justify-between"
               >
                 <button 
                   onClick={() => setIsMenuOpen(true)}
@@ -337,10 +406,17 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                 >
                   <Menu size={24} />
                 </button>
-                <div className="flex flex-col">
-                  <h1 className="text-lg font-bold text-[var(--text-main)] leading-none whitespace-nowrap">ქართული რადიო</h1>
-                  <p className="text-[var(--text-muted)] text-[10px] mt-1 uppercase tracking-wider font-bold">Live Stream</p>
+                
+                <div className="flex-1 flex justify-center">
+                  <Logo className="h-[55px]" />
                 </div>
+
+                <button 
+                  onClick={() => setIsSearchExpanded(true)}
+                  className="p-2.5 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)] opacity-40 hover:opacity-100"
+                >
+                  <Search size={22} />
+                </button>
               </motion.div>
             ) : (
               <motion.div 
@@ -374,19 +450,6 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             )}
           </AnimatePresence>
 
-          {!isSearchExpanded && (
-            <div className="flex items-center gap-2">
-               <button 
-                onClick={() => setIsSearchExpanded(true)}
-                className="absolute right-[20px] p-3 hover:bg-[var(--bg-main)] rounded-2xl transition-all text-[var(--text-main)] border border-transparent hover:border-[var(--border-color)]"
-              >
-                <Search size={22} />
-              </button>
-              {/* This invisible spacer keeps the volume control correctly positioned when visible on desktop if needed, 
-                  but here we are putting search at the absolute right 20px */}
-              <div className="w-12 h-12"></div>
-            </div>
-          )}
         </div>
       </header>
 
