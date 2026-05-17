@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Logo } from './Logo';
 import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Hls from 'hls.js';
@@ -237,15 +238,14 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         )}
       </AnimatePresence>
 
-      {/* Sidebar Navigation */}
       <motion.aside
         initial={{ x: '-100%' }}
         animate={{ x: isMenuOpen ? 0 : '-100%' }}
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className="fixed inset-y-0 left-0 w-[280px] bg-[var(--surface)] border-r border-[var(--border-color)] z-[110] flex flex-col shadow-2xl"
+        className="fixed inset-y-0 left-0 w-[320px] bg-[var(--surface)] border-r border-[var(--border-color)] z-[110] flex flex-col shadow-2xl"
       >
-        <div className="h-[70px] flex items-center px-6 border-b border-[var(--border-color)]">
-           <img src="https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg" alt="Avma Play" className="h-[45px] w-auto" />
+        <div className="h-[60px] flex items-center px-2 border-b border-[var(--border-color)] gap-2">
+           <Logo className="h-[55px]" />
            <button onClick={() => setIsMenuOpen(false)} className="ml-auto p-2 hover:bg-[var(--bg-main)] rounded-full text-[var(--text-main)]">
              <X size={20} />
            </button>
@@ -254,19 +254,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         <div className="flex-1 py-4 overflow-y-auto space-y-1 scrollbar-hide">
           <div className="px-3 mb-2">
             <h3 className="px-3 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2">ნავიგაცია</h3>
-            <button 
-              onClick={() => {
-                onBack();
-                setIsMenuOpen(false);
-              }}
-              className="w-full flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-[var(--bg-main)] text-[var(--text-main)] transition-colors group"
-            >
-              <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-all">
-                <Music4 size={20} />
-              </div>
-              <span className="font-bold text-sm tracking-tight capitalize">მუსიკალური ფლეიერი</span>
-            </button>
-
+            
             <button 
               onClick={() => setIsMenuOpen(false)}
               className="w-full flex items-center gap-4 px-4 py-3 rounded-xl bg-blue-500/10 text-blue-500 transition-colors"
@@ -332,7 +320,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
       {/* Header */}
       <header className="flex flex-col border-b border-[var(--border-color)] bg-[var(--surface)] sticky top-0 z-20 shadow-sm transition-all duration-300">
-        <div className="h-[70px] flex items-center justify-between px-6 relative">
+        <div className="h-[60px] flex items-center justify-between px-4 relative">
           
           <AnimatePresence mode="wait">
             {!isSearchExpanded ? (
@@ -345,13 +333,13 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               >
                 <button 
                   onClick={() => setIsMenuOpen(true)}
-                  className="p-2 hover:bg-[var(--bg-main)] rounded-full transition-colors text-[var(--text-main)]"
+                  className="p-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)]"
                 >
                   <Menu size={24} />
                 </button>
                 <div className="flex flex-col">
-                  <h1 className="text-xl font-bold text-[var(--text-main)] leading-none whitespace-nowrap">ქართული რადიო</h1>
-                  <p className="text-[var(--text-muted)] text-xs mt-1">პირდაპირი ეთერი</p>
+                  <h1 className="text-lg font-bold text-[var(--text-main)] leading-none whitespace-nowrap">ქართული რადიო</h1>
+                  <p className="text-[var(--text-muted)] text-[10px] mt-1 uppercase tracking-wider font-bold">Live Stream</p>
                 </div>
               </motion.div>
             ) : (

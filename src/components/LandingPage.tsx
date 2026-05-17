@@ -1,5 +1,5 @@
 import React from 'react';
-import { Youtube, Radio, Music2 } from 'lucide-react';
+import { Youtube, Radio, Music2, FolderHeart } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useStore } from '../store/useStore';
 
@@ -36,7 +36,7 @@ export const LandingPage: React.FC = () => {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-2xl mx-auto px-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-5xl mx-auto px-4">
           {/* YouTube Card */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
@@ -46,7 +46,7 @@ export const LandingPage: React.FC = () => {
           >
             <button
               onClick={() => setAppMode('youtube')}
-              className="w-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-red-500/5 hover:border-red-500/30 overflow-hidden text-left flex items-center justify-center sm:justify-start"
+              className="w-full h-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-red-500/5 hover:border-red-500/30 overflow-hidden text-left flex items-center justify-center sm:justify-start"
             >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-red-500 text-white flex items-center justify-center shadow-lg shadow-red-500/20 group-hover:scale-110 transition-transform shrink-0">
@@ -72,7 +72,7 @@ export const LandingPage: React.FC = () => {
           >
             <button
               onClick={() => setAppMode('radio')}
-              className="w-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-blue-500/5 hover:border-blue-500/30 overflow-hidden text-left flex items-center justify-center sm:justify-start"
+              className="w-full h-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-blue-500/5 hover:border-blue-500/30 overflow-hidden text-left flex items-center justify-center sm:justify-start"
             >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-blue-500 text-white flex items-center justify-center shadow-lg shadow-blue-500/20 group-hover:scale-110 transition-transform shrink-0">
@@ -85,6 +85,32 @@ export const LandingPage: React.FC = () => {
               </div>
               <div className="absolute right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all hidden md:block">
                 <Radio size={16} className="text-blue-500" />
+              </div>
+            </button>
+          </motion.div>
+
+          {/* Local Music Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="w-full sm:col-span-2 lg:col-span-1"
+          >
+            <button
+              onClick={() => setAppMode('local')}
+              className="w-full h-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-emerald-500/5 hover:border-emerald-500/30 overflow-hidden text-left flex items-center justify-center sm:justify-start"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-110 transition-transform shrink-0">
+                  <FolderHeart size={24} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-[var(--text-main)] leading-tight">ლოკალური მუსიკა</h2>
+                  <p className="text-[var(--text-muted)] text-xs font-medium opacity-60">ფაილები მოწყობილობიდან</p>
+                </div>
+              </div>
+              <div className="absolute right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all hidden md:block">
+                <Music2 size={16} className="text-emerald-500" />
               </div>
             </button>
           </motion.div>

@@ -14,16 +14,17 @@ export interface Playlist {
   id: string; // YouTube პლეილისტის ID ან 'custom_...' ჩვენი კრებულებისთვის
   title: string;
   addedAt: number;
-  type?: 'youtube_playlist' | 'custom';
-  tracks?: string[]; // ვიდეოების ID-ების მასივი (მხოლოდ custom ტიპისთვის)
+  type?: 'youtube_playlist' | 'custom' | 'local';
+  tracks?: string[]; // ვიდეოების ID-ების მასივი (custom და local ტიპისთვის)
 }
 
 interface AppState {
   language: Language;
   theme: Theme;
   playlists: Playlist[];
+  localPlaylists: Playlist[];
   currentPlaylistId: string | null;
-  currentVideoId: string | null;
+  currentVideoId: string | null; // ასევე გამოიყენება ლოკალური ტრეკებისთვის
   currentVideoIndex: number;
   isPlaying: boolean;
   showVideo: boolean;
@@ -33,17 +34,27 @@ interface AppState {
   favorites: string[];
   radioFavorites: string[];
   autoPlayLast: boolean;
-  appMode: 'selection' | 'youtube' | 'radio';
+  appMode: 'selection' | 'youtube' | 'radio' | 'local';
+  localTracks: string[]; // მასივი რომელიც ინახავს ლოკალურ ID-ებს (IndexedDB-სთვის)
   
   // ფუნქციები
   setLanguage: (lang: Language) => void;
   setTheme: (theme: Theme) => void;
-  setAppMode: (mode: 'selection' | 'youtube' | 'radio') => void;
+  setAppMode: (mode: 'selection' | 'youtube' | 'radio' | 'local') => void;
   addPlaylist: (playlist: Playlist) => void;
+  addLocalPlaylist: (playlist: Playlist) => void;
+  setLocalPlaylists: (playlists: Playlist[]) => void;
+  setLocalTracks: (tracks: string[]) => void;
+  addLocalTrack: (id: string) => void;
+  removeLocalTrack: (id: string) => void;
   addTrackToCustomPlaylist: (playlistId: string, videoId: string) => void;
+  addLocalTrackToPlaylist: (playlistId: string, trackId: string) => void;
   removePlaylist: (id: string) => void;
+  removeLocalPlaylist: (id: string) => void;
   removeTrackFromPlaylist: (playlistId: string, videoId: string) => void;
+  removeLocalTrackFromPlaylist: (playlistId: string, trackId: string) => void;
   renamePlaylist: (id: string, newTitle: string) => void;
+  renameLocalPlaylist: (id: string, newTitle: string) => void;
   setCurrentPlaylist: (id: string | null) => void;
   setCurrentVideoId: (id: string | null) => void;
   setCurrentVideoIndex: (index: number) => void;
@@ -70,6 +81,7 @@ export const useStore = create<AppState>()(
       language: 'ka',
       theme: 'light',
       playlists: [],
+      localPlaylists: [],
       currentPlaylistId: null,
       currentVideoId: null,
       currentVideoIndex: 0,
@@ -82,14 +94,29 @@ export const useStore = create<AppState>()(
       radioFavorites: [],
       autoPlayLast: true, // Default to true as it's a desired feature
       appMode: 'selection',
+      localTracks: [],
 
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),
       setAppMode: (appMode) => set({ appMode }),
       
+      setLocalTracks: (localTracks) => set({ localTracks }),
+      addLocalTrack: (id) => set((state) => ({ 
+        localTracks: state.localTracks.includes(id) ? state.localTracks : [id, ...state.localTracks] 
+      })),
+      removeLocalTrack: (id) => set((state) => ({ 
+        localTracks: state.localTracks.filter(tid => tid !== id) 
+      })),
+      
       addPlaylist: (playlist) => set((state) => ({
         playlists: [playlist, ...state.playlists]
       })),
+
+      addLocalPlaylist: (playlist) => set((state) => ({
+        localPlaylists: [playlist, ...state.localPlaylists]
+      })),
+
+      setLocalPlaylists: (localPlaylists) => set({ localPlaylists }),
 
       addTrackToCustomPlaylist: (playlistId, videoId) => set((state) => ({
         playlists: state.playlists.map(p => {
@@ -103,8 +130,26 @@ export const useStore = create<AppState>()(
         })
       })),
 
+      addLocalTrackToPlaylist: (playlistId, trackId) => set((state) => ({
+        localPlaylists: state.localPlaylists.map(p => {
+          if (p.id === playlistId) {
+            const tracks = p.tracks || [];
+            if (!tracks.includes(trackId)) {
+              return { ...p, tracks: [trackId, ...tracks] };
+            }
+          }
+          return p;
+        })
+      })),
+
       removePlaylist: (id) => set((state) => ({
         playlists: state.playlists.filter(p => p.id !== id),
+        currentPlaylistId: state.currentPlaylistId === id ? null : state.currentPlaylistId,
+        currentVideoId: state.currentPlaylistId === id ? null : state.currentVideoId
+      })),
+
+      removeLocalPlaylist: (id) => set((state) => ({
+        localPlaylists: state.localPlaylists.filter(p => p.id !== id),
         currentPlaylistId: state.currentPlaylistId === id ? null : state.currentPlaylistId,
         currentVideoId: state.currentPlaylistId === id ? null : state.currentVideoId
       })),
@@ -119,8 +164,22 @@ export const useStore = create<AppState>()(
         currentVideoId: state.currentVideoId === videoId ? null : state.currentVideoId
       })),
 
+      removeLocalTrackFromPlaylist: (playlistId, trackId) => set((state) => ({
+        localPlaylists: state.localPlaylists.map(p => {
+          if (p.id === playlistId && p.tracks) {
+            return { ...p, tracks: p.tracks.filter(tid => tid !== trackId) };
+          }
+          return p;
+        }),
+        currentVideoId: state.currentVideoId === trackId ? null : state.currentVideoId
+      })),
+
       renamePlaylist: (id, newTitle) => set((state) => ({
         playlists: state.playlists.map(p => p.id === id ? { ...p, title: newTitle } : p)
+      })),
+
+      renameLocalPlaylist: (id, newTitle) => set((state) => ({
+        localPlaylists: state.localPlaylists.map(p => p.id === id ? { ...p, title: newTitle } : p)
       })),
 
       setCurrentPlaylist: (currentPlaylistId) => set({ currentPlaylistId }),

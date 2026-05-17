@@ -1,26 +1,34 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { Logo } from './Logo';
 import YouTube, { YouTubeProps } from 'react-youtube';
-import { useStore } from '../store/useStore';
+import { useStore, Playlist } from '../store/useStore';
 import { 
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1,
-  Volume2, Monitor, Music, Menu, Eye, EyeOff, Layout, Heart, ListMusic, ChevronDown, X, Trash2
+  Volume2, Monitor, Music, Menu, Eye, EyeOff, Layout, Heart, ListMusic, ChevronDown, X, Trash2, FolderHeart, Plus, Upload
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { get, set as idbSet } from 'idb-keyval';
 
 export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const { 
-    playlists, currentPlaylistId, setCurrentPlaylist, isPlaying, setIsPlaying, showVideo, setShowVideo, 
+    playlists, localPlaylists, currentPlaylistId, setCurrentPlaylist, isPlaying, setIsPlaying, showVideo, setShowVideo, 
     isShuffled, toggleShuffle, repeatMode, toggleRepeat,
     showQueue, setShowQueue,
     favorites, toggleFavorite,
-    removeTrackFromPlaylist,
+    removeTrackFromPlaylist, removeLocalTrackFromPlaylist, addLocalTrackToPlaylist,
     currentVideoId: lastVideoId, setCurrentVideoId,
     currentVideoIndex: lastVideoIndex, setCurrentVideoIndex,
-    autoPlayLast,
+    autoPlayLast, appMode,
     t 
   } = useStore();
   const translations = t();
   const playerRef = useRef<any>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const isLocal = appMode === 'local';
+  const primaryColor = isLocal ? 'emerald' : 'primary';
+  const primaryHex = isLocal ? '#10b981' : '#fdc202';
+  const primaryShadow = isLocal ? 'rgba(16,185,129,0.4)' : 'rgba(253,194,2,0.4)';
   
   const opts: YouTubeProps['opts'] = {
     height: '100%',
@@ -47,6 +55,8 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     const cached = localStorage.getItem('avma_titles_cache');
     return cached ? JSON.parse(cached) : {};
   });
+  const [localTracksMeta, setLocalTracksMeta] = useState<any[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -71,10 +81,137 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     }
   }, [currentPlaylistId]);
 
+  // Audio Event Listeners for Local Playback
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const onTimeUpdate = () => {
+      if (isLocal) {
+        setCurrentTime(audio.currentTime);
+        setDuration(audio.duration);
+      }
+    };
+    const onLoadedMetadata = () => {
+      if (isLocal) setDuration(audio.duration);
+    };
+    const onEnded = () => {
+      if (isLocal) {
+        setIsPlaying(false);
+        skipNext();
+      }
+    };
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+
+    audio.addEventListener('timeupdate', onTimeUpdate);
+    audio.addEventListener('loadedmetadata', onLoadedMetadata);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+
+    return () => {
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+    };
+  }, [isLocal, isPlaying]);
+
+  // Sync volume to audio element
+  useEffect(() => {
+    if (audioRef.current) {
+        audioRef.current.volume = volume / 100;
+    }
+  }, [volume]);
+
+  // Update effect to populate metadata for local tracks
+  useEffect(() => {
+    const loadLocalMeta = async () => {
+      if (isLocal) {
+        const metadata = await get('avma_local_metadata') || [];
+        setLocalTracksMeta(metadata);
+        
+        // Also update trackTitlesMap for the queue display
+        const newTitles = { ...trackTitlesMap };
+        metadata.forEach((m: any) => {
+           newTitles[m.id] = m.name;
+        });
+        setTrackTitlesMap(newTitles);
+      }
+    };
+    loadLocalMeta();
+  }, [isLocal, currentPlaylistId]);
+
+  // Unified playlist items updater
+  useEffect(() => {
+    if (isLocal) {
+      const currentPlaylist = localPlaylists.find(p => p.id === currentPlaylistId);
+      if (currentPlaylist && currentPlaylist.tracks) {
+        setPlaylistItems(currentPlaylist.tracks);
+      } else {
+        setPlaylistItems([]);
+      }
+    }
+  }, [isLocal, currentPlaylistId, localPlaylists]);
+
   const currentVideoId = playlistItems[currentIndex] || null;
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
 
-  // Desktop Notifications
+  const handleLocalPlay = async (id: string) => {
+    try {
+        const file = await get(id) as Blob;
+        if (!file) {
+            console.error('Local file not found in IDB');
+            return;
+        }
+        
+        const url = URL.createObjectURL(file);
+        if (audioRef.current) {
+            audioRef.current.src = url;
+            // Handle play promise to avoid interruption errors
+            const playPromise = audioRef.current.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    console.warn("Playback prevented or interrupted:", error);
+                });
+            }
+            setCurrentVideoId(id);
+            setIsPlaying(true);
+        }
+    } catch (e) {
+        console.error('Local playback error', e);
+    }
+  };
+
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || !currentPlaylistId) return;
+    setIsUploading(true);
+    
+    const newMeta = [...localTracksMeta];
+    const tracksInPlaylist = [...playlistItems];
+    
+    for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (!file.type.startsWith('audio/')) continue;
+        
+        const id = `local_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        try {
+            await idbSet(id, file);
+            const m = { id, name: file.name, size: file.size, type: file.type, addedAt: Date.now() };
+            newMeta.push(m);
+            tracksInPlaylist.push(id);
+            addLocalTrackToPlaylist(currentPlaylistId, id);
+        } catch (e) {
+            console.error('Upload error', e);
+        }
+    }
+    
+    await idbSet('avma_local_metadata', newMeta);
+    setLocalTracksMeta(newMeta);
+    setIsUploading(false);
+  };
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "default") {
       Notification.requestPermission();
@@ -150,6 +287,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   };
 
   const formatTime = (seconds: number) => {
+    if (isNaN(seconds) || !isFinite(seconds)) return "0:00";
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
@@ -217,6 +355,19 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   };
 
   const togglePlay = () => {
+    if (isLocal) {
+        if (isPlaying) {
+            audioRef.current?.pause();
+        } else {
+            const playPromise = audioRef.current?.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    console.warn("Local playback failed:", error);
+                });
+            }
+        }
+        return;
+    }
     if (!playerRef.current || !isPlayerReady) return;
     const state = playerRef.current.getPlayerState();
     // states: 1 (playing), 2 (paused), 3 (buffering), 5 (cued), -1 (unstarted), 0 (ended)
@@ -231,6 +382,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   // Sync store state to player
   useEffect(() => {
+    if (isLocal) return;
     if (playerRef.current && isPlayerReady) {
       try {
         const state = playerRef.current.getPlayerState();
@@ -299,15 +451,40 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   };
 
   const skipNext = () => {
+    if (isLocal) {
+        if (currentIndex < playlistItems.length - 1) {
+            const nextIdx = currentIndex + 1;
+            setCurrentIndex(nextIdx);
+            setCurrentVideoIndex(nextIdx);
+            handleLocalPlay(playlistItems[nextIdx]);
+        }
+        return;
+    }
     playerRef.current?.nextVideo();
     setTimeout(updatePlaylistInfo, 100);
   };
   const skipPrev = () => {
+    if (isLocal) {
+        if (currentIndex > 0) {
+            const prevIdx = currentIndex - 1;
+            setCurrentIndex(prevIdx);
+            setCurrentVideoIndex(prevIdx);
+            handleLocalPlay(playlistItems[prevIdx]);
+        }
+        return;
+    }
     playerRef.current?.previousVideo();
     setTimeout(updatePlaylistInfo, 100);
   };
 
   const playAt = (index: number) => {
+    if (isLocal) {
+        setCurrentIndex(index);
+        setCurrentVideoIndex(index);
+        handleLocalPlay(playlistItems[index]);
+        setShowQueue(false);
+        return;
+    }
     if (playerRef.current && typeof playerRef.current.playVideoAt === 'function') {
       playerRef.current.playVideoAt(index);
       setShowQueue(false);
@@ -341,13 +518,14 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   if (!currentPlaylistId || (currentPlaylistId === 'favorites' && favorites.length === 0)) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[var(--bg-main)]">
-        <header className="absolute top-0 left-0 right-0 p-6 flex lg:hidden items-center justify-between z-20">
-          <button onClick={onOpenMenu} className="p-3 bg-[var(--surface)] shadow-sm rounded-xl text-[var(--text-main)] active:scale-95 transition-transform">
+      <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[var(--bg-main)] pt-[80px] lg:pt-6">
+        <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
+          <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]">
             <Menu size={24} />
           </button>
-          <span className="font-bold text-lg text-[var(--text-main)]">{translations.common.appName}</span>
-          <div className="w-12" />
+          <div className="flex-1 flex justify-center pr-10">
+            <Logo className="h-[55px]" />
+          </div>
         </header>
 
         <div className="text-center space-y-6 max-w-sm px-6">
@@ -371,24 +549,62 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   return (
     <div className="flex-1 flex flex-col bg-[var(--bg-main)] relative h-full overflow-hidden">
+      <audio ref={audioRef} hidden />
+      
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-64 sm:pb-80">
+      <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-64 sm:pb-80 pt-[70px] lg:pt-12">
+        <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
+          <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]">
+            <Menu size={24} />
+          </button>
+          <div className="flex-1 flex justify-center pr-10">
+            <Logo className="h-[55px]" />
+          </div>
+        </header>
+
         <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 items-center justify-center pt-8">
           
           {/* Header Info (Desktop) - Clean Version */}
-          <div className="hidden lg:flex w-full items-center justify-end mb-8 shrink-0">
-            <button 
-              onClick={() => setShowVideo(!showVideo)}
-              className={`flex items-center space-x-3 px-6 py-3 rounded-xl font-bold text-sm transition-all border border-[var(--border-color)] ${
-                showVideo 
-                ? 'bg-primary-500 text-black shadow-lg scale-105' 
-                : 'bg-[var(--surface)] text-[var(--text-muted)] opacity-80 hover:opacity-100 hover:border-primary-500'
-              }`}
-            >
-              {showVideo ? <EyeOff size={18} /> : <Eye size={18} />}
-              <span>{showVideo ? 'Hide Interface' : 'Show Interface'}</span>
-            </button>
-          </div>
+          {!isLocal ? (
+            <div className="hidden lg:flex w-full items-center justify-end mb-8 shrink-0">
+              <button 
+                onClick={() => setShowVideo(!showVideo)}
+                className={`flex items-center space-x-3 px-6 py-3 rounded-xl font-bold text-sm transition-all border border-[var(--border-color)] ${
+                  showVideo 
+                  ? 'bg-primary-500 text-black shadow-lg scale-105' 
+                  : 'bg-[var(--surface)] text-[var(--text-muted)] opacity-80 hover:opacity-100 hover:border-primary-500'
+                }`}
+              >
+                {showVideo ? <EyeOff size={18} /> : <Eye size={18} />}
+                <span>{showVideo ? 'Hide Interface' : 'Show Interface'}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="hidden lg:flex w-full items-center justify-end mb-8 shrink-0 gap-3">
+              <button 
+                onClick={toggleShuffle}
+                className={`flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-sm transition-all border border-[var(--border-color)] ${
+                  isShuffled 
+                  ? 'bg-emerald-500 text-white shadow-lg scale-105 shadow-emerald-500/20' 
+                  : 'bg-[var(--surface)] text-[var(--text-muted)] hover:border-emerald-500/50'
+                }`}
+              >
+                <Shuffle size={18} />
+                <span>Shuffle</span>
+              </button>
+              <button 
+                onClick={toggleRepeat}
+                className={`flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-sm transition-all border border-[var(--border-color)] ${
+                  repeatMode !== 'none' 
+                  ? 'bg-emerald-500 text-white shadow-lg scale-105 shadow-emerald-500/20' 
+                  : 'bg-[var(--surface)] text-[var(--text-muted)] hover:border-emerald-500/50'
+                }`}
+              >
+                {repeatMode === 'one' ? <Repeat1 size={18} /> : <Repeat size={18} />}
+                <span>{repeatMode === 'one' ? 'Repeat One' : repeatMode === 'all' ? 'Repeat All' : 'Repeat Off'}</span>
+              </button>
+            </div>
+          )}
 
             <div className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2">
               <AnimatePresence mode="wait">
@@ -396,9 +612,9 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   <motion.div
                     key="vinyl"
                     initial={{ opacity: 0, scale: 0.8, rotate: -10 }}
-                    animate={{ opacity: 1, scale: 1.1, rotate: 0 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
                     exit={{ opacity: 0, scale: 0.8, rotate: 10 }}
-                    className="relative group shrink-0 w-[340px] h-[340px] sm:w-[680px] sm:h-[680px] aspect-square mx-auto"
+                    className="relative group shrink-0 w-[70vw] h-[70vw] sm:w-[500px] sm:h-[500px] lg:w-[680px] lg:h-[680px] aspect-square mx-auto"
                   >
                     <motion.div 
                       animate={{ 
@@ -429,13 +645,13 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
             {/* Video Framework */}
             <div className={`w-full max-w-3xl aspect-video bg-black rounded-xl overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] border border-[var(--border-color)] relative group transition-all duration-700 ease-out ${
-              showVideo ? 'opacity-100 translate-y-0 scale-100 z-10' : 'opacity-0 translate-y-10 scale-95 pointer-events-none absolute -z-10'
+              showVideo && !isLocal ? 'opacity-100 translate-y-0 scale-100 z-10' : 'opacity-0 translate-y-10 scale-95 pointer-events-none absolute -z-10'
             }`}>
               <div className="absolute inset-0 bg-black flex items-center justify-center">
                 <Music className="text-gray-900 animate-pulse" size={64} />
               </div>
               <div className="absolute inset-0 w-full h-full">
-                {(() => {
+                {!isLocal && (() => {
                   const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
                   const isCustom = currentPlaylist?.type === 'custom';
                   const isFavorites = currentPlaylistId === 'favorites';
@@ -472,18 +688,18 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       </div>
 
       {/* Track Title - Positioned 60px above controls */}
-      {!showVideo && playerRef.current?.getVideoData?.()?.title && (
+      {!showVideo && (isLocal ? currentVideoId : playerRef.current?.getVideoData?.()?.title) && (
         <div className="absolute bottom-[200px] sm:bottom-[230px] left-0 right-0 z-30 pointer-events-none mb-[60px]">
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             className="text-center w-full px-[20px] max-w-4xl mx-auto"
           >
-            <h3 className="text-base sm:text-lg font-semibold text-[var(--text-main)] italic tracking-tight truncate leading-tight">
-               {playerRef.current.getVideoData().title}
+            <h3 className={`text-base sm:text-lg font-semibold italic tracking-tight truncate leading-tight ${isLocal ? 'text-emerald-500' : 'text-[var(--text-main)]'}`}>
+               {isLocal ? (trackTitlesMap[currentVideoId || ''] || 'Local Track') : playerRef.current.getVideoData().title}
             </h3>
             <p className="text-[10px] text-[var(--text-muted)] font-medium uppercase tracking-[0.25em] mt-2 opacity-80">
-              {playerRef.current.getVideoData().author || "YouTube Music"}
+              {isLocal ? 'Offline Audio' : (playerRef.current.getVideoData().author || "YouTube Music")}
             </p>
           </motion.div>
         </div>
@@ -501,14 +717,17 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             </div>
             <div className="relative h-1.5 sm:h-2 w-full bg-[var(--bg-main)] rounded-xl overflow-hidden">
                <motion.div 
-                 className="absolute top-0 left-0 h-full bg-primary-500 shadow-[0_0_8px_rgba(253,194,2,0.4)]"
-                 style={{ width: `${(currentTime / (duration || 1)) * 100}%` }}
+                 className={`absolute top-0 left-0 h-full ${primaryColor === 'emerald' ? 'bg-emerald-500' : 'bg-primary-500'}`}
+                 style={{ 
+                    width: `${((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100}%`,
+                    boxShadow: `0 0 8px ${primaryShadow}`
+                 }}
                />
                <input 
                  type="range"
                  min="0"
-                 max={duration}
-                 value={currentTime}
+                 max={isNaN(duration) ? 0 : duration}
+                 value={isNaN(currentTime) ? 0 : currentTime}
                  onChange={handleSeek}
                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                />
@@ -528,13 +747,13 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               </button>
               <button 
                 onClick={() => setShowQueue(!showQueue)}
-                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl ${showQueue ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}
+                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl ${showQueue ? (isLocal ? 'bg-emerald-500 text-white shadow-emerald-500/20' : 'bg-primary-500 text-black shadow-primary-500/20') + ' shadow-lg' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}
               >
                 <ListMusic size={18} className="sm:w-7 sm:h-7" />
               </button>
               <button 
                 onClick={toggleShuffle}
-                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl hidden sm:flex ${isShuffled ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}
+                className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl hidden sm:flex ${isShuffled ? (isLocal ? 'bg-emerald-500 text-white shadow-emerald-500/20' : 'bg-primary-500 text-black shadow-primary-500/20') + ' shadow-lg' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}
               >
                 <Shuffle size={18} className="sm:w-7 sm:h-7" />
               </button>
@@ -551,10 +770,10 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               
               <button 
                 onClick={togglePlay}
-                className="w-16 h-16 sm:w-24 sm:h-24 bg-black text-white rounded-[50px] flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all"
+                className={`w-16 h-16 sm:w-24 sm:h-24 rounded-[50px] flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all ${isLocal ? 'bg-emerald-600' : 'bg-black'} text-white`}
               >
                 {isPlaying ? 
-                  <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-primary-500" fill="currentColor" /> : 
+                  <Pause className={`w-8 h-8 sm:w-12 sm:h-12 ${isLocal ? 'text-white' : 'text-primary-500'}`} fill="currentColor" /> : 
                   <Play className="w-8 h-8 sm:w-12 sm:h-12 ml-1 sm:ml-2" fill="currentColor" />
                 }
               </button>
@@ -575,12 +794,21 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               >
                 <Heart size={18} className="sm:w-7 sm:h-7" fill={isFavorite ? "currentColor" : "none"} />
               </button>
-              <button 
-                onClick={() => setShowVideo(!showVideo)}
-                className={`transition-all active:scale-90 p-2 rounded-xl border border-[var(--border-color)] ${showVideo ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}
-              >
-                {showVideo ? <EyeOff size={18} className="sm:w-7 sm:h-7" /> : <Eye size={18} className="sm:w-7 sm:h-7" />}
-              </button>
+              {isLocal ? (
+                <button 
+                  onClick={toggleRepeat}
+                  className={`transition-all active:scale-90 p-2 rounded-xl border border-[var(--border-color)] ${repeatMode !== 'none' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}
+                >
+                  {repeatMode === 'one' ? <Repeat1 size={18} className="sm:w-7 sm:h-7" /> : <Repeat size={18} className="sm:w-7 sm:h-7" />}
+                </button>
+              ) : (
+                <button 
+                  onClick={() => setShowVideo(!showVideo)}
+                  className={`transition-all active:scale-90 p-2 rounded-xl border border-[var(--border-color)] ${showVideo ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}
+                >
+                  {showVideo ? <EyeOff size={18} className="sm:w-7 sm:h-7" /> : <Eye size={18} className="sm:w-7 sm:h-7" />}
+                </button>
+              )}
             </div>
           </div>
 
@@ -593,7 +821,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               className="absolute inset-x-2 flex items-center top-[12px]"
               style={{ width: `calc(${volume}% - 16px)` }}
             >
-              <div className="w-full h-[6px] bg-primary-500 rounded-xl shadow-[0_0_12px_rgba(253,194,2,0.4)]" />
+              <div className={`w-full h-[6px] rounded-xl bg-${primaryColor}-500`} style={{ boxShadow: `0 0 12px ${primaryShadow}` }} />
             </div>
             <input 
               type="range"
@@ -634,21 +862,38 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               <div className="p-6 flex flex-col min-h-0 h-full">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-primary-500 rounded-xl flex items-center justify-center">
-                      <ListMusic size={24} className="text-black" />
+                    <div className={`w-10 h-10 ${isLocal ? 'bg-emerald-500' : 'bg-primary-500'} rounded-xl flex items-center justify-center`}>
+                      {isLocal ? <FolderHeart size={24} className="text-white" /> : <ListMusic size={24} className="text-black" />}
                     </div>
-                    <h3 className="font-black text-xl text-[var(--text-main)] italic tracking-tight">ამ სიაშია</h3>
+                    <h3 className="font-black text-xl text-[var(--text-main)] italic tracking-tight">{isLocal ? 'Folder-შია' : 'ამ სიაშია'}</h3>
                   </div>
-                  <button 
-                    onClick={() => setShowQueue(false)}
-                    className="w-10 h-10 bg-[var(--bg-main)] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                  >
-                    <ChevronDown size={24} className="lg:hidden" />
-                    <X size={24} className="hidden lg:block" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button 
+                        onClick={() => setShowQueue(false)}
+                        className="w-10 h-10 bg-[var(--bg-main)] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                    >
+                        <ChevronDown size={24} className="lg:hidden" />
+                        <X size={24} className="hidden lg:block" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin">
+                <div 
+                  className={`flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin ${isLocal && !isUploading ? 'border-2 border-dashed border-transparent hover:border-emerald-500/20 rounded-xl transition-all' : ''}`}
+                  onDragOver={(e) => {
+                    if (isLocal) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }
+                  }}
+                  onDrop={(e) => {
+                    if (isLocal) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleFiles(e.dataTransfer.files);
+                    }
+                  }}
+                >
                   {playlistItems.slice(0, visibleItems).length > 0 ? (
                     playlistItems.slice(0, visibleItems).map((id, index) => {
                       const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
@@ -660,12 +905,12 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                             onClick={() => playAt(index)}
                             className={`w-full flex items-center p-4 rounded-xl transition-all ${
                               index === currentIndex 
-                              ? 'bg-primary-500/10 border border-primary-500/20' 
+                              ? (isLocal ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-primary-500/10 border-primary-500/20') + ' border'
                               : 'hover:bg-[var(--card-hover)] bg-[var(--surface)] border border-transparent'
                             }`}
                           >
                             <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                              index === currentIndex ? 'bg-primary-500 text-black' : 'bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:bg-primary-500/20 group-hover:text-primary-600'
+                              index === currentIndex ? (isLocal ? 'bg-emerald-500' : 'bg-primary-500') + ' text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:bg-primary-500/20 group-hover:text-primary-600'
                             }`}>
                               {index === currentIndex && isPlaying ? (
                                 <motion.div 
@@ -677,27 +922,29 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                             </div>
                             <div className="ml-4 text-left overflow-hidden pr-10">
                               <p className={`text-sm font-bold truncate ${index === currentIndex ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>
-                                {trackTitlesMap[id] || (index === currentIndex && playerRef.current?.getVideoData?.()?.title 
+                                {trackTitlesMap[id] || (index === currentIndex && !isLocal && playerRef.current?.getVideoData?.()?.title 
                                   ? playerRef.current.getVideoData().title 
                                   : `Track ${index + 1}`)}
                               </p>
-                              <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold">YouTube Track</p>
+                              <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold">{isLocal ? 'Local Audio' : 'YouTube Track'}</p>
                             </div>
                             {index === currentIndex && (
                               <div className="ml-auto">
-                                <div className="w-2 h-2 bg-primary-500 rounded-xl animate-pulse shadow-[0_0_8px_rgba(253,194,2,1)]" />
+                                <div className={`w-2 h-2 ${isLocal ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,1)]' : 'bg-primary-500 shadow-[0_0_8px_rgba(253,194,2,1)]'} rounded-xl animate-pulse`} />
                               </div>
                             )}
                           </button>
                           
-                          {isCustom && (
+                          {(isCustom || isLocal) && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (window.confirm('ნამდვილად გსურთ ამ სიმღერის ამოშლა კრებულიდან?')) {
-                                  removeTrackFromPlaylist(currentPlaylistId!, id);
-                                  // Refresh playlist items
-                                  setTimeout(updatePlaylistInfo, 200);
+                                  if (isLocal) {
+                                    removeLocalTrackFromPlaylist(currentPlaylistId!, id);
+                                  } else {
+                                    removeTrackFromPlaylist(currentPlaylistId!, id);
+                                  }
                                 }
                               }}
                               className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-red-500/40 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100 z-10"
@@ -717,7 +964,7 @@ export const Player = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   {visibleItems < playlistItems.length && (
                     <button 
                       onClick={() => setVisibleItems(prev => prev + 20)}
-                      className="w-full py-4 text-[10px] font-black text-primary-500 uppercase tracking-[0.2em] hover:bg-primary-500/5 rounded-xl transition-all"
+                      className={`w-full py-4 text-[10px] font-black uppercase tracking-[0.2em] rounded-xl transition-all ${isLocal ? 'text-emerald-500 hover:bg-emerald-500/5' : 'text-primary-500 hover:bg-primary-500/5'}`}
                     >
                       Load More Items...
                     </button>

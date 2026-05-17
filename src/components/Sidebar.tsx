@@ -1,6 +1,7 @@
 import React from 'react';
+import { Logo } from './Logo';
 import { useStore } from '../store/useStore';
-import { Music, Plus, Settings as SettingsIcon, Trash2, Edit2, X, Heart, GripVertical, Library, Radio as RadioIcon } from 'lucide-react';
+import { Music, Plus, Settings as SettingsIcon, Trash2, Edit2, X, Heart, GripVertical, Library, Radio as RadioIcon, FolderHeart } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 
 export const Sidebar = ({ 
@@ -14,19 +15,43 @@ export const Sidebar = ({
   onOpenAdd: () => void, 
   onOpenSettings: () => void 
 }) => {
-  const { playlists, currentPlaylistId, setCurrentPlaylist, removePlaylist, renamePlaylist, setPlaylists, setAppMode, t } = useStore();
+  const { 
+    playlists, localPlaylists, currentPlaylistId, 
+    setCurrentPlaylist, removePlaylist, removeLocalPlaylist, 
+    renamePlaylist, renameLocalPlaylist, setPlaylists, setLocalPlaylists, 
+    appMode, setAppMode, t 
+  } = useStore();
   const translations = t();
+
+  const isLocal = appMode === 'local';
+  const activePlaylists = isLocal ? localPlaylists : playlists;
 
   const handleRename = (id: string, currentTitle: string) => {
     const newTitle = window.prompt(translations.common.rename, currentTitle);
     if (newTitle && newTitle.trim()) {
-      renamePlaylist(id, newTitle.trim());
+      if (isLocal) {
+        renameLocalPlaylist(id, newTitle.trim());
+      } else {
+        renamePlaylist(id, newTitle.trim());
+      }
     }
   };
 
   const handleRemove = (id: string) => {
     if (window.confirm(translations.messages.confirmDelete)) {
-      removePlaylist(id);
+      if (isLocal) {
+        removeLocalPlaylist(id);
+      } else {
+        removePlaylist(id);
+      }
+    }
+  };
+
+  const handleReorder = (newItems: any[]) => {
+    if (isLocal) {
+      setLocalPlaylists(newItems);
+    } else {
+      setPlaylists(newItems);
     }
   };
 
@@ -52,8 +77,8 @@ export const Sidebar = ({
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
         className={`fixed lg:static inset-y-0 left-0 w-[320px] bg-[var(--surface)] border-r border-[var(--border-color)] flex flex-col z-[70] shadow-2xl lg:shadow-none lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
-        <div className="h-[60px] relative flex items-center border-b border-[var(--border-color)]">
-          <img src="https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg" alt="Avma Play" className="h-[55px] w-auto block select-none px-2" />
+        <div className="h-[60px] relative flex items-center border-b border-[var(--border-color)] px-2">
+          <Logo className="h-[55px]" />
           <button onClick={onClose} className="absolute right-[14px] top-1/2 -translate-y-1/2 p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors lg:hidden text-[var(--text-main)]">
             <X size={20} />
           </button>
@@ -62,62 +87,55 @@ export const Sidebar = ({
         <div className="p-[14px] flex-1 overflow-y-auto space-y-4 no-scrollbar">
           <button 
             onClick={() => {
-              setAppMode('selection');
-              if (window.innerWidth < 1024) onClose();
-            }}
-            className="w-full flex items-center p-[14px] h-[60px] rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-all cursor-pointer shadow-lg shadow-blue-500/20 group mb-2"
-          >
-            <div className="bg-white/10 p-2 rounded-xl group-hover:scale-110 transition-all">
-              <RadioIcon size={20} className="shrink-0 text-white" />
-            </div>
-            <span className="ml-4 font-bold text-sm tracking-tight text-white uppercase tracking-wider">რადიო / მენიუ</span>
-          </button>
-
-          <button 
-            onClick={() => {
               onOpenAdd();
               if (window.innerWidth < 1024) onClose();
             }}
-            className="w-full flex items-center p-[14px] h-[60px] rounded-xl border-2 border-dashed border-[var(--border-color)] text-[var(--text-muted)] hover:border-primary-500 hover:text-[var(--text-main)] transition-all cursor-pointer group hover:bg-primary-50/30"
+            className={`w-full flex items-center p-[14px] h-[60px] rounded-xl border-2 border-dashed transition-all cursor-pointer group ${
+              isLocal 
+              ? 'border-emerald-500/30 text-emerald-600 hover:border-emerald-500 hover:bg-emerald-50/10' 
+              : 'border-[var(--border-color)] text-[var(--text-muted)] hover:border-primary-500 hover:text-[var(--text-main)] hover:bg-primary-50/30'
+            }`}
           >
-            <div className="bg-[var(--bg-main)] p-2 rounded-xl group-hover:bg-primary-500 transition-all">
-              <Plus size={20} className="shrink-0 group-hover:text-black" />
+            <div className={`p-2 rounded-xl transition-all ${isLocal ? 'bg-emerald-500 group-hover:scale-110 text-white' : 'bg-[var(--bg-main)] group-hover:bg-primary-500 group-hover:text-black'}`}>
+              <Plus size={20} className="shrink-0" />
             </div>
-            <span className="ml-4 font-bold text-sm tracking-tight">{translations.common.add}</span>
+            <span className="ml-4 font-bold text-sm tracking-tight">{isLocal ? 'Folder-ის დამატება' : translations.common.add}</span>
           </button>
 
           <div className="space-y-1">
             <div className="px-2 h-[24px] py-[3px] uppercase tracking-[0.2em] mb-1 flex items-center justify-between">
-              <span className="text-[10px] font-black text-[var(--text-muted)]">{translations.common.playlists}</span>
+              <span className="text-[10px] font-black text-[var(--text-muted)]">{isLocal ? 'ლოკალური საქაღალდეები' : translations.common.playlists}</span>
             </div>
             
             <div className="space-y-1.5">
-              <motion.div
-                layout
-                className={`group relative flex items-center p-[14px] rounded-xl cursor-pointer transition-all ${
-                  currentPlaylistId === 'favorites' 
-                  ? 'bg-black text-white shadow-xl scale-[1.02] z-10' 
-                  : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-transparent'
-                }`}
-                onClick={() => {
-                  setCurrentPlaylist('favorites');
-                  if (window.innerWidth < 1024) onClose();
-                }}
-              >
-                <div className={`p-2 rounded-xl shrink-0 ${currentPlaylistId === 'favorites' ? 'bg-white/10' : 'bg-[var(--bg-main)]'}`}>
-                  <Heart size={18} className={currentPlaylistId === 'favorites' ? 'text-red-500' : 'text-[var(--text-muted)]'} fill={currentPlaylistId === 'favorites' ? "currentColor" : "none"} />
-                </div>
-                <span className="ml-3 font-bold text-sm truncate flex-1">{translations.common.favorites}</span>
-              </motion.div>
+              {!isLocal && (
+                <motion.div
+                  layout
+                  className={`group relative flex items-center p-[14px] rounded-xl cursor-pointer transition-all ${
+                    currentPlaylistId === 'favorites' 
+                    ? 'bg-black text-white shadow-xl scale-[1.02] z-10' 
+                    : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-transparent'
+                  }`}
+                  onClick={() => {
+                    setCurrentPlaylist('favorites');
+                    if (window.innerWidth < 1024) onClose();
+                  }}
+                >
+                  <div className={`p-2 rounded-xl shrink-0 ${currentPlaylistId === 'favorites' ? 'bg-white/10' : 'bg-[var(--bg-main)]'}`}>
+                    <Heart size={18} className={currentPlaylistId === 'favorites' ? 'text-red-500' : 'text-[var(--text-muted)]'} fill={currentPlaylistId === 'favorites' ? "currentColor" : "none"} />
+                  </div>
+                  <span className="ml-3 font-bold text-sm truncate flex-1">{translations.common.favorites}</span>
+                </motion.div>
+              )}
 
-              <Reorder.Group axis="y" values={playlists} onReorder={setPlaylists} className="space-y-1.5">
-                {playlists.map((playlist) => (
+              <Reorder.Group axis="y" values={activePlaylists} onReorder={handleReorder} className="space-y-1.5">
+                {activePlaylists.map((playlist) => (
                   <Reorder.Item
                     key={playlist.id}
                     value={playlist}
                     className={`group relative flex items-center p-[14px] rounded-xl transition-all ${
                       currentPlaylistId === playlist.id 
-                      ? 'bg-black text-white shadow-xl scale-[1.02] z-10' 
+                      ? (isLocal ? 'bg-emerald-600' : 'bg-black') + ' text-white shadow-xl scale-[1.02] z-10' 
                       : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-transparent'
                     }`}
                   >
@@ -129,7 +147,9 @@ export const Sidebar = ({
                       }}
                     >
                       <div className={`p-2 rounded-xl shrink-0 ${currentPlaylistId === playlist.id ? 'bg-white/10' : 'bg-[var(--bg-main)]'}`}>
-                        {playlist.type === 'custom' ? (
+                        {playlist.type === 'local' ? (
+                          <FolderHeart size={18} className={currentPlaylistId === playlist.id ? 'text-white' : 'text-emerald-500'} />
+                        ) : playlist.type === 'custom' ? (
                           <Library size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
                         ) : (
                           <Music size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
@@ -146,7 +166,7 @@ export const Sidebar = ({
                           e.stopPropagation();
                           handleRename(playlist.id, playlist.title);
                         }}
-                        className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/40 hover:text-white' : 'hover:bg-primary-500 text-[var(--text-muted)] hover:text-black'}`}
+                        className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/40 hover:text-white' : (isLocal ? 'hover:bg-emerald-500 hover:text-white' : 'hover:bg-primary-500 hover:text-black') + ' text-[var(--text-muted)]'}`}
                       >
                         <Edit2 size={14} />
                       </button>
