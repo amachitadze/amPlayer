@@ -1,6 +1,6 @@
 {
-  "name": "YT Player",
-  "description": "მაღალი დონის მინიმალისტური YouTube ფლეიერი PWA მხარდაჭერით.",
+  "name": "avma play",
+  "description": "მაღალი დონის მინიმალისტური მულტი-პლეიერი (YouTube, რადიო, ლოკალური ფაილები) PWA მხარდაჭერით.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Youtube, Radio, Music2, FolderHeart } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { useStore } from '../store/useStore';
 
 export const LandingPage: React.FC = () => {

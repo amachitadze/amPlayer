@@ -23,9 +23,17 @@ interface AppState {
   theme: Theme;
   playlists: Playlist[];
   localPlaylists: Playlist[];
-  currentPlaylistId: string | null;
-  currentVideoId: string | null; // ასევე გამოიყენება ლოკალური ტრეკებისთვის
-  currentVideoIndex: number;
+  
+  // YouTube player state
+  youtubePlaylistId: string | null;
+  youtubeVideoId: string | null;
+  youtubeVideoIndex: number;
+  
+  // Local player state
+  localPlaylistId: string | null;
+  localTrackId: string | null;
+  localTrackIndex: number;
+
   isPlaying: boolean;
   showVideo: boolean;
   isShuffled: boolean;
@@ -57,9 +65,21 @@ interface AppState {
   removeLocalTrackFromPlaylist: (playlistId: string, trackId: string) => void;
   renamePlaylist: (id: string, newTitle: string) => void;
   renameLocalPlaylist: (id: string, newTitle: string) => void;
-  setCurrentPlaylist: (id: string | null) => void;
-  setCurrentVideoId: (id: string | null) => void;
-  setCurrentVideoIndex: (index: number) => void;
+  
+  // YouTube player setters
+  setYoutubePlaylistId: (id: string | null) => void;
+  setYoutubeVideoId: (id: string | null) => void;
+  setYoutubeVideoIndex: (index: number) => void;
+  
+  // Local player setters
+  setLocalPlaylistId: (id: string | null) => void;
+  setLocalTrackId: (id: string | null) => void;
+  setLocalTrackIndex: (index: number) => void;
+
+  setCurrentPlaylist: (id: string | null) => void; // Legacy for now
+  setCurrentVideoId: (id: string | null) => void; // Legacy for now
+  setCurrentVideoIndex: (index: number) => void; // Legacy for now
+  
   setAutoPlayLast: (autoPlay: boolean) => void;
   setPlaylists: (playlists: Playlist[]) => void;
   setIsPlaying: (playing: boolean) => void;
@@ -84,9 +104,15 @@ export const useStore = create<AppState>()(
       theme: 'light',
       playlists: [],
       localPlaylists: [],
-      currentPlaylistId: null,
-      currentVideoId: null,
-      currentVideoIndex: 0,
+      
+      youtubePlaylistId: null,
+      youtubeVideoId: null,
+      youtubeVideoIndex: 0,
+      
+      localPlaylistId: null,
+      localTrackId: null,
+      localTrackIndex: 0,
+
       isPlaying: false,
       showVideo: false,
       isShuffled: false,
@@ -150,14 +176,14 @@ export const useStore = create<AppState>()(
 
       removePlaylist: (id) => set((state) => ({
         playlists: state.playlists.filter(p => p.id !== id),
-        currentPlaylistId: state.currentPlaylistId === id ? null : state.currentPlaylistId,
-        currentVideoId: state.currentPlaylistId === id ? null : state.currentVideoId
+        youtubePlaylistId: state.youtubePlaylistId === id ? null : state.youtubePlaylistId,
+        youtubeVideoId: state.youtubePlaylistId === id ? null : state.youtubeVideoId
       })),
 
       removeLocalPlaylist: (id) => set((state) => ({
         localPlaylists: state.localPlaylists.filter(p => p.id !== id),
-        currentPlaylistId: state.currentPlaylistId === id ? null : state.currentPlaylistId,
-        currentVideoId: state.currentPlaylistId === id ? null : state.currentVideoId
+        localPlaylistId: state.localPlaylistId === id ? null : state.localPlaylistId,
+        localTrackId: state.localPlaylistId === id ? null : state.localTrackId
       })),
 
       removeTrackFromPlaylist: (playlistId, videoId) => set((state) => ({
@@ -167,7 +193,7 @@ export const useStore = create<AppState>()(
           }
           return p;
         }),
-        currentVideoId: state.currentVideoId === videoId ? null : state.currentVideoId
+        youtubeVideoId: state.youtubeVideoId === videoId ? null : state.youtubeVideoId
       })),
 
       removeLocalTrackFromPlaylist: (playlistId, trackId) => set((state) => ({
@@ -177,7 +203,7 @@ export const useStore = create<AppState>()(
           }
           return p;
         }),
-        currentVideoId: state.currentVideoId === trackId ? null : state.currentVideoId
+        localTrackId: state.localTrackId === trackId ? null : state.localTrackId
       })),
 
       renamePlaylist: (id, newTitle) => set((state) => ({
@@ -188,12 +214,29 @@ export const useStore = create<AppState>()(
         localPlaylists: state.localPlaylists.map(p => p.id === id ? { ...p, title: newTitle } : p)
       })),
 
-      setCurrentPlaylist: (currentPlaylistId) => set({ currentPlaylistId }),
+      setYoutubePlaylistId: (id) => set({ youtubePlaylistId: id }),
+      setYoutubeVideoId: (id) => set({ youtubeVideoId: id }),
+      setYoutubeVideoIndex: (index) => set({ youtubeVideoIndex: index }),
       
-      setCurrentVideoId: (currentVideoId) => set({ currentVideoId }),
+      setLocalPlaylistId: (id) => set({ localPlaylistId: id }),
+      setLocalTrackId: (id) => set({ localTrackId: id }),
+      setLocalTrackIndex: (index) => set({ localTrackIndex: index }),
 
-      setCurrentVideoIndex: (currentVideoIndex) => set({ currentVideoIndex }),
+      setCurrentPlaylist: (id) => set((state) => {
+        if (state.appMode === 'local') return { localPlaylistId: id };
+        return { youtubePlaylistId: id };
+      }),
+      
+      setCurrentVideoId: (id) => set((state) => {
+        if (state.appMode === 'local') return { localTrackId: id };
+        return { youtubeVideoId: id };
+      }),
 
+      setCurrentVideoIndex: (index) => set((state) => {
+        if (state.appMode === 'local') return { localTrackIndex: index };
+        return { youtubeVideoIndex: index };
+      }),
+      
       setAutoPlayLast: (autoPlayLast) => set({ autoPlayLast }),
       
       setPlaylists: (playlists) => set({ playlists }),

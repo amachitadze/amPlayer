@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Logo } from './Logo';
 import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import Hls from 'hls.js';
 import { useStore } from '../store/useStore';
 import { GEORGIAN_RADIO_STATIONS, RadioStation } from '../data/radioStations';
@@ -301,42 +301,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             </button>
           </div>
 
-          <div className="px-3 mb-2">
-            <h3 className="px-5 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] mb-3 flex items-center justify-between">
-              <span>ავტო გათიშვა</span>
-              {remainingTime && (
-                <span className="text-blue-500 lowercase font-bold tracking-normal animate-pulse">{remainingTime}</span>
-              )}
-            </h3>
-            <div className="px-3 grid grid-cols-2 gap-2">
-              {[15, 30, 45, 60, 90, 120].map((mins) => (
-                <button
-                  key={mins}
-                  onClick={() => setSleepTimer(mins)}
-                  className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-bold transition-all ${
-                    sleepTimerEndTime && Math.round((sleepTimerEndTime - Date.now()) / 60000) === mins
-                      ? 'bg-blue-500 border-blue-500 text-white shadow-lg shadow-blue-500/20'
-                      : 'bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-main)] hover:border-blue-500/50'
-                  }`}
-                >
-                  <Clock size={14} />
-                  {mins} წთ
-                </button>
-              ))}
-              {sleepTimerEndTime && (
-                <button
-                  onClick={() => setSleepTimer(null)}
-                  className="col-span-2 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-red-500/20 bg-red-500/5 text-red-500 text-xs font-bold hover:bg-red-500 hover:text-white transition-all"
-                >
-                  <X size={14} />
-                  გაუქმება
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="px-3 py-4 border-t border-[var(--border-color)]">
+          <div className="px-3 py-4 border-t border-[var(--border-color)]">
            <button 
             onClick={() => {
               setIsSettingsOpen(true);
@@ -349,6 +314,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             </div>
             <span className="font-bold text-sm tracking-tight capitalize">{translations.common.settings}</span>
           </button>
+        </div>
         </div>
       </motion.aside>
 
