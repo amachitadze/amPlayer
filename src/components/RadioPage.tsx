@@ -286,8 +286,8 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
            </button>
         </div>
 
-        <div className="flex-1 py-4 overflow-y-auto space-y-1 scrollbar-hide">
-          <div className="px-3 mb-2">
+        <div className="flex-1 py-4 overflow-y-auto space-y-4 scrollbar-hide">
+          <div className="px-3">
             <h3 className="px-3 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2">ნავიგაცია</h3>
             
             <button 
@@ -301,8 +301,44 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             </button>
           </div>
 
-          <div className="px-3 py-4 border-t border-[var(--border-color)]">
-           <button 
+          <div className="px-3">
+            <div className="px-3 flex items-center justify-between mb-2">
+              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">ავტო გათიშვა</h3>
+              {remainingTime && (
+                <span className="text-[10px] font-bold text-blue-500 animate-pulse">{remainingTime} დარჩა</span>
+              )}
+            </div>
+            
+            <div className="grid grid-cols-3 gap-2 px-1">
+              {[15, 30, 45, 60, 90, 120].slice(0, 6).map((mins) => (
+                <button
+                  key={mins}
+                  onClick={() => setSleepTimer(mins)}
+                  className={`py-2 rounded-xl text-[10px] font-bold transition-all border ${
+                    sleepTimerEndTime && Math.ceil((sleepTimerEndTime - Date.now()) / 60000) === mins
+                      ? 'bg-blue-500 text-white border-transparent'
+                      : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-blue-500/50'
+                  }`}
+                >
+                  {mins}წთ
+                </button>
+              ))}
+            </div>
+            
+            {sleepTimerEndTime && (
+              <button
+                onClick={() => setSleepTimer(null)}
+                className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-[11px] font-bold text-red-500 hover:bg-red-500/10 transition-colors"
+              >
+                <Timer size={14} />
+                <span>გაუქმება</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="px-3 py-4 border-t border-[var(--border-color)]">
+          <button 
             onClick={() => {
               setIsSettingsOpen(true);
               setIsMenuOpen(false);
@@ -314,7 +350,6 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             </div>
             <span className="font-bold text-sm tracking-tight capitalize">{translations.common.settings}</span>
           </button>
-        </div>
         </div>
       </motion.aside>
 
