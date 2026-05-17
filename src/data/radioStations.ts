@@ -15,9 +15,9 @@ export const GEORGIAN_RADIO_STATIONS: RadioStation[] = [
     description: 'FM 88.5'
   },
   {
-    id: 'tanamgzavri',
-    name: 'Radio Tanamgzavri (რადიო თანამგზავრი)',
-    url: 'https://radio.cdn.xsg.ge/fm-tanamgzavri-92.3/tracks-a1/mono.m3u8',
+    id: 'georgian_times',
+    name: 'Georgian Times (ჯორჯიან თაიმსი)',
+    url: 'https://nue01-edge01.itdc.ge/fm-georgiantimes-92.3/mono.m3u8',
     logo: 'https://cdn.onlineradiobox.com/img/logo/8/43928.png',
     description: 'FM 92.3'
   },
@@ -78,13 +78,6 @@ export const GEORGIAN_RADIO_STATIONS: RadioStation[] = [
     description: 'FM 95.5'
   },
   {
-    id: 'muza',
-    name: 'Radio Muza (რადიო მუზა)',
-    url: 'https://radio.cdn.xsg.ge/fm-muza-95.9/tracks-a1/mono.m3u8',
-    logo: 'https://cdn.onlineradiobox.com/img/logo/0/43920.png',
-    description: 'FM 95.9'
-  },
-  {
     id: 'jako',
     name: 'Jako FM (ჯაკო ფმ)',
     url: 'https://radio.cdn.xsg.ge/fm-jako-96.3/tracks-a1/mono.m3u8',
@@ -101,7 +94,7 @@ export const GEORGIAN_RADIO_STATIONS: RadioStation[] = [
   {
     id: 'dardimandi',
     name: 'Dardi Mandi (დარდი მანდი)',
-    url: 'https://tv.cdn.xsg.ge/cld9-0386/dardimandi/tracks-a1/mono.m3u8',
+    url: 'https://nue01-edge01.itdc.ge/fm-dardimandi-97.1/mono.m3u8',
     logo: 'https://top-radio.ru/assets/image/radio/180/radio-dardimandi.jpg',
     description: 'FM 97.1'
   },
@@ -127,9 +120,9 @@ export const GEORGIAN_RADIO_STATIONS: RadioStation[] = [
     description: 'FM 98.9'
   },
   {
-    id: 'folk_radio',
-    name: 'Folk Radio (ფოლკ რადიო)',
-    url: 'https://radio.cdn.xsg.ge/fm-folk-radio-99.3/tracks-a1/mono.m3u8',
+    id: 'urbanique',
+    name: 'Radio Urbanique (ურბანიკა)',
+    url: 'https://st.fm.ge:8443/URBANIQUE2',
     logo: 'https://cdn.onlineradiobox.com/img/logo/4/43924.png',
     description: 'FM 99.3'
   },
@@ -167,13 +160,6 @@ export const GEORGIAN_RADIO_STATIONS: RadioStation[] = [
     url: 'https://tv.cdn.xsg.ge/cld9-0386/fortunaplus/tracks-a1/mono.m3u8',
     logo: 'https://top-radio.ru/assets/image/radio/180/fortuna-plus.jpg',
     description: 'FM 103.4'
-  },
-  {
-    id: 'apsua',
-    name: 'Apsua Radio (აფსუა რადიო)',
-    url: 'https://radio.cdn.xsg.ge/fm-apsua-103.7/tracks-a1/mono.m3u8',
-    logo: 'https://cdn.onlineradiobox.com/img/logo/7/43937.png',
-    description: 'FM 103.7'
   },
   {
     id: 'palitra',
@@ -220,7 +206,7 @@ export const GEORGIAN_RADIO_STATIONS: RadioStation[] = [
   {
     id: 'radio_soma',
     name: 'Radio Soma / Dzveli Kalaki',
-    url: 'https://tv.cdn.xsg.ge/cld9-1050/soma/tracks-a1/mono.m3u8',
+    url: 'https://free.rcast.net/62170',
     logo: 'https://top-radio.ru/assets/image/radio/180/radio-soma.jpg',
     description: 'FM 107.9'
   }
