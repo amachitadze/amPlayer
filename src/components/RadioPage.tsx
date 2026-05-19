@@ -337,18 +337,18 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           </div>
         </div>
 
-        <div className="px-3 py-4 border-t border-[var(--border-color)]">
+        <div className="h-[60px] border-t border-[var(--border-color)]">
           <button 
             onClick={() => {
               setIsSettingsOpen(true);
               setIsMenuOpen(false);
             }}
-            className="w-full flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-[var(--bg-main)] text-[var(--text-main)] transition-colors group"
+            className="w-full h-full flex items-center px-[14px] text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-all font-bold text-sm"
           >
-            <div className="p-2 rounded-lg bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:bg-[var(--text-main)] group-hover:text-[var(--surface)] transition-all">
-              <SettingsIcon size={20} />
+            <div className="bg-[var(--bg-main)] p-2 rounded-xl mr-3">
+              <SettingsIcon size={18} className="text-[var(--text-muted)]" />
             </div>
-            <span className="font-bold text-sm tracking-tight capitalize">{translations.common.settings}</span>
+            <span>{translations.common.settings}</span>
           </button>
         </div>
       </motion.aside>
