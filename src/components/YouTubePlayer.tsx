@@ -252,26 +252,41 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const onStateChange: YouTubeProps['onStateChange'] = (event) => {
     const state = event.data;
     setIsBuffering(state === 3);
+    
     if (state === 1) {
       setIsPlaying(true);
       setIsBuffering(false);
       updatePlaylistInfo();
-    } else if (state === 2 || state === 0 || state === -1) {
+    } else if (state === 2) {
       setIsPlaying(false);
     }
+    
     if (state === 0) {
       updatePlaylistInfo();
       if (playerRef.current) {
         const index = playerRef.current.getPlaylistIndex();
         const list = playerRef.current.getPlaylist() || [];
-        if (index === list.length - 1 && list.length > 0) {
+        
+        if (list.length > 0 && index === list.length - 1) {
+          // If it is the last item in the current playlist
           const currentIdx = playlists.findIndex(p => p.id === currentPlaylistId);
           if (currentIdx !== -1 && currentIdx < playlists.length - 1) {
             setCurrentPlaylist(playlists[currentIdx + 1].id);
+            setIsPlaying(true);
           } else if (currentPlaylistId !== 'favorites') {
             setCurrentPlaylist('favorites');
+            setIsPlaying(true);
+          } else {
+            setIsPlaying(false);
           }
+        } else {
+          // It's NOT the last item. Keep isPlaying to true, because YouTube player
+          // will automatically load and play the next video in the native iframe playlist queue.
+          // This keeps background and lockscreen playback seamless without getting paused by the sync effect.
+          setIsPlaying(true);
         }
+      } else {
+        setIsPlaying(false);
       }
     }
   };
