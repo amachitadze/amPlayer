@@ -48,6 +48,8 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   const translations = t();
   const playerRef = useRef<any>(null);
+  const silentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const SILENT_AUDIO_SRC = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABgAZGF0YQAAAAA=";
 
   const opts: YouTubeProps['opts'] = {
     height: '100%',
@@ -176,11 +178,16 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           const dur = playerRef.current.getDuration();
           setCurrentTime(prev => Math.abs(prev - time) > 0.4 ? time : prev);
           setDuration(dur);
+          
+          // Force track transition fallback if it gets stuck or frozen because of locked screen throttle
+          if (dur > 0 && time >= dur - 1.5) {
+            skipNext();
+          }
         }
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [isPlaying, isPlayerReady]);
+  }, [isPlaying, isPlayerReady, currentPlaylistId]);
 
   const onReady: YouTubeProps['onReady'] = (event) => {
     playerRef.current = event.target;
@@ -248,6 +255,84 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       } catch (e) {}
     }
   }, [volume, isPlayerReady]);
+
+  // Sync silent background audio playback with our custom play state
+  useEffect(() => {
+    if (!silentAudioRef.current) return;
+    if (isPlaying) {
+      silentAudioRef.current.play().catch(e => {
+        console.warn("Silent background audio auto-start failed, waiting for interaction:", e);
+      });
+    } else {
+      silentAudioRef.current.pause();
+    }
+  }, [isPlaying]);
+
+  // Sync with device Media Session API (lockscreen and background playback widget controls)
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+
+    const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
+    let trackTitle = translations.common.appName;
+    try {
+      if (playerRef.current && typeof playerRef.current.getVideoData === 'function') {
+        const videoData = playerRef.current.getVideoData();
+        if (videoData && videoData.title) {
+          trackTitle = videoData.title;
+        }
+      }
+    } catch (e) {}
+
+    if (trackTitle === translations.common.appName && currentVideoId && trackTitlesMap[currentVideoId]) {
+      trackTitle = trackTitlesMap[currentVideoId];
+    }
+
+    let trackAuthor = "YouTube";
+    try {
+      if (playerRef.current && typeof playerRef.current.getVideoData === 'function') {
+        const videoData = playerRef.current.getVideoData();
+        if (videoData && videoData.author) {
+          trackAuthor = videoData.author;
+        }
+      }
+    } catch (e) {}
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: trackTitle,
+      artist: trackAuthor,
+      album: currentPlaylist?.title || "Avma Play",
+      artwork: [
+        { src: "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
+      ]
+    });
+
+    navigator.mediaSession.setActionHandler('play', () => {
+      setIsPlaying(true);
+      playerRef.current?.playVideo();
+    });
+
+    navigator.mediaSession.setActionHandler('pause', () => {
+      setIsPlaying(false);
+      playerRef.current?.pauseVideo();
+    });
+
+    navigator.mediaSession.setActionHandler('previoustrack', () => {
+      skipPrev();
+    });
+
+    navigator.mediaSession.setActionHandler('nexttrack', () => {
+      skipNext();
+    });
+
+    return () => {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.setActionHandler('play', null);
+        navigator.mediaSession.setActionHandler('pause', null);
+        navigator.mediaSession.setActionHandler('previoustrack', null);
+        navigator.mediaSession.setActionHandler('nexttrack', null);
+      }
+    };
+  }, [currentVideoId, trackTitlesMap, isPlaying, isPlayerReady, translations, currentPlaylistId]);
 
   const onStateChange: YouTubeProps['onStateChange'] = (event) => {
     const state = event.data;
@@ -374,6 +459,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   return (
     <div className="flex-1 flex flex-col bg-[var(--bg-main)] relative h-full overflow-hidden">
+      <audio ref={silentAudioRef} src={SILENT_AUDIO_SRC} loop className="hidden" />
       <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-64 sm:pb-80 pt-[70px] lg:pt-12">
         <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]"><Menu size={24} /></button>

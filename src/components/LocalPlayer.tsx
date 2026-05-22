@@ -117,6 +117,49 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const currentVideoId = playlistItems[currentIndex] || null;
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
 
+  // Sync with device Media Session API (lockscreen and background playback widget controls)
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !currentVideoId) return;
+
+    const trackTitle = trackTitlesMap[currentVideoId] || 'ლოკალური მუსიკა';
+    
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: trackTitle,
+      artist: "ლოკალური",
+      album: "ავმა ფლეიერი",
+      artwork: [
+        { src: "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
+      ]
+    });
+
+    navigator.mediaSession.setActionHandler('play', () => {
+      setIsPlaying(true);
+      audioRef.current?.play().catch(() => {});
+    });
+
+    navigator.mediaSession.setActionHandler('pause', () => {
+      setIsPlaying(false);
+      audioRef.current?.pause();
+    });
+
+    navigator.mediaSession.setActionHandler('previoustrack', () => {
+      skipPrev();
+    });
+
+    navigator.mediaSession.setActionHandler('nexttrack', () => {
+      skipNext();
+    });
+
+    return () => {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.setActionHandler('play', null);
+        navigator.mediaSession.setActionHandler('pause', null);
+        navigator.mediaSession.setActionHandler('previoustrack', null);
+        navigator.mediaSession.setActionHandler('nexttrack', null);
+      }
+    };
+  }, [currentVideoId, trackTitlesMap, isPlaying]);
+
   const handleLocalPlay = async (id: string, index: number) => {
     try {
         const file = await get(id) as Blob;

@@ -232,11 +232,73 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
     }
   };
 
+  const playNextStation = () => {
+    if (sortedStations.length === 0) return;
+    const currentIndex = currentStation ? sortedStations.findIndex(s => s.id === currentStation.id) : -1;
+    const nextIndex = (currentIndex + 1) % sortedStations.length;
+    handlePlayStation(sortedStations[nextIndex]);
+  };
+
+  const playPrevStation = () => {
+    if (sortedStations.length === 0) return;
+    const currentIndex = currentStation ? sortedStations.findIndex(s => s.id === currentStation.id) : -1;
+    const nextIndex = (currentIndex - 1 + sortedStations.length) % sortedStations.length;
+    handlePlayStation(sortedStations[nextIndex]);
+  };
+
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume / 100;
     }
   }, [volume]);
+
+  // Sync with device Media Session API (lockscreen and background playback widget controls)
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !currentStation) return;
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: currentStation.name,
+      artist: currentStation.description || "ქართული რადიო",
+      album: "ავმა რადიო",
+      artwork: [
+        { src: currentStation.logo || "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
+      ]
+    });
+
+    navigator.mediaSession.setActionHandler('play', () => {
+      if (audioRef.current) {
+        setIsConnecting(true);
+        audioRef.current.play().then(() => {
+          setIsPlaying(true);
+          setIsConnecting(false);
+        }).catch(() => {
+          setIsConnecting(false);
+        });
+      }
+    });
+
+    navigator.mediaSession.setActionHandler('pause', () => {
+      audioRef.current?.pause();
+      setIsPlaying(false);
+    });
+
+    navigator.mediaSession.setActionHandler('previoustrack', () => {
+      playPrevStation();
+    });
+
+    navigator.mediaSession.setActionHandler('nexttrack', () => {
+      playNextStation();
+    });
+
+    return () => {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.setActionHandler('play', null);
+        navigator.mediaSession.setActionHandler('pause', null);
+        navigator.mediaSession.setActionHandler('previoustrack', null);
+        navigator.mediaSession.setActionHandler('nexttrack', null);
+      }
+    };
+  }, [currentStation, sortedStations, isPlaying]);
 
   // Handle cleanup on unmount or mode switch
   useEffect(() => {
