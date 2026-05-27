@@ -69,7 +69,7 @@ export const InstallPrompt = () => {
             </div>
             
             <div className="flex-1">
-              <h4 className="text-sm font-black italic text-[var(--text-main)] mb-1 tracking-tight">დააინსტალირე avma play</h4>
+              <h4 className="text-sm font-black text-[var(--text-main)] mb-1 tracking-tight">დააინსტალირე avma play</h4>
               <p className="text-[10px] text-[var(--text-muted)] leading-relaxed mb-4">
                 გამოიყენე აპლიკაცია თქვენს მოწყობილობაში უფრო სწრაფად და კომფორტულად.
               </p>

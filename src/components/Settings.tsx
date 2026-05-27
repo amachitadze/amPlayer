@@ -228,14 +228,14 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                         href="https://avma.vercel.app/" 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="text-lg font-black italic tracking-tight text-primary-500 hover:scale-105 transition-transform inline-block"
+                        className="text-lg font-black tracking-tight text-primary-500 hover:scale-105 transition-transform inline-block"
                       >
                         avma
                       </a>
                     </div>
                     <div>
                       <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">ვერსია</p>
-                      <p className="font-mono font-bold text-lg italic tracking-tight text-[var(--text-main)]">3.0.0</p>
+                      <p className="font-mono font-bold text-lg tracking-tight text-[var(--text-main)]">3.0.0</p>
                     </div>
                   </div>
 
@@ -265,7 +265,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                       </ul>
                     </div>
                     
-                    <div className="p-3 bg-blue-500/5 rounded-lg border border-blue-500/10 text-[10px] text-blue-500/80 leading-tight italic text-center">
+                    <div className="p-3 bg-blue-500/5 rounded-lg border border-blue-500/10 text-[10px] text-blue-500/80 leading-tight text-center">
                       ინსტალაციის შემდეგ აპლიკაცია იმუშავებს როგორც დამოუკიდებელი ფლეიერი და გამოჩნდება "გაზიარების" (Share) მენიუში YouTube-დან პირდაპირ დასამატებლად.
                     </div>
                   </div>

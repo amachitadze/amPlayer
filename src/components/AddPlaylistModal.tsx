@@ -227,7 +227,7 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
             )}
 
             {!isLocal && mode === 'track' && (
-              <p className="text-[10px] text-primary-600 bg-primary-500/5 p-3 rounded-lg border border-primary-500/10 italic">
+              <p className="text-[10px] text-primary-600 bg-primary-500/5 p-3 rounded-lg border border-primary-500/10">
                 * სიმღერა დაემატება თქვენს ინდივიდუალურ კრებულში.
               </p>
             )}

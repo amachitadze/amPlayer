@@ -508,7 +508,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       {!showVideo && playerRef.current?.getVideoData?.()?.title && (
         <div className="absolute bottom-[200px] sm:bottom-[230px] left-0 right-0 z-30 pointer-events-none mb-[60px]">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-center w-full px-[20px] max-w-4xl mx-auto">
-            <h3 className="text-base sm:text-lg font-semibold italic tracking-tight truncate leading-tight text-[var(--text-main)]">{playerRef.current.getVideoData().title}</h3>
+            <h3 className="text-base sm:text-lg font-semibold tracking-tight truncate leading-tight text-[var(--text-main)]">{playerRef.current.getVideoData().title}</h3>
             <p className="text-[10px] text-[var(--text-muted)] font-medium uppercase tracking-[0.25em] mt-2 opacity-80">{playerRef.current.getVideoData().author || "YouTube Music"}</p>
           </motion.div>
         </div>
@@ -554,7 +554,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         {showQueue && (
           <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowQueue(false)} className="absolute inset-0 bg-black/40 backdrop-blur-sm z-50 lg:hidden" />
           <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} className="absolute bottom-0 left-0 right-0 bg-[var(--surface)] z-[60] rounded-t-[32px] shadow-[0_-20px_40px_rgba(0,0,0,0.1)] lg:right-auto lg:left-0 lg:top-[60px] lg:w-96 lg:rounded-none lg:h-[calc(100%-60px)] lg:translate-y-0 border-r border-[var(--border-color)] max-h-[calc(100%-60px)] flex flex-col">
-            <div className="p-6 flex flex-col min-h-0 h-full"><div className="flex items-center justify-between mb-6"><div className="flex items-center space-x-3"><div className="w-10 h-10 bg-primary-500 rounded-xl flex items-center justify-center"><ListMusic size={24} className="text-black" /></div><h3 className="font-black text-xl text-[var(--text-main)] italic tracking-tight">ამ სიაშია</h3></div><button onClick={() => setShowQueue(false)} className="w-10 h-10 bg-[var(--bg-main)] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><ChevronDown size={24} className="lg:hidden" /><X size={24} className="hidden lg:block" /></button></div><div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin">
+            <div className="p-6 flex flex-col min-h-0 h-full"><div className="flex items-center justify-between mb-6"><div className="flex items-center space-x-3"><div className="w-10 h-10 bg-primary-500 rounded-xl flex items-center justify-center"><ListMusic size={24} className="text-black" /></div><h3 className="font-black text-xl text-[var(--text-main)] tracking-tight">ამ სიაშია</h3></div><button onClick={() => setShowQueue(false)} className="w-10 h-10 bg-[var(--bg-main)] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><ChevronDown size={24} className="lg:hidden" /><X size={24} className="hidden lg:block" /></button></div><div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin">
               {playlistItems.slice(0, visibleItems).length > 0 ? playlistItems.slice(0, visibleItems).map((id, index) => {
                 const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
                 const isCustom = currentPlaylist?.type === 'custom';

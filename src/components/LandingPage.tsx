@@ -1,5 +1,5 @@
 import React from 'react';
-import { Youtube, Radio, Music2, FolderHeart } from 'lucide-react';
+import { Radio, Music2, FolderHeart } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useStore } from '../store/useStore';
 
@@ -46,11 +46,14 @@ export const LandingPage: React.FC = () => {
           >
             <button
               onClick={() => setAppMode('youtube')}
-              className="w-full h-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-red-500/5 hover:border-red-500/30 overflow-hidden text-left flex items-center justify-center sm:justify-start"
+              className="w-full h-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-red-500/5 hover:border-red-500/30 overflow-hidden text-left flex items-center justify-start"
             >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-red-500 text-white flex items-center justify-center shadow-lg shadow-red-500/20 group-hover:scale-110 transition-transform shrink-0">
-                  <Youtube size={24} fill="currentColor" />
+                  <svg viewBox="0 0 24 24" className="w-7 h-7" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.517 3.545 12 3.545 12 3.545s-7.517 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.871.508 9.388.508 9.388.508s7.517 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837z" fill="#FFFFFF" />
+                    <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#ef4444" />
+                  </svg>
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-[var(--text-main)] leading-tight">YouTube Music</h2>
@@ -72,7 +75,7 @@ export const LandingPage: React.FC = () => {
           >
             <button
               onClick={() => setAppMode('radio')}
-              className="w-full h-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-blue-500/5 hover:border-blue-500/30 overflow-hidden text-left flex items-center justify-center sm:justify-start"
+              className="w-full h-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-blue-500/5 hover:border-blue-500/30 overflow-hidden text-left flex items-center justify-start"
             >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-blue-500 text-white flex items-center justify-center shadow-lg shadow-blue-500/20 group-hover:scale-110 transition-transform shrink-0">
@@ -98,7 +101,7 @@ export const LandingPage: React.FC = () => {
           >
             <button
               onClick={() => setAppMode('local')}
-              className="w-full h-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-emerald-500/5 hover:border-emerald-500/30 overflow-hidden text-left flex items-center justify-center sm:justify-start"
+              className="w-full h-full group relative p-6 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-lg transition-all hover:bg-emerald-500/5 hover:border-emerald-500/30 overflow-hidden text-left flex items-center justify-start"
             >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-110 transition-transform shrink-0">
