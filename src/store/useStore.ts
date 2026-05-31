@@ -45,12 +45,14 @@ interface AppState {
   appMode: 'selection' | 'youtube' | 'radio' | 'local';
   localTracks: string[]; // მასივი რომელიც ინახავს ლოკალურ ID-ებს (IndexedDB-სთვის)
   sleepTimerEndTime: number | null;
+  isCarModeOpen: boolean;
   
   // ფუნქციები
   setLanguage: (lang: Language) => void;
   setTheme: (theme: Theme) => void;
   setAppMode: (mode: 'selection' | 'youtube' | 'radio' | 'local') => void;
   setSleepTimer: (minutes: number | null) => void;
+  setCarModeOpen: (open: boolean) => void;
   addPlaylist: (playlist: Playlist) => void;
   addLocalPlaylist: (playlist: Playlist) => void;
   setLocalPlaylists: (playlists: Playlist[]) => void;
@@ -124,6 +126,7 @@ export const useStore = create<AppState>()(
       appMode: 'selection',
       localTracks: [],
       sleepTimerEndTime: null,
+      isCarModeOpen: false,
 
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),
@@ -131,6 +134,7 @@ export const useStore = create<AppState>()(
       setSleepTimer: (minutes) => set({ 
         sleepTimerEndTime: minutes === null ? null : Date.now() + minutes * 60 * 1000 
       }),
+      setCarModeOpen: (isCarModeOpen) => set({ isCarModeOpen }),
       
       setLocalTracks: (localTracks) => set({ localTracks }),
       addLocalTrack: (id) => set((state) => ({ 

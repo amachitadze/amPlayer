@@ -4,10 +4,11 @@ import YouTube, { YouTubeProps } from 'react-youtube';
 import { useStore } from '../store/useStore';
 import { 
   Play, Pause, SkipBack, SkipForward, Shuffle, 
-  Menu, Eye, EyeOff, Heart, ListMusic, ChevronDown, X, Clock, Timer, Music, Trash2
+  Menu, Eye, EyeOff, Heart, ListMusic, ChevronDown, X, Clock, Timer, Music, Trash2, Car
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { VinylRecord } from './VinylRecord';
+import { CarMode } from './CarMode';
 
 export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const { 
@@ -20,6 +21,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     youtubeVideoIndex: lastVideoIndex, setYoutubeVideoIndex: setCurrentVideoIndex,
     autoPlayLast,
     sleepTimerEndTime, setSleepTimer,
+    isCarModeOpen, setCarModeOpen,
     t 
   } = useStore();
 
@@ -464,18 +466,34 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]"><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
-          <div className="relative">
-            <button onClick={() => setIsSleepMenuOpen(!isSleepMenuOpen)} className={`p-2 rounded-xl transition-all ${sleepTimerEndTime ? 'bg-blue-500/10 text-blue-500 shadow-lg shadow-blue-500/10' : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-40 hover:opacity-100'}`}>
-              <div className="relative">
-                <Clock size={22} />{remainingTime && <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse" />}
-              </div>
+          <div className="flex items-center space-x-1.5 pr-2">
+            <button 
+              onClick={() => setCarModeOpen(true)}
+              className="p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-70 hover:opacity-100"
+              title="Car Mode"
+            >
+              <Car size={22} />
             </button>
-            <AnimatePresence>{isSleepMenuOpen && (<><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSleepMenuOpen(false)} className="fixed inset-0 z-[100]" /><motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="absolute right-0 mt-2 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden"><div className="px-3 py-2 border-b border-[var(--border-color)] mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">ავტო გათიშვა</span>{remainingTime && <p className="text-blue-500 text-xs font-bold mt-1">{remainingTime} დარჩა</p>}</div><div className="space-y-1">{[15,30,45,60,90,120].map((mins)=>(<button key={mins} onClick={()=>{setSleepTimer(mins);setIsSleepMenuOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group"><span className="text-sm font-bold text-[var(--text-main)]">{mins} წუთი</span><Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" /></button>))}{sleepTimerEndTime && (<button onClick={()=>{setSleepTimer(null);setIsSleepMenuOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 hover:bg-red-500/10 text-red-500 rounded-xl transition-colors mt-2"><span className="text-sm font-bold">გაუქმება</span><X size={14} /></button>)}</div></motion.div></>)}</AnimatePresence>
+            <div className="relative">
+              <button onClick={() => setIsSleepMenuOpen(!isSleepMenuOpen)} className={`p-2 rounded-xl transition-all ${sleepTimerEndTime ? 'bg-blue-500/10 text-blue-500 shadow-lg shadow-blue-500/10' : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-40 hover:opacity-100'}`}>
+                <div className="relative">
+                  <Clock size={22} />{remainingTime && <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse" />}
+                </div>
+              </button>
+              <AnimatePresence>{isSleepMenuOpen && (<><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSleepMenuOpen(false)} className="fixed inset-0 z-[100]" /><motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="absolute right-0 mt-2 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden"><div className="px-3 py-2 border-b border-[var(--border-color)] mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">ავტო გათიშვა</span>{remainingTime && <p className="text-blue-500 text-xs font-bold mt-1">{remainingTime} დარჩა</p>}</div><div className="space-y-1">{[15,30,45,60,90,120].map((mins)=>(<button key={mins} onClick={()=>{setSleepTimer(mins);setIsSleepMenuOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group"><span className="text-sm font-bold text-[var(--text-main)]">{mins} წუთი</span><Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" /></button>))}{sleepTimerEndTime && (<button onClick={()=>{setSleepTimer(null);setIsSleepMenuOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 hover:bg-red-500/10 text-red-500 rounded-xl transition-colors mt-2"><span className="text-sm font-bold">გაუქმება</span><X size={14} /></button>)}</div></motion.div></>)}</AnimatePresence>
+            </div>
           </div>
         </header>
 
         <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 items-center justify-center pt-8">
-          <div className="hidden lg:flex w-full items-center justify-end mb-8 shrink-0">
+          <div className="hidden lg:flex w-full items-center justify-end mb-8 shrink-0 gap-3">
+            <button 
+              onClick={() => setCarModeOpen(true)}
+              className="flex items-center space-x-3 px-6 py-3 rounded-xl font-bold text-sm bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-blue-500/30 transition-all select-none group"
+            >
+              <Car size={18} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" />
+              <span>მანქანის რეჟიმი</span>
+            </button>
             <button onClick={() => setShowVideo(!showVideo)} className={`flex items-center space-x-3 px-6 py-3 rounded-xl font-bold text-sm transition-all border border-[var(--border-color)] ${showVideo ? 'bg-primary-500 text-black shadow-lg scale-105' : 'bg-[var(--surface)] text-[var(--text-muted)] opacity-80 hover:opacity-100 hover:border-primary-500'}`}>
               {showVideo ? <EyeOff size={18} /> : <Eye size={18} />}<span>{showVideo ? 'Hide Interface' : 'Show Interface'}</span>
             </button>
@@ -573,6 +591,14 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           </motion.div></>
         )}
       </AnimatePresence>
+
+      <CarMode
+        currentTitle={playerRef.current?.getVideoData?.()?.title || "YouTube მუსიკა"}
+        currentArtist={playerRef.current?.getVideoData?.()?.author || "YouTube Music"}
+        onPlayToggle={togglePlay}
+        onNext={skipNext}
+        onPrev={skipPrev}
+      />
     </div>
   );
 };

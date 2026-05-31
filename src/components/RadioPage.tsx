@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Logo } from './Logo';
-import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer } from 'lucide-react';
+import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer, Car } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Hls from 'hls.js';
 import { useStore } from '../store/useStore';
 import { GEORGIAN_RADIO_STATIONS, RadioStation } from '../data/radioStations';
 import { Settings } from './Settings';
+import { CarMode } from './CarMode';
 
 interface RadioPageProps {
   onBack: () => void;
@@ -33,6 +34,8 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const translations = useStore((state) => state.t());
   const sleepTimerEndTime = useStore((state) => state.sleepTimerEndTime);
   const setSleepTimer = useStore((state) => state.setSleepTimer);
+  const isCarModeOpen = useStore((state) => state.isCarModeOpen);
+  const setCarModeOpen = useStore((state) => state.setCarModeOpen);
 
   const [remainingTime, setRemainingTime] = useState<string | null>(null);
 
@@ -474,12 +477,21 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   <Logo className="h-[55px]" />
                 </div>
 
-                <button 
-                  onClick={() => setIsSearchExpanded(true)}
-                  className="p-2.5 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)] opacity-40 hover:opacity-100"
-                >
-                  <Search size={22} />
-                </button>
+                <div className="flex items-center space-x-1.5">
+                  <button 
+                    onClick={() => setCarModeOpen(true)}
+                    className="p-2 rounded-xl transition-all hover:bg-[var(--bg-main)] text-[var(--text-main)] opacity-70 hover:opacity-100"
+                    title="Car Mode"
+                  >
+                    <Car size={22} />
+                  </button>
+                  <button 
+                    onClick={() => setIsSearchExpanded(true)}
+                    className="p-2.5 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)] opacity-40 hover:opacity-100"
+                  >
+                    <Search size={22} />
+                  </button>
+                </div>
               </motion.div>
             ) : (
               <motion.div 
@@ -638,6 +650,23 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <CarMode
+        currentTitle={currentStation ? currentStation.name : (useStore.getState().language === 'ka' ? 'რადიო არ არის არჩეული' : 'Sin Emisora')}
+        currentArtist={currentStation ? (currentStation.description || "ონლაინ რადიო") : "ქართული რადიო"}
+        onPlayToggle={() => {
+          if (currentStation) {
+            handlePlayStation(currentStation);
+          } else if (stations.length > 0) {
+            handlePlayStation(stations[0]);
+          }
+        }}
+        onNext={playNextStation}
+        onPrev={playPrevStation}
+        radioStations={stations}
+        currentStationId={currentStation?.id}
+        onSelectRadioStation={(station) => handlePlayStation(station)}
+      />
     </div>
   );
 };
