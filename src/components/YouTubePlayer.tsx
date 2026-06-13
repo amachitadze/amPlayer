@@ -103,6 +103,30 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const currentVideoId = playlistItems[currentIndex] || null;
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
 
+  const [prefetchVideoId, setPrefetchVideoId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPrefetchVideoId(null);
+
+    if (!isPlayerReady || !currentVideoId) {
+      return;
+    }
+
+    const nextIndex = currentIndex + 1;
+    const nextVideoId = playlistItems[nextIndex] || null;
+
+    if (!nextVideoId) {
+      return;
+    }
+
+    // Wait for 4 seconds of stable playing before buffering the next video in the hidden player
+    const timer = setTimeout(() => {
+      setPrefetchVideoId(nextVideoId);
+    }, 4000);
+
+    return () => clearTimeout(timer);
+  }, [currentVideoId, currentIndex, playlistItems, isPlayerReady]);
+
   const showNotification = (title: string, author: string) => {
     if ("Notification" in window && Notification.permission === "granted") {
       try {
@@ -462,6 +486,40 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   return (
     <div className="flex-1 flex flex-col bg-[var(--bg-main)] relative h-full overflow-hidden">
       <audio ref={silentAudioRef} src={SILENT_AUDIO_SRC} loop className="hidden" />
+      {prefetchVideoId && (
+        <div style={{ position: 'absolute', width: '1px', height: '1px', opacity: 0.01, left: '-9999px', pointerEvents: 'none' }} key={`prefetch-${prefetchVideoId}`}>
+          <YouTube
+            videoId={prefetchVideoId}
+            opts={{
+              height: '100%',
+              width: '100%',
+              playerVars: {
+                autoplay: 1,
+                controls: 0,
+                mute: 1,
+                volume: 0,
+                modestbranding: 1,
+                rel: 0,
+              },
+            }}
+            onReady={(event) => {
+              try {
+                const prefPlayer = event.target;
+                prefPlayer.mute();
+                prefPlayer.setVolume(0);
+                prefPlayer.playVideo();
+                setTimeout(() => {
+                  try {
+                    prefPlayer.pauseVideo();
+                  } catch (err) {}
+                }, 1500);
+              } catch (e) {
+                console.warn("prefetch error:", e);
+              }
+            }}
+          />
+        </div>
+      )}
       <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-64 sm:pb-80 pt-[70px] lg:pt-12">
         <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]"><Menu size={24} /></button>
