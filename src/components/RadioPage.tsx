@@ -662,7 +662,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       <div className="flex-1 overflow-y-auto">
         
         {/* Traditional Sliding Scale Dial Tuner Component - stretched 100% of screen horizontally */}
-        <div className="w-full flex flex-col items-center justify-center py-6 mb-4 relative overflow-hidden bg-[var(--bg-main)]">
+        <div className="w-full flex flex-col items-center justify-center pt-6 pb-0 relative overflow-hidden bg-[var(--bg-main)]">
           
           {/* Tuner frequency read-out header */}
           <div className="flex flex-col items-center mb-4 relative z-10">
@@ -770,43 +770,119 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             if (!closest) return null;
             
             const isSnapped = Math.abs(getStationFrequency(closest) - tunedFrequency) < 0.15;
+            const isCurrent = currentStation?.id === closest.id;
             
             return (
               <motion.div 
                 initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-4 flex items-center gap-3 bg-[var(--surface)] border border-[var(--border-color)] px-4 py-2 rounded-2xl max-w-sm"
+                className="mt-4 flex items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border-color)] p-3 rounded-full w-[92%] max-w-sm relative overflow-hidden"
               >
+                {/* 0.5px faint red segment running around the card border when active & playing */}
+                {isCurrent && isPlaying && (
+                  <div className="absolute inset-0 pointer-events-none rounded-full overflow-hidden z-20">
+                    <svg className="absolute inset-0 w-full h-full" fill="none">
+                      <motion.rect
+                        x="0.5"
+                        y="0.5"
+                        width="100%"
+                        height="100%"
+                        style={{ width: "calc(100% - 1px)", height: "calc(100% - 1px)" }}
+                        rx="32"
+                        stroke="#ef4444"
+                        strokeOpacity="0.3"
+                        strokeWidth="1"
+                        strokeLinecap="round"
+                        initial={{ strokeDasharray: "80 700", strokeDashoffset: 0 }}
+                        animate={{ strokeDashoffset: [0, -780] }}
+                        transition={{
+                          duration: 12,
+                          repeat: Infinity,
+                          ease: "linear"
+                        }}
+                      />
+                    </svg>
+                  </div>
+                )}
+
                 {isSnapped ? (
                   <>
-                    <StationLogo 
-                      logo={closest.logo} 
-                      name={closest.name} 
-                      isPlaying={currentStation?.id === closest.id && isPlaying} 
-                      size={24}
-                      className="rounded-lg bg-white/10"
-                    />
-                    <span className="text-xs font-bold text-[var(--text-main)] truncate max-w-[150px]">
-                      {closest.name}
-                    </span>
-                    <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0">
-                      FM {getStationFrequency(closest).toFixed(1)}
-                    </span>
+                    <div className="flex items-center gap-3 min-w-0 flex-1 z-10">
+                      <StationLogo 
+                        logo={closest.logo} 
+                        name={closest.name} 
+                        isPlaying={isCurrent && isPlaying} 
+                        size={40}
+                        className="rounded-full"
+                      />
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs font-black text-[var(--text-main)] truncate max-w-[180px]">
+                          {closest.name}
+                        </span>
+                        
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0">
+                            FM {getStationFrequency(closest).toFixed(1)}
+                          </span>
+                          
+                          {isCurrent && (
+                            isConnecting ? (
+                              <span className="text-blue-500 text-[10px] font-bold flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 border border-blue-500 border-t-transparent rounded-full animate-spin shrink-0" />
+                                ჩართვა...
+                              </span>
+                            ) : isPlaying ? (
+                              <span className="text-emerald-500 text-[10px] font-bold flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                ეთერში
+                              </span>
+                            ) : null
+                          )}
+                          
+                          {errorStatus && isCurrent && (
+                            <span className="text-red-500 text-[10px] font-bold">
+                              შეცდომა
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 z-10">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePlayStation(closest);
+                        }}
+                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-all transform active:scale-95 shrink-0 ${
+                          isCurrent && isPlaying 
+                            ? 'bg-red-500 text-white hover:bg-red-600' 
+                            : 'bg-blue-600 text-white hover:bg-blue-700'
+                        }`}
+                        title={isCurrent && isPlaying ? "Pause" : "Play"}
+                      >
+                        {isCurrent && isPlaying ? (
+                          <Pause size={18} fill="currentColor" />
+                        ) : (
+                          <Play size={18} fill="currentColor" className="ml-0.5" />
+                        )}
+                      </button>
+                    </div>
                   </>
                 ) : (
-                  <>
+                  <div className="flex items-center justify-center gap-3 w-full py-1 z-10">
                     <div className="w-2 h-2 rounded-full bg-[var(--text-muted)] animate-pulse shrink-0" />
                     <span className="text-xs font-bold text-[var(--text-muted)] truncate">
                       სტატიკური ხმაური (თეთრი ხმაური)
                     </span>
-                  </>
+                  </div>
                 )}
               </motion.div>
             );
           })()}
         </div>
 
-        <div className="max-w-5xl mx-auto p-6 pb-32">
+        <div className="max-w-5xl mx-auto px-6 pt-5 pb-32">
 
           {/* Loading Spinner */}
           {isLoading && stations.length <= GEORGIAN_RADIO_STATIONS.length ? (
@@ -840,7 +916,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           ) : (
             <>
               {/* Tab Selector Buttons */}
-              <div className="flex p-1 bg-[var(--surface)] border border-[var(--border-color)] rounded-full mb-6 max-w-sm mx-auto relative z-10">
+              <div className="flex p-1 bg-[var(--surface)] border border-[var(--border-color)] rounded-full mb-5 max-w-sm mx-auto relative z-10">
                 <button
                   onClick={() => setActiveTab('all')}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-xs font-black transition-all relative ${
@@ -921,73 +997,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         </div>
       </div>
 
-      {/* Bottom Mini Player */}
-      <AnimatePresence>
-        {currentStation && (
-          <motion.div
-            initial={{ y: 100 }}
-            animate={{ y: 0 }}
-            exit={{ y: 100 }}
-            className="h-[80px] bg-[var(--surface)] border-t border-[var(--border-color)] px-6 flex items-center justify-between z-30 shadow-2xl"
-          >
-            <div className="flex items-center gap-4 flex-1 min-w-0">
-              <StationLogo 
-                logo={currentStation.logo} 
-                name={currentStation.name} 
-                isPlaying={isPlaying} 
-                size={48}
-              />
-              <div className="flex flex-col min-w-0">
-                <span className="text-[var(--text-main)] font-bold truncate">{currentStation.name}</span>
-                {errorStatus ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-red-500 text-xs font-bold uppercase tracking-wider">{errorStatus}</span>
-                    <button 
-                      onClick={() => currentStation && handlePlayStation(currentStation)}
-                      className="text-[10px] bg-red-500 text-white px-2 py-0.5 rounded-full hover:bg-red-600 transition-colors font-bold uppercase"
-                    >
-                      გამეორება
-                    </button>
-                  </div>
-                ) : isConnecting ? (
-                  <span className="text-blue-500 text-xs flex items-center gap-2">
-                    <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                    მიმდინარეობს კავშირი...
-                  </span>
-                ) : (
-                  <span className="text-emerald-500 text-xs flex items-center gap-1 font-medium">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    Live Stream
-                  </span>
-                )}
-              </div>
-            </div>
 
-            <div className="flex items-center gap-6 shrink-0">
-              <button 
-                onClick={() => handlePlayStation(currentStation)}
-                className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700 transition-all transform active:scale-95 shadow-lg shadow-blue-500/20 shrink-0"
-              >
-                {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" className="ml-1" />}
-              </button>
-            </div>
-
-            <div className="flex-1 justify-end hidden sm:flex">
-                <div className="flex items-center gap-4 bg-[var(--bg-main)] p-2 rounded-full px-6 border border-[var(--border-color)]">
-                  <Volume2 size={16} className="text-[var(--text-muted)]" />
-                  <input 
-                    type="range" 
-                    min="0" 
-                    max="100" 
-                    value={volume}
-                    onChange={(e) => setVolume(parseInt(e.target.value))}
-                    className="w-32 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
-                  />
-                </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <CarMode
         currentTitle={currentStation ? currentStation.name : (useStore.getState().language === 'ka' ? 'რადიო არ არის არჩეული' : 'Sin Emisora')}
@@ -1117,7 +1127,7 @@ const StationLogo: React.FC<{
   }, [logo]);
 
   return (
-    <div className={`relative rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] overflow-hidden flex items-center justify-center shrink-0 ${className}`} style={{ width: size, height: size }}>
+    <div className={`relative ${className.includes('rounded-') ? '' : 'rounded-xl'} bg-[var(--bg-main)] border border-[var(--border-color)] overflow-hidden flex items-center justify-center shrink-0 ${className}`} style={{ width: size, height: size }}>
       {imgFailed ? (
         <AnimatedRadioIcon isPlaying={isPlaying} size={size * 0.8} />
       ) : (
