@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Logo } from './Logo';
-import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer, Car } from 'lucide-react';
+import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer, Car, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Hls from 'hls.js';
 import { useStore } from '../store/useStore';
@@ -38,6 +38,116 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const setCarModeOpen = useStore((state) => state.setCarModeOpen);
 
   const [remainingTime, setRemainingTime] = useState<string | null>(null);
+
+  // Traditional Dial Tuner state, refs and helper functions
+  const [activeTab, setActiveTab] = useState<'all' | 'favorites'>('all');
+  const [tunedFrequency, setTunedFrequency] = useState<number>(95.0);
+
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const isProgrammaticScrollRef = useRef<boolean>(false);
+
+  const startFreq = 87.5;
+  const endFreq = 108.0;
+  const tickSpacing = 12; // px
+
+  const getStationFrequency = (station: RadioStation): number => {
+    const match = station.description?.match(/FM\s+(\d+(\.\d+)?)/i);
+    if (match) {
+      return parseFloat(match[1]);
+    }
+    // Stable hash fallback between 88.0 and 108.0
+    let hash = 0;
+    for (let i = 0; i < station.id.length; i++) {
+      hash = station.id.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const minFreq = 88.0;
+    const maxFreq = 108.0;
+    return parseFloat((minFreq + Math.abs(hash % 200) / 10).toFixed(1));
+  };
+
+  const getPositionForFreq = (freq: number) => {
+    return (freq - startFreq) * 10 * tickSpacing;
+  };
+
+  const getFreqForPosition = (pos: number) => {
+    const rawFreq = startFreq + (pos / (10 * tickSpacing));
+    return Math.max(startFreq, Math.min(endFreq, parseFloat(rawFreq.toFixed(1))));
+  };
+
+  const scrollToFrequency = (freq: number, smooth = true) => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    
+    const containerWidth = container.clientWidth;
+    const targetPos = getPositionForFreq(freq);
+    const targetScrollLeft = targetPos - containerWidth / 2;
+    
+    isProgrammaticScrollRef.current = true;
+    container.scrollTo({
+      left: targetScrollLeft,
+      behavior: smooth ? 'smooth' : 'auto'
+    });
+    
+    setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 400);
+  };
+
+  const getClosestStation = (freq: number) => {
+    if (stations.length === 0) return null;
+    return stations.reduce((prev, curr) => {
+      const prevFreq = getStationFrequency(prev);
+      const currFreq = getStationFrequency(curr);
+      return Math.abs(currFreq - freq) < Math.abs(prevFreq - freq) ? curr : prev;
+    });
+  };
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (isProgrammaticScrollRef.current) return;
+    
+    const scrollLeft = e.currentTarget.scrollLeft;
+    const rawFreq = startFreq + scrollLeft / (10 * tickSpacing);
+    const roundedFreq = Math.max(startFreq, Math.min(endFreq, parseFloat(rawFreq.toFixed(1))));
+    
+    setTunedFrequency(roundedFreq);
+  };
+
+  // Sync scroll on station change
+  useEffect(() => {
+    if (currentStation) {
+      const freq = getStationFrequency(currentStation);
+      if (Math.abs(tunedFrequency - freq) > 0.05) {
+        setTunedFrequency(freq);
+        setTimeout(() => scrollToFrequency(freq, true), 100);
+      }
+    }
+  }, [currentStation?.id]);
+
+  // Handle auto-tuning debounce when user stops scrolling
+  useEffect(() => {
+    if (isProgrammaticScrollRef.current) return;
+    
+    const closest = getClosestStation(tunedFrequency);
+    if (!closest) return;
+    
+    const timer = setTimeout(() => {
+      if (currentStation?.id !== closest.id) {
+        handlePlayStation(closest);
+      }
+    }, 800); // 800ms debounce to feel natural
+
+    return () => clearTimeout(timer);
+  }, [tunedFrequency]);
+
+  // Pre-tune first station on load
+  useEffect(() => {
+    if (stations.length > 0 && !currentStation) {
+      const defaultStation = stations[0];
+      const freq = getStationFrequency(defaultStation);
+      setTunedFrequency(freq);
+      setTimeout(() => scrollToFrequency(freq, false), 300);
+    }
+  }, [stations]);
 
   useEffect(() => {
     if (!sleepTimerEndTime) {
@@ -121,7 +231,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             id: `api-${s.stationuuid}`,
             name: s.name.trim(),
             url: s.url_resolved,
-            logo: s.favicon || 'https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg',
+            logo: s.favicon || '',
             description: s.tags ? s.tags.split(',').slice(0, 3).join(', ') : 'ქართული რადიო'
           }));
 
@@ -172,7 +282,12 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       } else {
         setIsConnecting(true);
         audio.play().catch((err) => {
-          console.error("Playback error:", err?.message || err);
+          const errMsg = err?.message || String(err);
+          if (err?.name === 'AbortError' || errMsg.includes('interrupted')) {
+            console.warn("Playback interrupted (expected during quick switches)");
+            return;
+          }
+          console.error("Playback error:", errMsg);
           setErrorStatus('ვერ მოხერხდა დაკვრა');
           setIsConnecting(false);
         });
@@ -202,7 +317,12 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         hls.attachMedia(audio);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           audio.play().catch(err => {
-            console.error("HLS Play error:", err?.message || "Playback blocked");
+            const errMsg = err?.message || String(err);
+            if (err?.name === 'AbortError' || errMsg.includes('interrupted')) {
+              console.warn("HLS Play interrupted (expected during quick switches)");
+              return;
+            }
+            console.error("HLS Play error:", errMsg);
           });
         });
         hls.on(Hls.Events.ERROR, (_, data) => {
@@ -227,7 +347,12 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       } else {
         audio.src = station.url;
         audio.play().catch((err) => {
-          console.error("Native Play error:", err?.message || "Source error");
+          const errMsg = err?.message || String(err);
+          if (err?.name === 'AbortError' || errMsg.includes('interrupted')) {
+            console.warn("Native Play interrupted (expected during quick switches)");
+            return;
+          }
+          console.error("Native Play error:", errMsg);
           setErrorStatus('ნაკადის შეცდომა');
           setIsConnecting(false);
         });
@@ -535,54 +660,264 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto">
+        
+        {/* Traditional Sliding Scale Dial Tuner Component - stretched 100% of screen horizontally */}
+        <div className="w-full flex flex-col items-center justify-center py-6 mb-4 relative overflow-hidden bg-[var(--bg-main)]">
+          
+          {/* Tuner frequency read-out header */}
+          <div className="flex flex-col items-center mb-4 relative z-10">
+            <span className="text-[10px] uppercase font-black tracking-[0.2em] text-[var(--text-muted)] mb-1">
+              რადიო მარეგულირებელი
+            </span>
+            <div className="flex items-baseline gap-1">
+              <span className="text-4xl font-black text-[var(--text-main)] font-mono tracking-tight">
+                {tunedFrequency.toFixed(1)}
+              </span>
+              <span className="text-sm font-bold text-[var(--text-muted)]">MHz</span>
+            </div>
+          </div>
+
+          {/* Traditional Sliding Scale Viewport - Unbounded, no cards, borderless, full-width */}
+          <div className="relative w-full h-[100px] flex items-center select-none overflow-hidden">
+            
+            {/* Left Arrow Button (Subtle & Slim, on the left edge of the screen) */}
+            <button 
+              onClick={playPrevStation}
+              className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-20 p-2.5 text-[var(--text-main)] opacity-[0.15] hover:opacity-80 active:scale-90 transition-all focus:outline-none"
+              aria-label="Previous Station"
+            >
+              <ChevronLeft size={42} strokeWidth={1} />
+            </button>
+
+            {/* Right Arrow Button (Subtle & Slim, on the right edge of the screen) */}
+            <button 
+              onClick={playNextStation}
+              className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-20 p-2.5 text-[var(--text-main)] opacity-[0.15] hover:opacity-80 active:scale-90 transition-all focus:outline-none"
+              aria-label="Next Station"
+            >
+              <ChevronRight size={42} strokeWidth={1} />
+            </button>
+
+            {/* Draggable/scrollable container */}
+            <div 
+              ref={scrollContainerRef}
+              onScroll={handleScroll}
+              className="w-full h-full overflow-x-auto scrollbar-hide flex items-center"
+            >
+              <div 
+                className="flex items-center h-full whitespace-nowrap"
+                style={{ 
+                  paddingLeft: '50%', 
+                  paddingRight: '50%', 
+                  width: 'max-content' 
+                }}
+              >
+                {Array.from({ length: 206 }).map((_, i) => {
+                  const freq = startFreq + i * 0.1;
+                  const isMajor = Math.abs(freq % 1.0) < 0.01;
+                  const isHalf = Math.abs(freq % 0.5) < 0.01 && !isMajor;
+                  
+                  const label = isMajor ? Math.round(freq) : '';
+                  const labelBottom = isMajor ? Math.round(freq - 3) : '';
+
+                  return (
+                    <div 
+                      key={i} 
+                      className="flex flex-col items-center justify-between h-full py-2 shrink-0"
+                      style={{ width: tickSpacing }}
+                    >
+                      {/* Upper row label */}
+                      <span className={`text-[10px] font-black transition-all ${isMajor ? 'text-[var(--text-main)]' : 'text-transparent'}`} style={{ height: '14px' }}>
+                        {label}
+                      </span>
+
+                      {/* Tick mark */}
+                      <div 
+                        className={`w-[1.5px] transition-all rounded-full ${
+                          isMajor 
+                            ? 'h-6 bg-[var(--text-muted)]/60' 
+                            : isHalf 
+                              ? 'h-4 bg-[var(--text-muted)]/30' 
+                              : 'h-2 bg-[var(--text-muted)]/15'
+                        }`} 
+                      />
+
+                      {/* Lower row label */}
+                      <span className={`text-[9px] font-bold transition-all ${isMajor ? 'text-[var(--text-muted)]' : 'text-transparent'}`} style={{ height: '14px' }}>
+                        {labelBottom}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Centered Minimalist Indicator Line - Clean, no glowing shadows or blue halos */}
+            <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-[2px] bg-red-500 pointer-events-none z-10 flex flex-col justify-between py-2 items-center">
+              <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+              <div className="w-[2px] h-10 bg-red-500" />
+              <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+            </div>
+
+            {/* Left & Right gradient mask - Wider gradients for seamless visual fade to edges */}
+            <div className="absolute left-0 top-0 bottom-0 w-28 md:w-56 bg-gradient-to-r from-[var(--bg-main)] to-transparent pointer-events-none z-10" />
+            <div className="absolute right-0 top-0 bottom-0 w-28 md:w-56 bg-gradient-to-l from-[var(--bg-main)] to-transparent pointer-events-none z-10" />
+          </div>
+
+          {/* Active station identification readout at tuned frequency */}
+          {(() => {
+            const closest = getClosestStation(tunedFrequency);
+            if (!closest) return null;
+            
+            const isSnapped = Math.abs(getStationFrequency(closest) - tunedFrequency) < 0.15;
+            
+            return (
+              <motion.div 
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-4 flex items-center gap-3 bg-[var(--surface)] border border-[var(--border-color)] px-4 py-2 rounded-2xl max-w-sm"
+              >
+                {isSnapped ? (
+                  <>
+                    <StationLogo 
+                      logo={closest.logo} 
+                      name={closest.name} 
+                      isPlaying={currentStation?.id === closest.id && isPlaying} 
+                      size={24}
+                      className="rounded-lg bg-white/10"
+                    />
+                    <span className="text-xs font-bold text-[var(--text-main)] truncate max-w-[150px]">
+                      {closest.name}
+                    </span>
+                    <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0">
+                      FM {getStationFrequency(closest).toFixed(1)}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <div className="w-2 h-2 rounded-full bg-[var(--text-muted)] animate-pulse shrink-0" />
+                    <span className="text-xs font-bold text-[var(--text-muted)] truncate">
+                      სტატიკური ხმაური (თეთრი ხმაური)
+                    </span>
+                  </>
+                )}
+              </motion.div>
+            );
+          })()}
+        </div>
+
         <div className="max-w-5xl mx-auto p-6 pb-32">
+
+          {/* Loading Spinner */}
           {isLoading && stations.length <= GEORGIAN_RADIO_STATIONS.length ? (
             <div className="flex flex-col items-center justify-center py-20 text-[var(--text-muted)]">
               <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
               <p className="text-base font-medium">მიმდინარეობს რადიო სადგურების ძიება...</p>
             </div>
           ) : null}
-          {radioFavorites.length > 0 && searchQuery === '' && (
-            <section className="mb-10">
+
+          {/* Tab Content and Layout */}
+          {searchQuery !== '' ? (
+            <section>
               <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 px-2">
-                ფავორიტები
+                ძიების შედეგები
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {sortedStations.filter(s => radioFavorites.includes(s.id)).map(station => (
+                {sortedStations.map(station => (
                   <RadioCard 
                     key={station.id} 
                     station={station} 
                     currentStationId={currentStation?.id}
                     isPlaying={isPlaying}
                     isConnecting={isConnecting && currentStation?.id === station.id}
-                    isFavorite={true}
+                    isFavorite={radioFavorites.includes(station.id)}
                     onPlay={() => handlePlayStation(station)}
                     onFavorite={() => toggleRadioFavorite(station.id)}
                   />
                 ))}
               </div>
             </section>
-          )}
+          ) : (
+            <>
+              {/* Tab Selector Buttons */}
+              <div className="flex p-1 bg-[var(--surface)] border border-[var(--border-color)] rounded-full mb-6 max-w-sm mx-auto relative z-10">
+                <button
+                  onClick={() => setActiveTab('all')}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-xs font-black transition-all relative ${
+                    activeTab === 'all' 
+                      ? 'text-white bg-sky-500' 
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-main)]'
+                  }`}
+                >
+                  <RadioIcon size={14} />
+                  <span>სადგურები</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
+                    {stations.length}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('favorites')}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-xs font-black transition-all relative ${
+                    activeTab === 'favorites' 
+                      ? 'text-white bg-sky-500' 
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-main)]'
+                  }`}
+                >
+                  <Heart size={14} />
+                  <span>ფავორიტები</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${activeTab === 'favorites' ? 'bg-white/20 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
+                    {radioFavorites.length}
+                  </span>
+                </button>
+              </div>
 
-          <section>
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 px-2">
-              {searchQuery ? 'ძიების შედეგები' : 'ყველა სადგური'}
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {sortedStations.filter(s => !radioFavorites.includes(s.id) || searchQuery !== '').map(station => (
-                <RadioCard 
-                  key={station.id} 
-                  station={station} 
-                  currentStationId={currentStation?.id}
-                  isPlaying={isPlaying}
-                  isConnecting={isConnecting && currentStation?.id === station.id}
-                  isFavorite={radioFavorites.includes(station.id)}
-                  onPlay={() => handlePlayStation(station)}
-                  onFavorite={() => toggleRadioFavorite(station.id)}
-                />
-              ))}
-            </div>
-          </section>
+              {/* Render Tab Contents */}
+              {activeTab === 'favorites' ? (
+                <section>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {sortedStations.filter(s => radioFavorites.includes(s.id)).map(station => (
+                      <RadioCard 
+                        key={station.id} 
+                        station={station} 
+                        currentStationId={currentStation?.id}
+                        isPlaying={isPlaying}
+                        isConnecting={isConnecting && currentStation?.id === station.id}
+                        isFavorite={true}
+                        onPlay={() => handlePlayStation(station)}
+                        onFavorite={() => toggleRadioFavorite(station.id)}
+                      />
+                    ))}
+                  </div>
+                  {radioFavorites.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-16 text-[var(--text-muted)] border border-dashed border-[var(--border-color)] rounded-3xl p-6 text-center max-w-md mx-auto mt-4">
+                      <Heart size={32} className="text-red-500/40 mb-3" />
+                      <p className="text-sm font-semibold text-[var(--text-main)] mb-1">ფავორიტები ცარიელია</p>
+                      <p className="text-xs text-[var(--text-muted)] max-w-[280px]">
+                        ჯერ არ გაგიფავორიტებია სადგურები. დაამატე სადგურები სიიდან გულის ღილაკზე დაჭერით.
+                      </p>
+                    </div>
+                  )}
+                </section>
+              ) : (
+                <section>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {sortedStations.map(station => (
+                      <RadioCard 
+                        key={station.id} 
+                        station={station} 
+                        currentStationId={currentStation?.id}
+                        isPlaying={isPlaying}
+                        isConnecting={isConnecting && currentStation?.id === station.id}
+                        isFavorite={radioFavorites.includes(station.id)}
+                        onPlay={() => handlePlayStation(station)}
+                        onFavorite={() => toggleRadioFavorite(station.id)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
         </div>
       </div>
 
@@ -596,9 +931,12 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             className="h-[80px] bg-[var(--surface)] border-t border-[var(--border-color)] px-6 flex items-center justify-between z-30 shadow-2xl"
           >
             <div className="flex items-center gap-4 flex-1 min-w-0">
-              <div className="w-12 h-12 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] overflow-hidden flex items-center justify-center p-2 shrink-0">
-                <img src={currentStation.logo} alt={currentStation.name} className="w-full h-full object-contain" />
-              </div>
+              <StationLogo 
+                logo={currentStation.logo} 
+                name={currentStation.name} 
+                isPlaying={isPlaying} 
+                size={48}
+              />
               <div className="flex flex-col min-w-0">
                 <span className="text-[var(--text-main)] font-bold truncate">{currentStation.name}</span>
                 {errorStatus ? (
@@ -671,6 +1009,129 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   );
 };
 
+const AnimatedRadioIcon: React.FC<{ isPlaying?: boolean; size?: number }> = ({ isPlaying = false, size = 48 }) => {
+  const duration = 1.6;
+  return (
+    <div className="relative flex items-center justify-center shrink-0 overflow-hidden" style={{ width: size, height: size }}>
+      <svg
+        viewBox="0 0 100 100"
+        className="w-full h-full text-gray-400 dark:text-gray-500"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="6"
+        strokeLinecap="round"
+      >
+        {/* Central gray circle/dot */}
+        <motion.circle 
+          cx="50" 
+          cy="50" 
+          r="8" 
+          className="fill-current text-gray-400 dark:text-gray-500" 
+          stroke="none"
+          animate={{
+            opacity: isPlaying ? [0.4, 1, 0.4] : [0.6, 0.6, 0.6]
+          }}
+          transition={{
+            duration: duration,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+
+        {/* Inner Left Arc */}
+        <motion.path
+          d="M 36 36 A 20 20 0 0 0 36 64"
+          animate={{
+            opacity: isPlaying ? [0.2, 1, 0.2] : [0.4, 0.4, 0.4]
+          }}
+          transition={{
+            duration: duration,
+            delay: isPlaying ? 0.3 : 0,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+
+        {/* Outer Left Arc */}
+        <motion.path
+          d="M 22 22 A 40 40 0 0 0 22 78"
+          animate={{
+            opacity: isPlaying ? [0.1, 1, 0.1] : [0.2, 0.2, 0.2]
+          }}
+          transition={{
+            duration: duration,
+            delay: isPlaying ? 0.6 : 0,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+
+        {/* Inner Right Arc */}
+        <motion.path
+          d="M 64 36 A 20 20 0 0 1 64 64"
+          animate={{
+            opacity: isPlaying ? [0.2, 1, 0.2] : [0.4, 0.4, 0.4]
+          }}
+          transition={{
+            duration: duration,
+            delay: isPlaying ? 0.3 : 0,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+
+        {/* Outer Right Arc */}
+        <motion.path
+          d="M 78 22 A 40 40 0 0 1 78 78"
+          animate={{
+            opacity: isPlaying ? [0.1, 1, 0.1] : [0.2, 0.2, 0.2]
+          }}
+          transition={{
+            duration: duration,
+            delay: isPlaying ? 0.6 : 0,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+      </svg>
+    </div>
+  );
+};
+
+const StationLogo: React.FC<{
+  logo?: string;
+  name: string;
+  isPlaying?: boolean;
+  size?: number;
+  className?: string;
+}> = ({ logo, name, isPlaying = false, size = 48, className = "" }) => {
+  const [imgFailed, setImgFailed] = React.useState(!logo);
+
+  React.useEffect(() => {
+    setImgFailed(!logo);
+  }, [logo]);
+
+  return (
+    <div className={`relative rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] overflow-hidden flex items-center justify-center shrink-0 ${className}`} style={{ width: size, height: size }}>
+      {imgFailed ? (
+        <AnimatedRadioIcon isPlaying={isPlaying} size={size * 0.8} />
+      ) : (
+        <img 
+          src={logo} 
+          alt={name} 
+          className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-500 p-1.5"
+          onError={() => setImgFailed(true)}
+        />
+      )}
+    </div>
+  );
+};
+
 const RadioCard: React.FC<{
   station: RadioStation;
   currentStationId?: string;
@@ -681,7 +1142,6 @@ const RadioCard: React.FC<{
   onFavorite: () => void;
 }> = ({ station, currentStationId, isPlaying, isConnecting, isFavorite, onPlay, onFavorite }) => {
   const isCurrent = currentStationId === station.id;
-  const [imgError, setImgError] = React.useState(false);
 
   return (
     <motion.div 
@@ -689,19 +1149,15 @@ const RadioCard: React.FC<{
       className={`group p-4 rounded-2xl border transition-all hover:shadow-md cursor-pointer flex items-center gap-4 ${isCurrent ? 'bg-blue-500/10 border-blue-500/40 shadow-blue-500/5' : 'bg-[var(--surface)] border-[var(--border-color)]'}`}
       onClick={onPlay}
     >
-      <div className="relative w-16 h-16 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] overflow-hidden flex items-center justify-center p-2 shrink-0">
-        {!imgError ? (
-          <img 
-            src={station.logo} 
-            alt={station.name} 
-            className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-500"
-            onError={() => setImgError(true)}
-          />
-        ) : (
-          <RadioIcon className="text-[var(--text-muted)] opacity-50" size={32} />
-        )}
+      <div className="relative shrink-0">
+        <StationLogo 
+          logo={station.logo} 
+          name={station.name} 
+          isPlaying={isCurrent && isPlaying} 
+          size={64}
+        />
         {isCurrent && (isPlaying || isConnecting) && (
-          <div className="absolute inset-0 bg-blue-600/30 flex items-center justify-center backdrop-blur-[1px]">
+          <div className="absolute inset-0 bg-blue-600/30 flex items-center justify-center backdrop-blur-[1px] rounded-xl">
             {isConnecting ? (
                <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
             ) : (

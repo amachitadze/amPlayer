@@ -229,11 +229,11 @@ export const CarMode: React.FC<CarModeProps> = ({
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          {station.logo ? (
-                            <img src={station.logo} alt="" className="w-8 h-8 rounded-lg object-contain bg-slate-950 shrink-0" />
-                          ) : (
-                            <Radio size={20} className="text-blue-500 shrink-0" />
-                          )}
+                          <CarStationLogo 
+                            logo={station.logo} 
+                            name={station.name} 
+                            isPlaying={currentStationId === station.id && isPlaying}
+                          />
                           <div className="text-left min-w-0">
                             <h4 className="text-base font-bold truncate text-white">{station.name}</h4>
                             <p className="text-xs text-slate-400 truncate">{station.description || 'ქართული რადიო'}</p>
@@ -421,5 +421,115 @@ export const CarMode: React.FC<CarModeProps> = ({
         </div>
       </footer>
     </div>
+  );
+};
+
+const CarAnimatedRadioIcon: React.FC<{ isPlaying?: boolean }> = ({ isPlaying = false }) => {
+  const duration = 1.6;
+  return (
+    <div className="relative flex items-center justify-center shrink-0 w-8 h-8 rounded-lg bg-slate-950 overflow-hidden">
+      <svg
+        viewBox="0 0 100 100"
+        className="w-6 h-6 text-slate-400"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="6"
+        strokeLinecap="round"
+      >
+        <motion.circle 
+          cx="50" 
+          cy="50" 
+          r="10" 
+          className="fill-current text-slate-400" 
+          stroke="none"
+          animate={{
+            opacity: isPlaying ? [0.4, 1, 0.4] : [0.6, 0.6, 0.6]
+          }}
+          transition={{
+            duration: duration,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+        <motion.path
+          d="M 36 36 A 20 20 0 0 0 36 64"
+          animate={{
+            opacity: isPlaying ? [0.2, 1, 0.2] : [0.4, 0.4, 0.4]
+          }}
+          transition={{
+            duration: duration,
+            delay: isPlaying ? 0.3 : 0,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+        <motion.path
+          d="M 22 22 A 40 40 0 0 0 22 78"
+          animate={{
+            opacity: isPlaying ? [0.1, 1, 0.1] : [0.2, 0.2, 0.2]
+          }}
+          transition={{
+            duration: duration,
+            delay: isPlaying ? 0.6 : 0,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+        <motion.path
+          d="M 64 36 A 20 20 0 0 1 64 64"
+          animate={{
+            opacity: isPlaying ? [0.2, 1, 0.2] : [0.4, 0.4, 0.4]
+          }}
+          transition={{
+            duration: duration,
+            delay: isPlaying ? 0.3 : 0,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+        <motion.path
+          d="M 78 22 A 40 40 0 0 1 78 78"
+          animate={{
+            opacity: isPlaying ? [0.1, 1, 0.1] : [0.2, 0.2, 0.2]
+          }}
+          transition={{
+            duration: duration,
+            delay: isPlaying ? 0.6 : 0,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+          style={{ originX: "50px", originY: "50px" }}
+        />
+      </svg>
+    </div>
+  );
+};
+
+const CarStationLogo: React.FC<{
+  logo?: string;
+  name: string;
+  isPlaying?: boolean;
+}> = ({ logo, name, isPlaying = false }) => {
+  const [imgFailed, setImgFailed] = React.useState(!logo);
+
+  React.useEffect(() => {
+    setImgFailed(!logo);
+  }, [logo]);
+
+  if (imgFailed) {
+    return <CarAnimatedRadioIcon isPlaying={isPlaying} />;
+  }
+
+  return (
+    <img 
+      src={logo} 
+      alt={name} 
+      className="w-8 h-8 rounded-lg object-contain bg-slate-950 shrink-0 p-0.5" 
+      onError={() => setImgFailed(true)}
+    />
   );
 };
