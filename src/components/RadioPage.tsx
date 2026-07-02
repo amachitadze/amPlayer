@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Logo } from './Logo';
 import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer, Car, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -43,8 +43,17 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const [activeTab, setActiveTab] = useState<'all' | 'favorites'>('all');
   const [tunedFrequency, setTunedFrequency] = useState<number>(95.0);
 
+  // Get active stations based on selected tab (All or Favorites) strictly filtered
+  const activeTabStations = useMemo(() => {
+    if (activeTab === 'favorites') {
+      return stations.filter(s => radioFavorites.includes(s.id));
+    }
+    return stations;
+  }, [activeTab, stations, radioFavorites]);
+
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isProgrammaticScrollRef = useRef<boolean>(false);
+  const programmaticScrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const startFreq = 87.5;
   const endFreq = 108.0;
@@ -82,20 +91,30 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
     const targetPos = getPositionForFreq(freq);
     const targetScrollLeft = targetPos - containerWidth / 2;
     
+    if (programmaticScrollTimeoutRef.current) {
+      clearTimeout(programmaticScrollTimeoutRef.current);
+    }
+    
     isProgrammaticScrollRef.current = true;
     container.scrollTo({
       left: targetScrollLeft,
       behavior: smooth ? 'smooth' : 'auto'
     });
     
-    setTimeout(() => {
+    if (!smooth) {
       isProgrammaticScrollRef.current = false;
-    }, 400);
+    } else {
+      // Set a fallback timer in case no scroll event fires (e.g. already at target position)
+      programmaticScrollTimeoutRef.current = setTimeout(() => {
+        isProgrammaticScrollRef.current = false;
+      }, 1000);
+    }
   };
 
   const getClosestStation = (freq: number) => {
-    if (stations.length === 0) return null;
-    return stations.reduce((prev, curr) => {
+    const list = activeTabStations.length > 0 ? activeTabStations : stations;
+    if (list.length === 0) return null;
+    return list.reduce((prev, curr) => {
       const prevFreq = getStationFrequency(prev);
       const currFreq = getStationFrequency(curr);
       return Math.abs(currFreq - freq) < Math.abs(prevFreq - freq) ? curr : prev;
@@ -103,11 +122,20 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   };
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    if (isProgrammaticScrollRef.current) return;
-    
     const scrollLeft = e.currentTarget.scrollLeft;
     const rawFreq = startFreq + scrollLeft / (10 * tickSpacing);
     const roundedFreq = Math.max(startFreq, Math.min(endFreq, parseFloat(rawFreq.toFixed(1))));
+    
+    if (isProgrammaticScrollRef.current) {
+      if (programmaticScrollTimeoutRef.current) {
+        clearTimeout(programmaticScrollTimeoutRef.current);
+      }
+      programmaticScrollTimeoutRef.current = setTimeout(() => {
+        isProgrammaticScrollRef.current = false;
+      }, 150); // reset 150ms after the last scroll event of the programmatic scroll
+      setTunedFrequency(roundedFreq);
+      return;
+    }
     
     setTunedFrequency(roundedFreq);
   };
@@ -180,15 +208,52 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
     return () => clearInterval(interval);
   }, [sleepTimerEndTime, setSleepTimer]);
 
-  // Fetch more stations from Radio Browser API
+  // Fetch more stations from Radio Browser API with multi-mirror resilience
   useEffect(() => {
     const fetchStations = async () => {
       setIsLoading(true);
       try {
-        // Fetch Georgian stations from public Radio Browser API
-        console.log("Fetching stations from Radio Browser...");
-        const response = await fetch('https://de1.api.radio-browser.info/json/stations/bycountry/Georgia');
-        if (!response.ok) throw new Error("Radio Browser API error");
+        const mirrors = [
+          'https://de1.api.radio-browser.info',
+          'https://nl1.api.radio-browser.info',
+          'https://at1.api.radio-browser.info',
+          'https://fr1.api.radio-browser.info'
+        ];
+        
+        let response = null;
+        let lastError = null;
+        
+        const fetchWithTimeout = async (url: string, timeoutMs = 4000) => {
+          const controller = new AbortController();
+          const id = setTimeout(() => controller.abort(), timeoutMs);
+          try {
+            const res = await fetch(url, { signal: controller.signal });
+            clearTimeout(id);
+            return res;
+          } catch (error) {
+            clearTimeout(id);
+            throw error;
+          }
+        };
+
+        for (const mirror of mirrors) {
+          try {
+            console.log(`Fetching stations from Radio Browser mirror: ${mirror}...`);
+            const res = await fetchWithTimeout(`${mirror}/json/stations/bycountry/Georgia`, 4000);
+            if (res && res.ok) {
+              response = res;
+              break;
+            }
+          } catch (err) {
+            lastError = err;
+            console.warn(`Mirror ${mirror} failed to respond:`, err);
+          }
+        }
+
+        if (!response) {
+          throw lastError || new Error("All Radio Browser API mirrors failed to respond");
+        }
+
         const data = await response.json();
         console.log(`Found ${data.length} potential stations`);
         
@@ -249,7 +314,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         console.log(`Final station count: ${allStations.length}`);
         setStations(allStations);
       } catch (err) {
-        console.error("Failed to fetch stations:", err);
+        console.warn("Using default local radio stations fallback because external API is blocked or offline:", err);
+        // On failure, keep our high-quality default static stations
+        setStations(GEORGIAN_RADIO_STATIONS);
       } finally {
         setIsLoading(false);
       }
@@ -258,18 +325,22 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
     fetchStations();
   }, []);
 
-  // Filter stations
-  const filteredStations = stations.filter(s => 
-    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (s.description && s.description.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  // Filter stations based on search query and active tab's stations
+  const filteredStations = useMemo(() => {
+    return activeTabStations.filter(s => 
+      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (s.description && s.description.toLowerCase().includes(searchQuery.toLowerCase()))
+    );
+  }, [activeTabStations, searchQuery]);
 
   // Sort: favorites first
-  const sortedStations = [...filteredStations].sort((a, b) => {
-    const aFav = radioFavorites.includes(a.id) ? 1 : 0;
-    const bFav = radioFavorites.includes(b.id) ? 1 : 0;
-    return bFav - aFav;
-  });
+  const sortedStations = useMemo(() => {
+    return [...filteredStations].sort((a, b) => {
+      const aFav = radioFavorites.includes(a.id) ? 1 : 0;
+      const bFav = radioFavorites.includes(b.id) ? 1 : 0;
+      return bFav - aFav;
+    });
+  }, [filteredStations, radioFavorites]);
 
   const handlePlayStation = (station: RadioStation) => {
     setErrorStatus(null);
@@ -438,6 +509,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         audioRef.current.pause();
         audioRef.current.removeAttribute('src');
         audioRef.current.load();
+      }
+      if (programmaticScrollTimeoutRef.current) {
+        clearTimeout(programmaticScrollTimeoutRef.current);
       }
     };
   }, []);
@@ -1011,7 +1085,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         }}
         onNext={playNextStation}
         onPrev={playPrevStation}
-        radioStations={stations}
+        radioStations={sortedStations.length > 0 ? sortedStations : stations}
         currentStationId={currentStation?.id}
         onSelectRadioStation={(station) => handlePlayStation(station)}
       />
