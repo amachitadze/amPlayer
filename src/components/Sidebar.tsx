@@ -59,6 +59,31 @@ export const Sidebar = ({
 
   const [remainingTime, setRemainingTime] = React.useState<string | null>(null);
 
+  const [editingPlaylistId, setEditingPlaylistId] = React.useState<string | null>(null);
+  const pressTimer = React.useRef<NodeJS.Timeout | null>(null);
+
+  const startPress = (id: string, e: React.MouseEvent | React.TouchEvent) => {
+    pressTimer.current = setTimeout(() => {
+      setEditingPlaylistId(id);
+      if (window.navigator && window.navigator.vibrate) {
+        window.navigator.vibrate(50);
+      }
+    }, 600);
+  };
+
+  const cancelPress = () => {
+    if (pressTimer.current) {
+      clearTimeout(pressTimer.current);
+      pressTimer.current = null;
+    }
+  };
+
+  React.useEffect(() => {
+    const handleClickOutside = () => setEditingPlaylistId(null);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
+
   React.useEffect(() => {
     if (!sleepTimerEndTime) {
       setRemainingTime(null);
@@ -166,11 +191,22 @@ export const Sidebar = ({
                     }`}
                   >
                     <div 
-                      className="flex-1 flex items-center min-w-0 cursor-pointer" 
-                      onClick={() => {
+                      className="flex-1 flex items-center min-w-0 cursor-pointer select-none" 
+                      onClick={(e) => {
+                        if (editingPlaylistId === playlist.id) {
+                          e.stopPropagation();
+                          return;
+                        }
                         setCurrentPlaylist(playlist.id);
                         if (window.innerWidth < 1024) onClose();
                       }}
+                      onTouchStart={(e) => startPress(playlist.id, e)}
+                      onTouchEnd={cancelPress}
+                      onTouchMove={cancelPress}
+                      onMouseDown={(e) => startPress(playlist.id, e)}
+                      onMouseUp={cancelPress}
+                      onMouseLeave={cancelPress}
+                      onContextMenu={(e) => { e.preventDefault(); setEditingPlaylistId(playlist.id); }}
                     >
                       <div className={`p-2 rounded-xl shrink-0 ${currentPlaylistId === playlist.id ? 'bg-white/10' : 'bg-[var(--bg-main)]'}`}>
                         {playlist.type === 'local' ? (
@@ -181,34 +217,45 @@ export const Sidebar = ({
                           <Music size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
                         )}
                       </div>
-                      <span className="ml-3 font-bold text-sm truncate">{playlist.title}</span>
+                      <span className="ml-3 font-bold text-sm truncate pr-2">{playlist.title}</span>
                     </div>
                     
-                    <div className="flex items-center space-x-1 ml-2 shrink-0">
-                      <button 
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleRename(playlist.id, playlist.title);
-                        }}
-                        className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/40 hover:text-white' : (isLocal ? 'hover:bg-emerald-500 hover:text-white' : 'hover:bg-primary-500 hover:text-black') + ' text-[var(--text-muted)]'}`}
-                      >
-                        <Edit2 size={14} />
-                      </button>
-                      <button 
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleRemove(playlist.id);
-                        }}
-                        className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/40 hover:text-white' : 'hover:bg-red-500 text-[var(--text-muted)] hover:text-white'}`}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                    <div className="flex items-center space-x-1 shrink-0">
+                      {editingPlaylistId === playlist.id && (
+                        <motion.div 
+                          initial={{ opacity: 0, width: 0, x: 10 }}
+                          animate={{ opacity: 1, width: 'auto', x: 0 }}
+                          exit={{ opacity: 0, width: 0 }}
+                          className="flex items-center overflow-hidden mr-1"
+                        >
+                          <button 
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleRename(playlist.id, playlist.title);
+                              setEditingPlaylistId(null);
+                            }}
+                            className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/80 hover:text-white' : (isLocal ? 'hover:bg-emerald-500 hover:text-white' : 'hover:bg-primary-500 hover:text-black') + ' text-[var(--text-muted)]'}`}
+                          >
+                            <Edit2 size={16} />
+                          </button>
+                          <button 
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleRemove(playlist.id);
+                              setEditingPlaylistId(null);
+                            }}
+                            className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/80 hover:text-white' : 'hover:bg-red-500 text-[var(--text-muted)] hover:text-white'}`}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </motion.div>
+                      )}
                       <div className="p-1 cursor-grab active:cursor-grabbing text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors">
-                        <GripVertical size={16} />
+                        <GripVertical size={18} />
                       </div>
                     </div>
                   </Reorder.Item>
