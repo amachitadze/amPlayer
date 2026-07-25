@@ -431,6 +431,26 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
     }
   };
 
+  // Car mode stations: prioritize favorited radio stations
+  const carRadioStations = useMemo(() => {
+    const favs = sortedStations.filter(s => radioFavorites.includes(s.id));
+    return favs.length > 0 ? favs : sortedStations;
+  }, [sortedStations, radioFavorites]);
+
+  const playNextCarStation = () => {
+    if (carRadioStations.length === 0) return;
+    const currentIndex = currentStation ? carRadioStations.findIndex(s => s.id === currentStation.id) : -1;
+    const nextIndex = (currentIndex + 1) % carRadioStations.length;
+    handlePlayStation(carRadioStations[nextIndex]);
+  };
+
+  const playPrevCarStation = () => {
+    if (carRadioStations.length === 0) return;
+    const currentIndex = currentStation ? carRadioStations.findIndex(s => s.id === currentStation.id) : -1;
+    const nextIndex = (currentIndex - 1 + carRadioStations.length) % carRadioStations.length;
+    handlePlayStation(carRadioStations[nextIndex]);
+  };
+
   const playNextStation = () => {
     if (sortedStations.length === 0) return;
     const currentIndex = currentStation ? sortedStations.findIndex(s => s.id === currentStation.id) : -1;
@@ -550,54 +570,119 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
            </button>
         </div>
 
-        <div className="flex-1 py-4 overflow-y-auto space-y-4 scrollbar-hide">
-          <div className="px-3">
-            <h3 className="px-3 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2">ნავიგაცია</h3>
-            
-            <button 
-              onClick={() => setIsMenuOpen(false)}
-              className="w-full flex items-center gap-4 px-4 py-3 rounded-xl bg-blue-500/10 text-blue-500 transition-colors"
-            >
-              <div className="p-2 rounded-lg bg-blue-500 text-white">
-                <RadioIcon size={20} />
-              </div>
-              <span className="font-bold text-sm tracking-tight capitalize">რადიო ეთერი</span>
-            </button>
-          </div>
-
-          <div className="px-3">
-            <div className="px-3 flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">ავტო გათიშვა</h3>
+        <div className="flex-1 flex flex-col min-h-0 py-2 overflow-hidden">
+          {/* Top Section: Auto-Off Sleep Timer on a single horizontal scrolling row */}
+          <div className="px-3 pb-3 border-b border-[var(--border-color)] shrink-0">
+            <div className="px-1 flex items-center justify-between mb-2">
+              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] flex items-center gap-1.5">
+                <Timer size={13} className="text-blue-500" />
+                <span>ავტო გათიშვა</span>
+              </h3>
               {remainingTime && (
-                <span className="text-[10px] font-bold text-blue-500 animate-pulse">{remainingTime} დარჩა</span>
+                <span className="text-[10px] font-bold text-blue-500 animate-pulse bg-blue-500/10 px-2 py-0.5 rounded-full">
+                  {remainingTime} დარჩა
+                </span>
               )}
             </div>
             
-            <div className="grid grid-cols-3 gap-2 px-1">
-              {[15, 30, 45, 60, 90, 120].slice(0, 6).map((mins) => (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-1">
+              {[15, 30, 45, 60, 90, 120].map((mins) => {
+                const isSelected = sleepTimerEndTime && Math.ceil((sleepTimerEndTime - Date.now()) / 60000) === mins;
+                return (
+                  <button
+                    key={mins}
+                    onClick={() => setSleepTimer(mins)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 ${
+                      isSelected
+                        ? 'bg-blue-500 text-white border-transparent shadow-sm'
+                        : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-blue-500/50 hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    {mins}წთ
+                  </button>
+                );
+              })}
+
+              {sleepTimerEndTime && (
                 <button
-                  key={mins}
-                  onClick={() => setSleepTimer(mins)}
-                  className={`py-2 rounded-xl text-[10px] font-bold transition-all border ${
-                    sleepTimerEndTime && Math.ceil((sleepTimerEndTime - Date.now()) / 60000) === mins
-                      ? 'bg-blue-500 text-white border-transparent'
-                      : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-blue-500/50'
-                  }`}
+                  onClick={() => setSleepTimer(null)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-red-500 bg-red-500/10 hover:bg-red-500/20 transition-colors shrink-0 flex items-center gap-1"
+                  title="გაუქმება"
                 >
-                  {mins}წთ
+                  <X size={13} />
+                  <span>გაუქმება</span>
                 </button>
-              ))}
+              )}
             </div>
-            
-            {sleepTimerEndTime && (
-              <button
-                onClick={() => setSleepTimer(null)}
-                className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-[11px] font-bold text-red-500 hover:bg-red-500/10 transition-colors"
-              >
-                <Timer size={14} />
-                <span>გაუქმება</span>
-              </button>
-            )}
+          </div>
+
+          {/* Bottom Section: Radio Stations List */}
+          <div className="flex-1 overflow-y-auto px-3 pt-3 space-y-2 no-scrollbar">
+            <div className="px-1 flex items-center justify-between mb-1">
+              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] flex items-center gap-1.5">
+                <RadioIcon size={13} className="text-blue-500" />
+                <span>რადიო სადგურები</span>
+              </h3>
+              <span className="text-[10px] font-black text-[var(--text-muted)] bg-[var(--bg-main)] px-2 py-0.5 rounded-full">
+                {sortedStations.length}
+              </span>
+            </div>
+
+            <div className="space-y-1 pb-4">
+              {sortedStations.map((station) => {
+                const isCurrent = currentStation?.id === station.id;
+                const stationFreq = getStationFrequency(station);
+
+                return (
+                  <div
+                    key={station.id}
+                    onClick={() => {
+                      handlePlayStation(station);
+                      if (window.innerWidth < 1024) setIsMenuOpen(false);
+                    }}
+                    className={`flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer ${
+                      isCurrent 
+                        ? 'bg-blue-500/10 border-blue-500/30 text-blue-500 shadow-sm font-semibold' 
+                        : 'border-transparent hover:bg-[var(--bg-main)] text-[var(--text-main)]'
+                    }`}
+                  >
+                    <StationLogo 
+                      logo={station.logo} 
+                      name={station.name} 
+                      isPlaying={isCurrent && isPlaying} 
+                      size={36}
+                      className="rounded-lg shrink-0"
+                    />
+
+                    <div className="flex-1 min-w-0">
+                      <span className="font-bold text-xs truncate leading-tight block">
+                        {station.name}
+                      </span>
+                      <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
+                        {station.description || `FM ${stationFreq.toFixed(1)}`}
+                      </p>
+                    </div>
+
+                    {/* Active playing indicator */}
+                    {isCurrent && (
+                      <div className="shrink-0 flex items-center justify-center pl-1">
+                        {isConnecting ? (
+                          <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                        ) : isPlaying ? (
+                          <div className="flex gap-0.5 items-end h-3.5">
+                            <motion.div animate={{ height: [3, 12, 3] }} transition={{ repeat: Infinity, duration: 0.5 }} className="w-1 bg-blue-500 rounded-full" />
+                            <motion.div animate={{ height: [3, 14, 3] }} transition={{ repeat: Infinity, duration: 0.7, delay: 0.1 }} className="w-1 bg-blue-500 rounded-full" />
+                            <motion.div animate={{ height: [3, 10, 3] }} transition={{ repeat: Infinity, duration: 0.6, delay: 0.2 }} className="w-1 bg-blue-500 rounded-full" />
+                          </div>
+                        ) : (
+                          <Play size={16} className="text-blue-500 fill-current ml-0.5" />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -1079,13 +1164,13 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         onPlayToggle={() => {
           if (currentStation) {
             handlePlayStation(currentStation);
-          } else if (stations.length > 0) {
-            handlePlayStation(stations[0]);
+          } else if (carRadioStations.length > 0) {
+            handlePlayStation(carRadioStations[0]);
           }
         }}
-        onNext={playNextStation}
-        onPrev={playPrevStation}
-        radioStations={sortedStations.length > 0 ? sortedStations : stations}
+        onNext={playNextCarStation}
+        onPrev={playPrevCarStation}
+        radioStations={carRadioStations}
         currentStationId={currentStation?.id}
         onSelectRadioStation={(station) => handlePlayStation(station)}
       />

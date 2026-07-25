@@ -59,6 +59,32 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [visibleItems, setVisibleItems] = useState(100);
+  const objectUrlRef = useRef<string | null>(null);
+
+  // Clean up Object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+      }
+    };
+  }, []);
+
+  // Sync isPlaying state with audio element
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (isPlaying && audio.paused && audio.src && audio.src !== window.location.href) {
+      audio.play().catch((e) => {
+        if (e.name !== 'AbortError') {
+          console.warn("Play sync error:", e);
+        }
+      });
+    } else if (!isPlaying && !audio.paused) {
+      audio.pause();
+    }
+  }, [isPlaying]);
 
   // Audio Event Listeners
   useEffect(() => {
@@ -67,11 +93,10 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
     const onTimeUpdate = () => {
       setCurrentTime(audio.currentTime);
-      setDuration(audio.duration);
+      setDuration(audio.duration || 0);
     };
-    const onLoadedMetadata = () => setDuration(audio.duration);
+    const onLoadedMetadata = () => setDuration(audio.duration || 0);
     const onEnded = () => {
-      setIsPlaying(false);
       skipNext();
     };
     const onPlay = () => setIsPlaying(true);
@@ -90,7 +115,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
     };
-  }, [isPlaying]);
+  }, [currentIndex, playlistItems, isShuffled, repeatMode]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume / 100;
@@ -111,16 +136,41 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     const currentPlaylist = localPlaylists.find(p => p.id === currentPlaylistId);
     if (currentPlaylist && currentPlaylist.tracks) {
       setPlaylistItems(currentPlaylist.tracks);
-      if (currentPlaylist.tracks.length > 0) {
+      if (currentPlaylist.tracks.length > 0 && (!audioRef.current || !audioRef.current.src || audioRef.current.src === window.location.href)) {
         handleLocalPlay(currentPlaylist.tracks[0], 0);
       }
     } else {
       setPlaylistItems([]);
     }
-  }, [currentPlaylistId]);
+  }, [currentPlaylistId, localPlaylists]);
 
   const currentVideoId = playlistItems[currentIndex] || null;
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
+
+  const togglePlay = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      if (!audio.src || audio.src === '' || audio.src === window.location.href) {
+        if (playlistItems.length > 0) {
+          const idx = currentIndex < playlistItems.length ? currentIndex : 0;
+          handleLocalPlay(playlistItems[idx], idx);
+        }
+      } else {
+        audio.play().then(() => {
+          setIsPlaying(true);
+        }).catch((err) => {
+          if (err.name !== 'AbortError') {
+            console.warn("Playback error:", err);
+          }
+        });
+      }
+    }
+  };
 
   // Sync with device Media Session API (lockscreen and background playback widget controls)
   useEffect(() => {
@@ -138,13 +188,16 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     });
 
     navigator.mediaSession.setActionHandler('play', () => {
-      setIsPlaying(true);
-      audioRef.current?.play().catch(() => {});
+      if (audioRef.current) {
+        audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+      }
     });
 
     navigator.mediaSession.setActionHandler('pause', () => {
-      setIsPlaying(false);
-      audioRef.current?.pause();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      }
     });
 
     navigator.mediaSession.setActionHandler('previoustrack', () => {
@@ -163,22 +216,36 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         navigator.mediaSession.setActionHandler('nexttrack', null);
       }
     };
-  }, [currentVideoId, trackTitlesMap, isPlaying]);
+  }, [currentVideoId, trackTitlesMap]);
 
   async function handleLocalPlay(id: string, index: number) {
     try {
-        const file = await get(id) as Blob;
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        if (audioRef.current) {
-            audioRef.current.src = url;
-            audioRef.current.play().catch(() => {});
-            setCurrentVideoId(id);
-            setCurrentIndex(index);
-            setCurrentVideoIndex(index);
-            setIsPlaying(true);
-        }
-    } catch (e) {}
+      const file = await get(id) as Blob;
+      if (!file) return;
+
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+      }
+
+      const url = URL.createObjectURL(file);
+      objectUrlRef.current = url;
+
+      if (audioRef.current) {
+        audioRef.current.src = url;
+        audioRef.current.play().then(() => {
+          setIsPlaying(true);
+        }).catch((e) => {
+          if (e.name !== 'AbortError') {
+            console.warn("Play error:", e);
+          }
+        });
+        setCurrentVideoId(id);
+        setCurrentIndex(index);
+        setCurrentVideoIndex(index);
+      }
+    } catch (e) {
+      console.error("Local play error:", e);
+    }
   }
 
   const handleFiles = async (files: FileList | null) => {
@@ -202,13 +269,40 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   };
 
   const skipNext = () => {
-    if (currentIndex < playlistItems.length - 1) {
+    if (playlistItems.length === 0) return;
+
+    if (repeatMode === 'one' && currentVideoId) {
+      handleLocalPlay(currentVideoId, currentIndex);
+      return;
+    }
+
+    if (isShuffled && playlistItems.length > 1) {
+      let nextIdx = Math.floor(Math.random() * playlistItems.length);
+      if (nextIdx === currentIndex) {
+        nextIdx = (currentIndex + 1) % playlistItems.length;
+      }
+      handleLocalPlay(playlistItems[nextIdx], nextIdx);
+    } else if (currentIndex < playlistItems.length - 1) {
       handleLocalPlay(playlistItems[currentIndex + 1], currentIndex + 1);
+    } else if (repeatMode === 'all') {
+      handleLocalPlay(playlistItems[0], 0);
+    } else {
+      setIsPlaying(false);
     }
   };
+
   const skipPrev = () => {
+    if (playlistItems.length === 0) return;
+
+    if (audioRef.current && audioRef.current.currentTime > 3) {
+      audioRef.current.currentTime = 0;
+      return;
+    }
+
     if (currentIndex > 0) {
       handleLocalPlay(playlistItems[currentIndex - 1], currentIndex - 1);
+    } else if (repeatMode === 'all') {
+      handleLocalPlay(playlistItems[playlistItems.length - 1], playlistItems.length - 1);
     }
   };
 
@@ -248,7 +342,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   return (
     <div className="flex-1 flex flex-col bg-[var(--bg-main)] relative h-full overflow-hidden">
       <audio ref={audioRef} hidden />
-      <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-64 sm:pb-80 pt-[70px] lg:pt-12">
+      <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-[270px] sm:pb-[310px] pt-[70px] lg:pt-12">
         <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]"><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
@@ -289,18 +383,25 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         </div>
       </div>
 
-      {currentVideoId && (
-        <div className="absolute bottom-[200px] sm:bottom-[230px] left-0 right-0 z-30 pointer-events-none mb-[60px]">
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-center w-full px-[20px] max-w-4xl mx-auto">
-            <h3 className="text-base sm:text-lg font-semibold tracking-tight truncate leading-tight text-emerald-500">{trackTitlesMap[currentVideoId] || 'Local Track'}</h3>
-            <p className="text-[10px] text-[var(--text-muted)] font-medium uppercase tracking-[0.25em] mt-2 opacity-80">Offline Audio</p>
-          </motion.div>
-        </div>
-      )}
-
-      <div className="absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/80 backdrop-blur-3xl pb-8 sm:pb-12 pt-6 sm:pt-10 border-t border-[var(--border-color)]">
+      <div className="absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/85 backdrop-blur-3xl pb-6 sm:pb-10 pt-4 sm:pt-6 border-t border-[var(--border-color)]">
         <div className="max-w-4xl mx-auto px-6 sm:px-8">
-          <div className="relative w-full mb-8 group">
+          {/* Track Title & Artist (Cleanly right above the progress bar line) */}
+          {currentVideoId && (
+            <motion.div 
+              initial={{ opacity: 0, y: 5 }} 
+              animate={{ opacity: 1, y: 0 }} 
+              className="text-center w-full mb-3 px-2"
+            >
+              <h3 className="text-base sm:text-lg md:text-xl font-bold tracking-tight truncate leading-tight text-emerald-500 max-w-2xl mx-auto">
+                {trackTitlesMap[currentVideoId] || 'Local Track'}
+              </h3>
+              <p className="text-[10px] sm:text-xs text-[var(--text-muted)] font-semibold uppercase tracking-[0.2em] mt-1 opacity-80 truncate">
+                Offline Audio
+              </p>
+            </motion.div>
+          )}
+
+          <div className="relative w-full mb-6 group">
             <div className="flex items-center justify-between mb-2 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">
               <span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span>
             </div>
@@ -317,7 +418,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             </div>
             <div className="flex items-center space-x-4 sm:space-x-12">
               <button onClick={skipPrev} className="text-[var(--text-main)] transition-all hover:scale-125 active:scale-75"><SkipBack className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
-              <button onClick={() => setIsPlaying(!isPlaying)} className="w-16 h-16 sm:w-24 sm:h-24 rounded-[50px] flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all bg-emerald-600 text-white">{isPlaying ? <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-white" fill="currentColor" /> : <Play className="w-8 h-8 sm:w-12 sm:h-12 ml-1 sm:ml-2" fill="currentColor" />}</button>
+              <button onClick={togglePlay} className="w-16 h-16 sm:w-24 sm:h-24 rounded-[50px] flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all bg-emerald-600 text-white">{isPlaying ? <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-white" fill="currentColor" /> : <Play className="w-8 h-8 sm:w-12 sm:h-12 ml-1 sm:ml-2" fill="currentColor" />}</button>
               <button onClick={skipNext} className="text-[var(--text-main)] transition-all hover:scale-125 active:scale-75"><SkipForward className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-12">
@@ -357,7 +458,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       <CarMode
         currentTitle={currentVideoId ? (trackTitlesMap[currentVideoId] || 'Local Track') : 'ფლეილისტი ცარიელია'}
         currentArtist="ლოკალური ფლეიერი"
-        onPlayToggle={() => setIsPlaying(!isPlaying)}
+        onPlayToggle={togglePlay}
         onNext={skipNext}
         onPrev={skipPrev}
       />

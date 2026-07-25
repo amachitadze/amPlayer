@@ -20,6 +20,34 @@
 *   **Lucide React** (ხატულები)
 *   **React YouTube** (YouTube IFrame Player API ინტეგრაცია)
 
+## 🎨 ფირფიტის (Vinyl) სურათების ლინკები და მდებარეობა:
+
+ყველა PNG სურათის ლინკი გაერთიანებულია ფაილში `/src/components/VinylRecord.tsx` (ხაზები 9-12):
+
+* **დისკის ფონი (სტატიკური უკანა ფონი)**:
+  * **ფაილი**: `src/components/VinylRecord.tsx`
+  * **ხაზი**: `9`
+  * **ცვლადი**: `BG_IMAGE`
+  * **ბმული**: `https://i.postimg.cc/Qd9M3vGG/disk'is-uk'an.png`
+
+* **მხოლოდ დისკი (რომელიც ტრიალებს მუსიკის ჩართვისას)**:
+  * **ფაილი**: `src/components/VinylRecord.tsx`
+  * **ხაზი**: `10`
+  * **ცვლადი**: `DISK_IMAGE`
+  * **ბმული**: `https://i.postimg.cc/T3LP6BMx/mkholod-disk'i.png`
+
+* **ნემსი ჩართულ მდგომარეობაში (როცა მუსიკა უკრავს)**:
+  * **ფაილი**: `src/components/VinylRecord.tsx`
+  * **ხაზი**: `11`
+  * **ცვლადი**: `TONEARM_ON`
+  * **ბმული**: `https://i.postimg.cc/Gm8pC6w1/rodesats-musik'a-aris-chartuli.png`
+
+* **ნემსი გამორთულ მდგომარეობაში (პაუზის დროს)**:
+  * **ფაილი**: `src/components/VinylRecord.tsx`
+  * **ხაზი**: `12`
+  * **ცვლადი**: `TONEARM_OFF`
+  * **ბმული**: `https://i.postimg.cc/7ZGLkj8r/rodesats-musik'a-aris-gamortuli.png`
+
 ## 🚀 როგორ გამოვიყენოთ:
 
 1.  დააჭირეთ "+" ღილაკს მენიუში პლეილისტის დასამატებლად.

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useStore } from '../store/useStore';
+import { GEORGIAN_RADIO_STATIONS } from '../data/radioStations';
 import { 
   Play, Pause, SkipForward, SkipBack, 
   X, Moon, Radio, Music, FolderHeart, ChevronDown, Heart, HelpCircle
@@ -38,7 +39,8 @@ export const CarMode: React.FC<CarModeProps> = ({
     localPlaylists,
     youtubePlaylistId,
     localPlaylistId,
-    setCurrentPlaylist
+    setCurrentPlaylist,
+    radioFavorites
   } = useStore();
 
   const [isDimmed, setIsDimmed] = useState(false);
@@ -46,6 +48,19 @@ export const CarMode: React.FC<CarModeProps> = ({
 
   // Localization
   const isKa = language === 'ka';
+
+  // Compute radio stations list - prioritizing radio favorites
+  const carRadioStations = useMemo(() => {
+    const baseList = radioStations && radioStations.length > 0 ? radioStations : GEORGIAN_RADIO_STATIONS;
+    if (radioFavorites && radioFavorites.length > 0) {
+      const favs = baseList.filter(s => radioFavorites.includes(s.id));
+      if (favs.length > 0) return favs;
+    }
+    return baseList;
+  }, [radioStations, radioFavorites]);
+
+  const hasRadioFavorites = radioFavorites && radioFavorites.length > 0;
+
   const t = {
     title: isKa ? 'მანქანის რეჟიმი' : 'Modo de Coche',
     exit: isKa ? 'გამოსვლა' : 'Salir',
@@ -75,7 +90,9 @@ export const CarMode: React.FC<CarModeProps> = ({
     const active = localPlaylists.find(p => p.id === localPlaylistId);
     currentActivePlaylistName = active ? active.title : (isKa ? 'საქაღალდე ცარიელია' : 'Carpeta Local');
   } else if (appMode === 'radio') {
-    currentActivePlaylistName = currentTitle || (isKa ? 'ონლაინ რადიო' : 'Radio Online');
+    currentActivePlaylistName = hasRadioFavorites 
+      ? (isKa ? `⭐ ფავორიტი რადიოები (${carRadioStations.length})` : `⭐ Favoritas (${carRadioStations.length})`)
+      : (currentTitle || (isKa ? 'ონლაინ რადიო' : 'Radio Online'));
   }
 
   if (!isCarModeOpen) return null;
@@ -124,8 +141,12 @@ export const CarMode: React.FC<CarModeProps> = ({
               {/* Drawer Handle */}
               <div className="w-12 h-1.5 bg-slate-700/50 rounded-full mx-auto mb-4 shrink-0" />
 
-              <h3 className="text-lg font-black text-white tracking-tight uppercase text-center mb-5">
-                {appMode === 'radio' ? (isKa ? 'რადიო სადგურები' : 'Emisoras de Radio') : t.selectPlaylist}
+              <h3 className="text-lg font-black text-white tracking-tight uppercase text-center mb-5 flex items-center justify-center gap-2">
+                {appMode === 'radio' ? (
+                  hasRadioFavorites 
+                    ? (isKa ? '⭐ ფავორიტი რადიოსადგურები' : '⭐ Emisoras Favoritas') 
+                    : (isKa ? 'რადიო სადგურები' : 'Emisoras de Radio')
+                ) : t.selectPlaylist}
               </h3>
               
               <div className="flex-1 overflow-y-auto space-y-2 pr-1 pb-4 scrollbar-thin">
@@ -213,7 +234,7 @@ export const CarMode: React.FC<CarModeProps> = ({
 
                 {appMode === 'radio' && (
                   <>
-                    {radioStations.map((station) => (
+                    {carRadioStations.map((station) => (
                       <button
                         key={station.id}
                         onClick={() => {
@@ -239,11 +260,16 @@ export const CarMode: React.FC<CarModeProps> = ({
                             <p className="text-xs text-slate-400 truncate">{station.description || 'ქართული რადიო'}</p>
                           </div>
                         </div>
-                        <ChevronDown size={16} className="-rotate-90 text-slate-500 shrink-0" />
+                        <div className="flex items-center gap-2 shrink-0">
+                          {radioFavorites.includes(station.id) && (
+                            <Heart size={16} className="text-red-500 fill-current" />
+                          )}
+                          <ChevronDown size={16} className="-rotate-90 text-slate-500 shrink-0" />
+                        </div>
                       </button>
                     ))}
 
-                    {radioStations.length === 0 && (
+                    {carRadioStations.length === 0 && (
                       <div className="text-center py-8 text-sm text-slate-500">
                         {isKa ? 'რადიოსადგურები ვერ მოიძებნა' : 'No se encontraron emisoras'}
                       </div>

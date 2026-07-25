@@ -500,7 +500,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   return (
     <div className="flex-1 flex flex-col bg-[var(--bg-main)] relative h-full overflow-hidden">
       <audio ref={silentAudioRef} src={SILENT_AUDIO_SRC} loop className="hidden" />
-      <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-64 sm:pb-80 pt-[70px] lg:pt-12">
+      <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-[270px] sm:pb-[310px] pt-[70px] lg:pt-12">
         <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]"><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
@@ -561,18 +561,25 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         </div>
       </div>
 
-      {!showVideo && playerRef.current?.getVideoData?.()?.title && (
-        <div className="absolute bottom-[200px] sm:bottom-[230px] left-0 right-0 z-30 pointer-events-none mb-[60px]">
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-center w-full px-[20px] max-w-4xl mx-auto">
-            <h3 className="text-base sm:text-lg font-semibold tracking-tight truncate leading-tight text-[var(--text-main)]">{playerRef.current.getVideoData().title}</h3>
-            <p className="text-[10px] text-[var(--text-muted)] font-medium uppercase tracking-[0.25em] mt-2 opacity-80">{playerRef.current.getVideoData().author || "YouTube Music"}</p>
-          </motion.div>
-        </div>
-      )}
-
-      <div className="absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/80 backdrop-blur-3xl pb-8 sm:pb-12 pt-6 sm:pt-10 border-t border-[var(--border-color)]">
+      <div className="absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/85 backdrop-blur-3xl pb-6 sm:pb-10 pt-4 sm:pt-6 border-t border-[var(--border-color)]">
         <div className="max-w-4xl mx-auto px-6 sm:px-8">
-          <div className="relative w-full mb-8 group">
+          {/* Track Title & Artist (Cleanly right above the progress bar line) */}
+          {!showVideo && playerRef.current?.getVideoData?.()?.title && (
+            <motion.div 
+              initial={{ opacity: 0, y: 5 }} 
+              animate={{ opacity: 1, y: 0 }} 
+              className="text-center w-full mb-3 px-2"
+            >
+              <h3 className="text-base sm:text-lg md:text-xl font-bold tracking-tight truncate leading-tight text-[var(--text-main)] max-w-2xl mx-auto">
+                {playerRef.current.getVideoData().title}
+              </h3>
+              <p className="text-[10px] sm:text-xs text-[var(--text-muted)] font-semibold uppercase tracking-[0.2em] mt-1 opacity-80 truncate">
+                {playerRef.current.getVideoData().author || "YouTube Music"}
+              </p>
+            </motion.div>
+          )}
+
+          <div className="relative w-full mb-6 group">
             <div className="flex items-center justify-between mb-2 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">
               <span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span>
             </div>
