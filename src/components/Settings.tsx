@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useStore, Language, Playlist, Theme } from '../store/useStore';
 import { useUIStore } from '../store/useUIStore';
-import { X, Globe, Download, Upload, Trash2, Palette, Smartphone } from 'lucide-react';
+import { X, Globe, Download, Upload, Trash2, Palette, Smartphone, Disc, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { exportData } from '../lib/utils';
 import { STORAGE_KEY } from '../config';
+import { VinylCustomizerModal } from './VinylCustomizerModal';
 
 export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => {
+  const [isVinylModalOpen, setIsVinylModalOpen] = useState(false);
   const { 
     language, setLanguage, 
     theme, setTheme, 
@@ -137,6 +139,30 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                     />
                   </button>
                 </div>
+
+                {/* 🎨 Vinyl Disc Customization Button */}
+                <div className="p-4 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <Disc size={20} className="text-primary-500" />
+                    <div>
+                      <span className="text-sm font-bold text-[var(--text-main)] block">ვინილის დიზაინის მორგება</span>
+                      <span className="text-[11px] text-[var(--text-muted)] block">YouTube და Local დისკების/სურათის არჩევა</span>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => setIsVinylModalOpen(true)}
+                    className="px-3.5 py-2 bg-primary-500 hover:bg-primary-600 text-black font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-1 shrink-0"
+                  >
+                    <span>მორგება</span>
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+
+                {/* Vinyl Customizer Dedicated Modal */}
+                <VinylCustomizerModal 
+                  isOpen={isVinylModalOpen} 
+                  onClose={() => setIsVinylModalOpen(false)} 
+                />
 
                 {/* Data Management */}
                 <div>

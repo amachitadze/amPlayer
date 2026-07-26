@@ -2,7 +2,123 @@ import React from 'react';
 import { Logo } from './Logo';
 import { useStore } from '../store/useStore';
 import { Music, Plus, Settings as SettingsIcon, Trash2, Edit2, X, Heart, GripVertical, Library, Radio as RadioIcon, FolderHeart, Clock, Timer } from 'lucide-react';
-import { motion, AnimatePresence, Reorder } from 'motion/react';
+import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
+
+interface PlaylistItemProps {
+  playlist: any;
+  currentPlaylistId: string | null;
+  isLocal: boolean;
+  editingPlaylistId: string | null;
+  setEditingPlaylistId: (id: string | null) => void;
+  handleRename: (id: string, title: string) => void;
+  handleRemove: (id: string) => void;
+  setCurrentPlaylist: (id: string) => void;
+  onClose: () => void;
+  startPress: (id: string, e: React.MouseEvent | React.TouchEvent) => void;
+  cancelPress: () => void;
+}
+
+const PlaylistItem: React.FC<PlaylistItemProps> = ({
+  playlist,
+  currentPlaylistId,
+  isLocal,
+  editingPlaylistId,
+  setEditingPlaylistId,
+  handleRename,
+  handleRemove,
+  setCurrentPlaylist,
+  onClose,
+  startPress,
+  cancelPress,
+}) => {
+  const dragControls = useDragControls();
+
+  return (
+    <Reorder.Item
+      key={playlist.id}
+      value={playlist}
+      dragControls={dragControls}
+      dragListener={false}
+      className={`group relative flex items-center p-[14px] rounded-xl transition-all ${
+        currentPlaylistId === playlist.id 
+        ? (isLocal ? 'bg-emerald-600' : 'bg-black') + ' text-white shadow-xl scale-[1.02] z-10' 
+        : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-transparent'
+      }`}
+    >
+      <div 
+        className="flex-1 flex items-center min-w-0 cursor-pointer select-none" 
+        onClick={(e) => {
+          if (editingPlaylistId === playlist.id) {
+            e.stopPropagation();
+            return;
+          }
+          setCurrentPlaylist(playlist.id);
+          if (window.innerWidth < 1024) onClose();
+        }}
+        onTouchStart={(e) => startPress(playlist.id, e)}
+        onTouchEnd={cancelPress}
+        onTouchMove={cancelPress}
+        onMouseDown={(e) => startPress(playlist.id, e)}
+        onMouseUp={cancelPress}
+        onMouseLeave={cancelPress}
+        onContextMenu={(e) => { e.preventDefault(); setEditingPlaylistId(playlist.id); }}
+      >
+        <div className={`p-2 rounded-xl shrink-0 ${currentPlaylistId === playlist.id ? 'bg-white/10' : 'bg-[var(--bg-main)]'}`}>
+          {playlist.type === 'local' ? (
+            <FolderHeart size={18} className={currentPlaylistId === playlist.id ? 'text-white' : 'text-emerald-500'} />
+          ) : playlist.type === 'custom' ? (
+            <Library size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
+          ) : (
+            <Music size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
+          )}
+        </div>
+        <span className="ml-3 font-bold text-sm truncate pr-2">{playlist.title}</span>
+      </div>
+      
+      <div className="flex items-center space-x-1 shrink-0">
+        {editingPlaylistId === playlist.id && (
+          <motion.div 
+            initial={{ opacity: 0, width: 0, x: 10 }}
+            animate={{ opacity: 1, width: 'auto', x: 0 }}
+            exit={{ opacity: 0, width: 0 }}
+            className="flex items-center overflow-hidden mr-1"
+          >
+            <button 
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleRename(playlist.id, playlist.title);
+                setEditingPlaylistId(null);
+              }}
+              className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/80 hover:text-white' : (isLocal ? 'hover:bg-emerald-500 hover:text-white' : 'hover:bg-primary-500 hover:text-black') + ' text-[var(--text-muted)]'}`}
+            >
+              <Edit2 size={16} />
+            </button>
+            <button 
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleRemove(playlist.id);
+                setEditingPlaylistId(null);
+              }}
+              className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/80 hover:text-white' : 'hover:bg-red-500 text-[var(--text-muted)] hover:text-white'}`}
+            >
+              <Trash2 size={16} />
+            </button>
+          </motion.div>
+        )}
+        <div 
+          onPointerDown={(e) => dragControls.start(e)}
+          className="p-1 cursor-grab active:cursor-grabbing text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors touch-none select-none"
+        >
+          <GripVertical size={18} />
+        </div>
+      </div>
+    </Reorder.Item>
+  );
+};
 
 export const Sidebar = ({ 
   isOpen, 
@@ -181,84 +297,20 @@ export const Sidebar = ({
 
               <Reorder.Group axis="y" values={activePlaylists} onReorder={handleReorder} className="space-y-1.5">
                 {activePlaylists.map((playlist) => (
-                  <Reorder.Item
+                  <PlaylistItem
                     key={playlist.id}
-                    value={playlist}
-                    className={`group relative flex items-center p-[14px] rounded-xl transition-all ${
-                      currentPlaylistId === playlist.id 
-                      ? (isLocal ? 'bg-emerald-600' : 'bg-black') + ' text-white shadow-xl scale-[1.02] z-10' 
-                      : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-transparent'
-                    }`}
-                  >
-                    <div 
-                      className="flex-1 flex items-center min-w-0 cursor-pointer select-none" 
-                      onClick={(e) => {
-                        if (editingPlaylistId === playlist.id) {
-                          e.stopPropagation();
-                          return;
-                        }
-                        setCurrentPlaylist(playlist.id);
-                        if (window.innerWidth < 1024) onClose();
-                      }}
-                      onTouchStart={(e) => startPress(playlist.id, e)}
-                      onTouchEnd={cancelPress}
-                      onTouchMove={cancelPress}
-                      onMouseDown={(e) => startPress(playlist.id, e)}
-                      onMouseUp={cancelPress}
-                      onMouseLeave={cancelPress}
-                      onContextMenu={(e) => { e.preventDefault(); setEditingPlaylistId(playlist.id); }}
-                    >
-                      <div className={`p-2 rounded-xl shrink-0 ${currentPlaylistId === playlist.id ? 'bg-white/10' : 'bg-[var(--bg-main)]'}`}>
-                        {playlist.type === 'local' ? (
-                          <FolderHeart size={18} className={currentPlaylistId === playlist.id ? 'text-white' : 'text-emerald-500'} />
-                        ) : playlist.type === 'custom' ? (
-                          <Library size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
-                        ) : (
-                          <Music size={18} className={currentPlaylistId === playlist.id ? 'text-primary-500' : 'text-[var(--text-muted)]'} />
-                        )}
-                      </div>
-                      <span className="ml-3 font-bold text-sm truncate pr-2">{playlist.title}</span>
-                    </div>
-                    
-                    <div className="flex items-center space-x-1 shrink-0">
-                      {editingPlaylistId === playlist.id && (
-                        <motion.div 
-                          initial={{ opacity: 0, width: 0, x: 10 }}
-                          animate={{ opacity: 1, width: 'auto', x: 0 }}
-                          exit={{ opacity: 0, width: 0 }}
-                          className="flex items-center overflow-hidden mr-1"
-                        >
-                          <button 
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleRename(playlist.id, playlist.title);
-                              setEditingPlaylistId(null);
-                            }}
-                            className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/80 hover:text-white' : (isLocal ? 'hover:bg-emerald-500 hover:text-white' : 'hover:bg-primary-500 hover:text-black') + ' text-[var(--text-muted)]'}`}
-                          >
-                            <Edit2 size={16} />
-                          </button>
-                          <button 
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleRemove(playlist.id);
-                              setEditingPlaylistId(null);
-                            }}
-                            className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? 'hover:bg-white/20 text-white/80 hover:text-white' : 'hover:bg-red-500 text-[var(--text-muted)] hover:text-white'}`}
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </motion.div>
-                      )}
-                      <div className="p-1 cursor-grab active:cursor-grabbing text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors">
-                        <GripVertical size={18} />
-                      </div>
-                    </div>
-                  </Reorder.Item>
+                    playlist={playlist}
+                    currentPlaylistId={currentPlaylistId}
+                    isLocal={isLocal}
+                    editingPlaylistId={editingPlaylistId}
+                    setEditingPlaylistId={setEditingPlaylistId}
+                    handleRename={handleRename}
+                    handleRemove={handleRemove}
+                    setCurrentPlaylist={setCurrentPlaylist}
+                    onClose={onClose}
+                    startPress={startPress}
+                    cancelPress={cancelPress}
+                  />
                 ))}
               </Reorder.Group>
             </div>

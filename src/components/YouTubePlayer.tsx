@@ -19,6 +19,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     removeTrackFromPlaylist,
     youtubeVideoId: lastVideoId, setYoutubeVideoId: setCurrentVideoId,
     youtubeVideoIndex: lastVideoIndex, setYoutubeVideoIndex: setCurrentVideoIndex,
+    youtubeVinylDiskImage, youtubeCenterArtwork,
     autoPlayLast,
     sleepTimerEndTime, setSleepTimer,
     isCarModeOpen, setCarModeOpen,
@@ -500,7 +501,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   return (
     <div className="flex-1 flex flex-col bg-[var(--bg-main)] relative h-full overflow-hidden">
       <audio ref={silentAudioRef} src={SILENT_AUDIO_SRC} loop className="hidden" />
-      <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-[270px] sm:pb-[310px] pt-[70px] lg:pt-12">
+      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-12 overflow-hidden pb-[260px] sm:pb-[310px] pt-[65px] lg:pt-12">
         <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]"><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
@@ -537,7 +538,16 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             </button>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2">
-            <AnimatePresence mode="wait">{!showVideo && <VinylRecord isPlaying={isPlaying} isBuffering={isBuffering} />}</AnimatePresence>
+            <AnimatePresence mode="wait">
+              {!showVideo && (
+                <VinylRecord 
+                  isPlaying={isPlaying} 
+                  isBuffering={isBuffering} 
+                  diskImage={youtubeVinylDiskImage || undefined}
+                  centerArtwork={youtubeCenterArtwork}
+                />
+              )}
+            </AnimatePresence>
             <div className={`w-full max-w-3xl aspect-video bg-black rounded-xl overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] border border-[var(--border-color)] relative group transition-all duration-700 ease-out ${showVideo ? 'opacity-100 translate-y-0 scale-100 z-10' : 'opacity-0 translate-y-10 scale-95 pointer-events-none absolute -z-10'}`}>
                <div className="absolute inset-0 bg-black flex items-center justify-center"><Music className="text-gray-900 animate-pulse" size={64} /></div>
                <div className="absolute inset-0 w-full h-full">

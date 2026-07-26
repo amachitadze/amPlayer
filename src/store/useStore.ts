@@ -47,6 +47,19 @@ interface AppState {
   sleepTimerEndTime: number | null;
   isCarModeOpen: boolean;
   
+  // Vinyl customization state
+  youtubeVinylDiskImage: string | null;
+  localVinylDiskImage: string | null;
+  youtubeVinylPresetId: string;
+  localVinylPresetId: string;
+  youtubeCenterArtwork: string | null;
+  localCenterArtwork: string | null;
+
+  setYoutubeVinylDiskImage: (url: string | null, presetId?: string) => void;
+  setLocalVinylDiskImage: (url: string | null, presetId?: string) => void;
+  setYoutubeCenterArtwork: (url: string | null) => void;
+  setLocalCenterArtwork: (url: string | null) => void;
+
   // ფუნქციები
   setLanguage: (lang: Language) => void;
   setTheme: (theme: Theme) => void;
@@ -127,6 +140,26 @@ export const useStore = create<AppState>()(
       localTracks: [],
       sleepTimerEndTime: null,
       isCarModeOpen: false,
+
+      youtubeVinylDiskImage: null,
+      localVinylDiskImage: null,
+      youtubeVinylPresetId: 'preset-1',
+      localVinylPresetId: 'preset-1',
+      youtubeCenterArtwork: null,
+      localCenterArtwork: null,
+
+      setYoutubeVinylDiskImage: (youtubeVinylDiskImage, presetId) => 
+        set((state) => ({ 
+          youtubeVinylDiskImage, 
+          youtubeVinylPresetId: presetId || (youtubeVinylDiskImage ? 'custom' : state.youtubeVinylPresetId) 
+        })),
+      setLocalVinylDiskImage: (localVinylDiskImage, presetId) => 
+        set((state) => ({ 
+          localVinylDiskImage, 
+          localVinylPresetId: presetId || (localVinylDiskImage ? 'custom' : state.localVinylPresetId) 
+        })),
+      setYoutubeCenterArtwork: (youtubeCenterArtwork) => set({ youtubeCenterArtwork }),
+      setLocalCenterArtwork: (localCenterArtwork) => set({ localCenterArtwork }),
 
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),

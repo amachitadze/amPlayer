@@ -20,33 +20,48 @@
 *   **Lucide React** (ხატულები)
 *   **React YouTube** (YouTube IFrame Player API ინტეგრაცია)
 
-## 🎨 ფირფიტის (Vinyl) სურათების ლინკები და მდებარეობა:
+## 🎨 ფირფიტის (Vinyl) სურათების ლინკები და პარამეტრები:
 
-ყველა PNG სურათის ლინკი გაერთიანებულია ფაილში `/src/components/VinylRecord.tsx` (ხაზები 9-12):
+ყველა PNG სურათის ლინკი გაერთიანებულია ფაილში `/src/components/VinylRecord.tsx` (`DEFAULT_VINYL_IMAGES` ობიექტში ხაზები 9-14):
 
 * **დისკის ფონი (სტატიკური უკანა ფონი)**:
   * **ფაილი**: `src/components/VinylRecord.tsx`
-  * **ხაზი**: `9`
-  * **ცვლადი**: `BG_IMAGE`
+  * **ხაზი**: `10`
+  * **ცვლადი**: `bgImage`
   * **ბმული**: `https://i.postimg.cc/Qd9M3vGG/disk'is-uk'an.png`
 
 * **მხოლოდ დისკი (რომელიც ტრიალებს მუსიკის ჩართვისას)**:
   * **ფაილი**: `src/components/VinylRecord.tsx`
-  * **ხაზი**: `10`
-  * **ცვლადი**: `DISK_IMAGE`
+  * **ხაზი**: `11`
+  * **ცვლადი**: `diskImage`
   * **ბმული**: `https://i.postimg.cc/T3LP6BMx/mkholod-disk'i.png`
 
 * **ნემსი ჩართულ მდგომარეობაში (როცა მუსიკა უკრავს)**:
   * **ფაილი**: `src/components/VinylRecord.tsx`
-  * **ხაზი**: `11`
-  * **ცვლადი**: `TONEARM_ON`
+  * **ხაზი**: `12`
+  * **ცვლადი**: `tonearmOnImage`
   * **ბმული**: `https://i.postimg.cc/Gm8pC6w1/rodesats-musik'a-aris-chartuli.png`
 
 * **ნემსი გამორთულ მდგომარეობაში (პაუზის დროს)**:
   * **ფაილი**: `src/components/VinylRecord.tsx`
-  * **ხაზი**: `12`
-  * **ცვლადი**: `TONEARM_OFF`
+  * **ხაზი**: `13`
+  * **ცვლადი**: `tonearmOffImage`
   * **ბმული**: `https://i.postimg.cc/7ZGLkj8r/rodesats-musik'a-aris-gamortuli.png`
+
+### 💿 მზა 5 დიზაინის დისკების ლინკები:
+ფაილში `src/components/VinylRecord.tsx` მასივში `VINYL_PRESET_DISKS` (ხაზები 22-48) გაწერილია 5 მზა დიზაინი, სადაც შეგიძლიათ თითოეული დისკის სურათის ლინკი შეცვალოთ:
+* **დიზაინი 1**: `src/components/VinylRecord.tsx` -> ხაზი 26
+* **დიზაინი 2**: `src/components/VinylRecord.tsx` -> ხაზი 31
+* **დიზაინი 3**: `src/components/VinylRecord.tsx` -> ხაზი 36
+* **დიზაინი 4**: `src/components/VinylRecord.tsx` -> ხაზი 41
+* **დიზაინი 5**: `src/components/VinylRecord.tsx` -> ხაზი 46
+
+### 🌟 პერსონალიზაცია და ინდივიდუალური დიზაინი (YouTube vs Local Player):
+1. **ვინილის მორგების მოდალური ფანჯარა**: პარამეტრებში (Settings) დამატებულია ღილაკი **"ვინილის დიზაინის მორგება"**, რომელიც ხსნის სპეციალურ ფანჯარას.
+2. **ცალკეული ჩანართები (Tabs)**:
+   - **📺 YouTube პლეერი**: აირჩიეთ სასურველი მზა დისკი ან ატვირთეთ ცენტრალური სურათი/საკუთარი დისკი.
+   - **🎵 Local პლეერი**: აირჩიეთ დამოუკიდებელი დიზაინი ლოკალური პლეერისთვის.
+3. **ცენტრალური სურათის ატვირთვა (+)**: შეგიძლიათ ატვირთოთ ნებისმიერი ფოტო, რომელიც განთავსდება დისკის ცენტრში და იტრიალებს მუსიკის დაკვრისას.
 
 ## 🚀 როგორ გამოვიყენოთ:
 

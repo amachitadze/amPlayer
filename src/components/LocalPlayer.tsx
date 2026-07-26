@@ -19,6 +19,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     removeLocalTrackFromPlaylist, addLocalTrackToPlaylist,
     localTrackId: lastVideoId, setLocalTrackId: setCurrentVideoId,
     localTrackIndex: lastVideoIndex, setLocalTrackIndex: setCurrentVideoIndex,
+    localVinylDiskImage, localCenterArtwork,
     sleepTimerEndTime, setSleepTimer,
     isCarModeOpen, setCarModeOpen,
     t 
@@ -342,7 +343,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   return (
     <div className="flex-1 flex flex-col bg-[var(--bg-main)] relative h-full overflow-hidden">
       <audio ref={audioRef} hidden />
-      <div className="flex-1 flex flex-col p-6 md:p-12 overflow-hidden pb-[270px] sm:pb-[310px] pt-[70px] lg:pt-12">
+      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-12 overflow-hidden pb-[260px] sm:pb-[310px] pt-[65px] lg:pt-12">
         <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]"><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
@@ -378,7 +379,12 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
              <button onClick={toggleRepeat} className={`flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-sm transition-all border border-[var(--border-color)] ${repeatMode !== 'none' ? 'bg-emerald-500 text-white shadow-lg scale-105 shadow-emerald-500/20' : 'bg-[var(--surface)] text-[var(--text-muted)] hover:border-emerald-500/50'}`}>{repeatMode === 'one' ? <Repeat1 size={18} /> : <Repeat size={18} />}<span>{repeatMode === 'one' ? 'Repeat One' : repeatMode === 'all' ? 'Repeat All' : 'Repeat Off'}</span></button>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2">
-            <VinylRecord isPlaying={isPlaying} isBuffering={false} />
+            <VinylRecord 
+              isPlaying={isPlaying} 
+              isBuffering={false} 
+              diskImage={localVinylDiskImage || undefined}
+              centerArtwork={localCenterArtwork}
+            />
           </div>
         </div>
       </div>
