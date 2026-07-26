@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { get, set as idbSet } from 'idb-keyval';
-import { VinylRecord } from './VinylRecord';
+import { VinylRecord, DEFAULT_VINYL_IMAGES } from './VinylRecord';
 import { CarMode } from './CarMode';
 
 export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
@@ -382,7 +382,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             <VinylRecord 
               isPlaying={isPlaying} 
               isBuffering={false} 
-              diskImage={localVinylDiskImage || undefined}
+              diskImage={localVinylDiskImage || DEFAULT_VINYL_IMAGES.localDiskImage}
               centerArtwork={localCenterArtwork}
             />
           </div>

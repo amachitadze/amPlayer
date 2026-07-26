@@ -24,7 +24,9 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
 
   const isYouTube = activeTab === 'youtube';
   const currentPresetId = isYouTube ? youtubeVinylPresetId : localVinylPresetId;
-  const currentDiskImage = isYouTube ? (youtubeVinylDiskImage || DEFAULT_VINYL_IMAGES.diskImage) : (localVinylDiskImage || DEFAULT_VINYL_IMAGES.diskImage);
+  const currentDiskImage = isYouTube 
+    ? (youtubeVinylDiskImage || DEFAULT_VINYL_IMAGES.youtubeDiskImage) 
+    : (localVinylDiskImage || DEFAULT_VINYL_IMAGES.localDiskImage);
   const currentCenterArtwork = isYouTube ? youtubeCenterArtwork : localCenterArtwork;
 
   const selectPreset = (diskImage: string, presetId: string) => {

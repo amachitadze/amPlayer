@@ -7,10 +7,11 @@ import { motion } from 'motion/react';
  * --------------------------------------------------------------------------
  */
 export const DEFAULT_VINYL_IMAGES = {
-  bgImage: "https://i.postimg.cc/Qd9M3vGG/disk'is-uk'an.png",
-  diskImage: "https://i.postimg.cc/T3LP6BMx/mkholod-disk'i.png",
-  tonearmOnImage: "https://i.postimg.cc/Gm8pC6w1/rodesats-musik'a-aris-chartuli.png",
-  tonearmOffImage: "https://i.postimg.cc/7ZGLkj8r/rodesats-musik'a-aris-gamortuli.png",
+  bgImage: "https://i.postimg.cc/T2J9P8cV/BG.png",
+  youtubeDiskImage: "https://i.postimg.cc/c1BmJqcB/Disk-Default-Youtube.png",
+  localDiskImage: "https://i.postimg.cc/kMvc5ryF/Disk-Default-Local.png",
+  tonearmOnImage: "https://i.postimg.cc/DfPgzVc5/Play.png",
+  tonearmOffImage: "https://i.postimg.cc/8kmHC8bZ/Stop.png",
 };
 
 export interface VinylPresetTheme {
@@ -23,27 +24,27 @@ export const VINYL_PRESET_DISKS: VinylPresetTheme[] = [
   {
     id: 'preset-1',
     name: 'დიზაინი 1 (ნაგულისხმევი)',
-    diskImage: "https://i.postimg.cc/T3LP6BMx/mkholod-disk'i.png",
+    diskImage: "https://i.postimg.cc/9XYpf3BP/Disk-Design-1.png",
   },
   {
     id: 'preset-2',
     name: 'დიზაინი 2',
-    diskImage: "https://i.postimg.cc/T3LP6BMx/mkholod-disk'i.png",
+    diskImage: "https://i.postimg.cc/mZywrxSS/Disk-Design-2.png",
   },
   {
     id: 'preset-3',
     name: 'დიზაინი 3',
-    diskImage: "https://i.postimg.cc/T3LP6BMx/mkholod-disk'i.png",
+    diskImage: "https://i.postimg.cc/gcHD09KD/Disk-Design-3.png",
   },
   {
     id: 'preset-4',
     name: 'დიზაინი 4',
-    diskImage: "https://i.postimg.cc/T3LP6BMx/mkholod-disk'i.png",
+    diskImage: "https://i.postimg.cc/h41rGF0s/Disk-Design-4.png",
   },
   {
     id: 'preset-5',
     name: 'დიზაინი 5',
-    diskImage: "https://i.postimg.cc/T3LP6BMx/mkholod-disk'i.png",
+    diskImage: "https://i.postimg.cc/XNk8vMg2/Disk-Design-5.png",
   },
 ];
 
@@ -62,7 +63,7 @@ export const VinylRecord: React.FC<VinylRecordProps> = ({
   isPlaying, 
   isBuffering,
   bgImage = DEFAULT_VINYL_IMAGES.bgImage,
-  diskImage = DEFAULT_VINYL_IMAGES.diskImage,
+  diskImage = DEFAULT_VINYL_IMAGES.youtubeDiskImage,
   tonearmOnImage = DEFAULT_VINYL_IMAGES.tonearmOnImage,
   tonearmOffImage = DEFAULT_VINYL_IMAGES.tonearmOffImage,
   centerArtwork = null,

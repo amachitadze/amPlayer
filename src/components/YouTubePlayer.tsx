@@ -7,7 +7,7 @@ import {
   Menu, Eye, EyeOff, Heart, ListMusic, ChevronDown, X, Clock, Timer, Music, Trash2, Car
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { VinylRecord } from './VinylRecord';
+import { VinylRecord, DEFAULT_VINYL_IMAGES } from './VinylRecord';
 import { CarMode } from './CarMode';
 
 export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
@@ -543,7 +543,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                 <VinylRecord 
                   isPlaying={isPlaying} 
                   isBuffering={isBuffering} 
-                  diskImage={youtubeVinylDiskImage || undefined}
+                  diskImage={youtubeVinylDiskImage || DEFAULT_VINYL_IMAGES.youtubeDiskImage}
                   centerArtwork={youtubeCenterArtwork}
                 />
               )}
