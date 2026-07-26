@@ -60,18 +60,18 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
+          initial={{ opacity: 0, scale: 0.96, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+          exit={{ opacity: 0, scale: 0.96, y: 10 }}
+          className="bg-[var(--surface)] border-0 sm:border sm:border-[var(--border-color)] sm:rounded-2xl w-full max-w-lg h-full sm:h-auto overflow-hidden flex flex-col max-h-full sm:max-h-[88vh]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border-color)]">
+          <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border-color)] bg-[var(--bg-main)] shrink-0">
             <div className="flex items-center space-x-2.5">
-              <Disc className="text-primary-500 animate-spin" size={24} style={{ animationDuration: '10s' }} />
-              <h2 className="text-lg font-bold text-[var(--text-main)]">ვინილის დიზაინი</h2>
+              <Disc className="text-primary-500 animate-spin" size={22} style={{ animationDuration: '10s' }} />
+              <h2 className="text-lg font-extrabold text-[var(--text-main)]">ვინილის დიზაინი</h2>
             </div>
             <button
               onClick={onClose}
@@ -82,13 +82,13 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
           </div>
 
           {/* Player Switch Tabs */}
-          <div className="p-3 sm:p-4 bg-[var(--bg-main)] border-b border-[var(--border-color)]">
+          <div className="p-3 sm:p-4 bg-[var(--bg-main)] border-b border-[var(--border-color)] shrink-0">
             <div className="grid grid-cols-2 gap-2 bg-[var(--surface)] p-1 rounded-xl border border-[var(--border-color)]">
               <button
                 onClick={() => setActiveTab('youtube')}
-                className={`py-2 px-3 rounded-lg font-bold text-xs flex items-center justify-center space-x-2 transition-all ${
+                className={`py-2 px-3 rounded-lg font-extrabold text-xs flex items-center justify-center space-x-2 transition-all ${
                   isYouTube 
-                    ? 'bg-primary-500 text-black shadow-md' 
+                    ? 'bg-primary-500 text-black' 
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
@@ -97,9 +97,9 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
 
               <button
                 onClick={() => setActiveTab('local')}
-                className={`py-2 px-3 rounded-lg font-bold text-xs flex items-center justify-center space-x-2 transition-all ${
+                className={`py-2 px-3 rounded-lg font-extrabold text-xs flex items-center justify-center space-x-2 transition-all ${
                   !isYouTube 
-                    ? 'bg-emerald-500 text-white shadow-md' 
+                    ? 'bg-emerald-500 text-white' 
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
@@ -109,13 +109,13 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
           </div>
 
           {/* Modal Body */}
-          <div className="p-4 sm:p-5 overflow-y-auto space-y-5 flex-1">
+          <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 no-scrollbar">
             {/* Live Mini Preview */}
             <div className="flex flex-col items-center justify-center py-4 bg-[var(--bg-main)] rounded-2xl border border-[var(--border-color)] relative">
               <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] tracking-widest mb-2">
                 {isYouTube ? 'YouTube Player' : 'Local Player'} — გადახედვა
               </span>
-              <div className="relative w-36 h-36 aspect-square rounded-full overflow-hidden shadow-xl border-2 border-black/20 flex items-center justify-center">
+              <div className="relative w-36 h-36 aspect-square rounded-full overflow-hidden border border-black/20 flex items-center justify-center bg-black/10">
                 <img
                   src={currentDiskImage}
                   alt="Vinyl Disc"
@@ -133,9 +133,9 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
             </div>
 
             {/* Presets Grid + Custom Uploaded Image */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <label className="text-xs font-bold text-[var(--text-main)] uppercase tracking-wider">
+            <div className="bg-[var(--bg-main)] p-4 rounded-2xl border border-[var(--border-color)] space-y-3">
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-extrabold text-[var(--text-main)] uppercase tracking-wider">
                   მზა დიზაინები და სურათი
                 </label>
                 {(currentCenterArtwork || (isYouTube ? youtubeVinylDiskImage : localVinylDiskImage)) && (
@@ -156,17 +156,17 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
                     <button
                       key={preset.id}
                       onClick={() => selectPreset(preset.diskImage, preset.id)}
-                      className={`relative group p-2.5 rounded-xl border text-center flex flex-col items-center transition-all ${
+                      className={`relative group p-2 rounded-xl border text-center flex flex-col items-center transition-all ${
                         isSelected 
-                          ? (isYouTube ? 'border-primary-500 bg-primary-500/15' : 'border-emerald-500 bg-emerald-500/15') + ' ring-2 ring-primary-500/30 font-extrabold'
-                          : 'border-[var(--border-color)] hover:border-[var(--text-muted)] bg-[var(--bg-main)] opacity-70 hover:opacity-100'
+                          ? (isYouTube ? 'border-primary-500 bg-primary-500/15' : 'border-emerald-500 bg-emerald-500/15') + ' ring-1 ring-primary-500/30 font-extrabold'
+                          : 'border-[var(--border-color)] hover:border-[var(--text-muted)] bg-[var(--surface)] opacity-70 hover:opacity-100'
                       }`}
                     >
-                      <div className="relative w-14 h-14 mb-1.5 rounded-full overflow-hidden bg-black/20 flex items-center justify-center">
+                      <div className="relative w-12 h-12 mb-1.5 rounded-full overflow-hidden bg-black/20 flex items-center justify-center">
                         <img src={preset.diskImage} alt={preset.name} className="w-full h-full object-contain" />
                         {isSelected && (
                           <div className="absolute inset-0 bg-primary-500/20 flex items-center justify-center">
-                            <Check size={18} className="text-primary-500 font-extrabold drop-shadow" />
+                            <Check size={16} className="text-primary-500 font-extrabold" />
                           </div>
                         )}
                       </div>
@@ -179,17 +179,17 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
 
                 {/* Uploaded Center Artwork Display Box (if exists) */}
                 {currentCenterArtwork && (
-                  <div className="relative group p-2.5 rounded-xl border border-primary-500 bg-primary-500/10 text-center flex flex-col items-center justify-center transition-all shadow-sm">
+                  <div className="relative group p-2 rounded-xl border border-primary-500 bg-primary-500/10 text-center flex flex-col items-center justify-center transition-all">
                     {/* Delete button on top right corner of uploaded image */}
                     <button
                       onClick={() => setCenterArtwork(null)}
                       title="სურათის წაშლა"
-                      className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center shadow-md transition-transform hover:scale-110 z-10"
+                      className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-transform hover:scale-110 z-10"
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={11} />
                     </button>
 
-                    <div className="relative w-14 h-14 mb-1.5 rounded-full overflow-hidden ring-2 ring-primary-500/50 shadow-md">
+                    <div className="relative w-12 h-12 mb-1 rounded-full overflow-hidden border border-primary-500/50">
                       <img src={currentCenterArtwork} alt="Uploaded Center" className="w-full h-full object-cover" />
                     </div>
                     <span className="text-[10px] font-extrabold text-primary-500 truncate w-full">
@@ -201,10 +201,10 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
                 {/* Upload Custom Center Artwork (+ Button) */}
                 <label 
                   title="სურათის ატვირთვა დისკის ცენტრში"
-                  className="relative cursor-pointer p-2.5 rounded-xl border-2 border-dashed border-[var(--border-color)] hover:border-primary-500 hover:bg-primary-500/5 text-center flex flex-col items-center justify-center transition-all min-h-[90px] group"
+                  className="relative cursor-pointer p-2 rounded-xl border-2 border-dashed border-[var(--border-color)] hover:border-primary-500 hover:bg-primary-500/5 text-center flex flex-col items-center justify-center transition-all min-h-[84px] group"
                 >
-                  <div className="w-10 h-10 mb-1 rounded-full bg-[var(--card-hover)] group-hover:bg-primary-500 group-hover:text-black flex items-center justify-center text-[var(--text-muted)] transition-all">
-                    <Plus size={20} />
+                  <div className="w-9 h-9 mb-1 rounded-full bg-[var(--card-hover)] group-hover:bg-primary-500 group-hover:text-black flex items-center justify-center text-[var(--text-muted)] transition-all">
+                    <Plus size={18} />
                   </div>
                   <span className="text-[10px] font-bold text-[var(--text-muted)] group-hover:text-[var(--text-main)] truncate w-full">
                     სურათი (+)
@@ -221,7 +221,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
           </div>
 
           {/* Modal Footer */}
-          <div className="p-4 border-t border-[var(--border-color)] bg-[var(--bg-main)] flex items-center justify-between">
+          <div className="p-4 border-t border-[var(--border-color)] bg-[var(--bg-main)] flex items-center justify-between shrink-0">
             <button
               onClick={resetCurrent}
               className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-[var(--text-muted)] hover:text-red-500 transition-colors"
@@ -232,7 +232,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
 
             <button
               onClick={onClose}
-              className="px-5 py-2.5 bg-primary-500 hover:bg-primary-600 text-black font-bold text-xs rounded-xl transition-all shadow-md"
+              className="px-5 py-2.5 bg-primary-500 hover:bg-primary-600 text-black font-extrabold text-xs rounded-xl transition-all"
             >
               შენახვა / დახურვა
             </button>
