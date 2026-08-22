@@ -922,8 +922,10 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             <div className="absolute left-0 top-0 bottom-0 w-28 md:w-56 bg-gradient-to-r from-[var(--bg-main)] to-transparent pointer-events-none z-10" />
             <div className="absolute right-0 top-0 bottom-0 w-28 md:w-56 bg-gradient-to-l from-[var(--bg-main)] to-transparent pointer-events-none z-10" />
           </div>
+        </div>
 
-          {/* Active station identification readout at tuned frequency */}
+        {/* Sticky Active Station Bar - Stays pinned to the top of screen during scrolling */}
+        <div className="sticky top-0 z-30 w-full flex justify-center py-2.5 px-4 bg-[var(--bg-main)]/95 backdrop-blur-md transition-all">
           {(() => {
             const closest = getClosestStation(tunedFrequency);
             if (!closest) return null;
@@ -935,7 +937,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               <motion.div 
                 initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-4 flex items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border-color)] p-3 rounded-full w-[92%] max-w-sm relative overflow-hidden"
+                className="flex items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border-color)] p-3 rounded-full w-full max-w-sm relative overflow-hidden"
               >
                 {/* 0.5px faint red segment running around the card border when active & playing */}
                 {isCurrent && isPlaying && (
