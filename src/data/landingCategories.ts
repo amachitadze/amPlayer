@@ -6,9 +6,8 @@ export interface LandingCategory {
   iconType: 'youtube' | 'radio' | 'local' | 'world_radio';
   
   // Styling
-  iconBgColor: string;     // e.g. 'bg-red-500'
-  iconShadowColor: string; // e.g. 'shadow-red-500/30'
-  accentColor: string;     // e.g. 'text-red-500'
+  iconBgColor: string;     // e.g. 'bg-[#FF0000]'
+  accentColor: string;     // e.g. 'text-[#FF0000]'
   hoverBorderColor: string;// e.g. 'hover:border-red-500/40'
 
   // Info Modal content
@@ -30,7 +29,7 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
   headerBadge: 'PREMIUM AUDIO PLAYER',
   mainTitle: 'avma Player',
   subtitle: 'აირჩიეთ მოსასმენი რეჟიმი და დაიწყეთ მუსიკალური მოგზაურობა',
-  footerText: 'ი ს ი ა მ ო ვ ნ ე თ   უ წ ყ ვ ე ტ ი   დ ა კ ვ რ ი თ',
+  footerText: 'ისიამოვნეთ უწყვეტი დაკვრით',
   
   categories: [
     {
@@ -40,9 +39,8 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
       badge: 'ონლაინ მუსიკა',
       iconType: 'youtube',
       iconBgColor: 'bg-[#FF0000]',
-      iconShadowColor: 'shadow-red-500/25',
       accentColor: 'text-[#FF0000]',
-      hoverBorderColor: 'hover:border-red-500/40',
+      hoverBorderColor: 'hover:border-red-500/50',
       modalTitle: 'YouTube Music',
       modalSubtitle: 'ონლაინ პლეილისტები & ვიდეო',
       modalDescription: 'YouTube მუსიკალური რეჟიმი გაძლევთ საშუალებას მოუსმინოთ და უყუროთ სასურველ ტრეკებს, შექმნათ მორგებული ფლეილისტები და გაუშვათ ფონურ რეჟიმში.',
@@ -61,9 +59,8 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
       badge: 'FM სადგურები',
       iconType: 'radio',
       iconBgColor: 'bg-[#2563EB]',
-      iconShadowColor: 'shadow-blue-500/25',
       accentColor: 'text-[#2563EB]',
-      hoverBorderColor: 'hover:border-blue-500/40',
+      hoverBorderColor: 'hover:border-blue-500/50',
       modalTitle: 'ქართული რადიო',
       modalSubtitle: 'საქართველოს FM პირდაპირი ეთერი',
       modalDescription: 'საქართველოს ყველა წამყვანი FM და ონლაინ რადიოსადგურის პირდაპირი ეთერი. ისარგებლეთ ანალოგური ტუნერით და Car Mode რეჟიმით.',
@@ -82,9 +79,8 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
       badge: 'ინტერნეტის გარეშე',
       iconType: 'local',
       iconBgColor: 'bg-[#10B981]',
-      iconShadowColor: 'shadow-emerald-500/25',
       accentColor: 'text-[#10B981]',
-      hoverBorderColor: 'hover:border-emerald-500/40',
+      hoverBorderColor: 'hover:border-emerald-500/50',
       modalTitle: 'ლოკალური მუსიკა',
       modalSubtitle: 'მოწყობილობის აუდიო ფლეიერი',
       modalDescription: 'მოუსმინეთ თქვენს ტელეფონში ან კომპიუტერში შენახულ მუსიკალურ კოლექციას სრულიად ოფლაინ, მაღალი ხარისხით.',
@@ -103,9 +99,8 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
       badge: 'გლობალური ეთერი',
       iconType: 'world_radio',
       iconBgColor: 'bg-[#9333EA]',
-      iconShadowColor: 'shadow-purple-500/25',
       accentColor: 'text-[#9333EA]',
-      hoverBorderColor: 'hover:border-purple-500/40',
+      hoverBorderColor: 'hover:border-purple-500/50',
       modalTitle: 'საერთაშორისო რადიო',
       modalSubtitle: 'ესპანური, ლათინო & მსოფლიო ჟანრები',
       modalDescription: 'მსოფლიო და ესპანური რადიოსადგურების მრავალფეროვანი კოლექცია ჟანრობრივი დაჯგუფებით (ესპანეთი, ლათინური ამერიკა, ევროპა, აშშ).',
