@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Logo } from './Logo';
-import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer, Car, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer, Car, ChevronLeft, ChevronRight, Globe, Music } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Hls from 'hls.js';
 import { useStore } from '../store/useStore';
@@ -30,6 +30,8 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
   const radioFavorites = useStore((state) => state.radioFavorites);
   const toggleRadioFavorite = useStore((state) => state.toggleRadioFavorite);
+  const appMode = useStore((state) => state.appMode);
+  const setAppMode = useStore((state) => state.setAppMode);
   const theme = useStore((state) => state.theme);
   const translations = useStore((state) => state.t());
   const sleepTimerEndTime = useStore((state) => state.sleepTimerEndTime);
@@ -191,7 +193,6 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         if (audioRef.current) {
           audioRef.current.pause();
           audioRef.current.removeAttribute('src');
-          audioRef.current.load();
         }
         setIsPlaying(false);
         setSleepTimer(null);
@@ -375,10 +376,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       }
 
       audio.pause();
-      audio.removeAttribute('src'); 
-      audio.load();
 
       if (station.url.includes('.m3u8') && Hls.isSupported()) {
+        audio.removeAttribute('src');
         const hls = new Hls({
           enableWorker: true,
           lowLatencyMode: true,
@@ -389,11 +389,8 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           audio.play().catch(err => {
             const errMsg = err?.message || String(err);
-            if (err?.name === 'AbortError' || errMsg.includes('interrupted')) {
-              console.warn("HLS Play interrupted (expected during quick switches)");
-              return;
-            }
-            console.error("HLS Play error:", errMsg);
+            if (err?.name === 'AbortError' || errMsg.includes('interrupted')) return;
+            console.warn("HLS Play notice:", errMsg);
           });
         });
         hls.on(Hls.Events.ERROR, (_, data) => {
@@ -419,11 +416,8 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         audio.src = station.url;
         audio.play().catch((err) => {
           const errMsg = err?.message || String(err);
-          if (err?.name === 'AbortError' || errMsg.includes('interrupted')) {
-            console.warn("Native Play interrupted (expected during quick switches)");
-            return;
-          }
-          console.error("Native Play error:", errMsg);
+          if (err?.name === 'AbortError' || errMsg.includes('interrupted') || errMsg.includes('pause')) return;
+          console.warn("Native Play error:", errMsg);
           setErrorStatus('ნაკადის შეცდომა');
           setIsConnecting(false);
         });
@@ -720,9 +714,11 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           setIsConnecting(false);
         }}
         onError={() => {
-          // DO NOT log the error object directly as it contains circular references to React nodes
+          const currentSrc = audioRef.current?.src || audioRef.current?.currentSrc;
+          if (!currentSrc || currentSrc === window.location.href) return;
+
           const errorCode = audioRef.current?.error?.code;
-          console.error("Audio playback error code:", errorCode);
+          console.warn("Audio playback error code:", errorCode);
           
           if (errorCode === 1) setErrorStatus("შეწყდა");
           else if (errorCode === 2) setErrorStatus("ქსელის შეცდომა");

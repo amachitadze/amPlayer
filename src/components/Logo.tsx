@@ -8,6 +8,7 @@ export const Logo = ({ className = "" }: { className?: string }) => {
     switch (appMode) {
       case 'youtube': return 'bg-[#fdc202] shadow-[#fdc202]/50';
       case 'radio': return 'bg-[#2563eb] shadow-[#2563eb]/50';
+      case 'world_radio': return 'bg-[#8b5cf6] shadow-[#8b5cf6]/50';
       case 'local': return 'bg-[#10b981] shadow-[#10b981]/50';
       default: return 'bg-gray-400 opacity-0';
     }

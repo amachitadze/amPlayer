@@ -6,6 +6,7 @@ import { Settings } from './components/Settings';
 import { InstallPrompt } from './components/InstallPrompt';
 import { LandingPage } from './components/LandingPage';
 import { RadioPage } from './components/RadioPage';
+import { WorldRadioPage } from './components/WorldRadioPage';
 import { useStore } from './store/useStore';
 
 /**
@@ -72,9 +73,9 @@ export default function App() {
     handleShare();
   }, [setAppMode]);
 
-  // Stop YouTube playback when entering Radio mode
+  // Stop YouTube playback when entering Radio or World Radio mode
   useEffect(() => {
-    if (appMode === 'radio') {
+    if (appMode === 'radio' || appMode === 'world_radio') {
       setIsPlaying(false);
     }
   }, [appMode, setIsPlaying]);
@@ -87,6 +88,14 @@ export default function App() {
     return (
       <div className="h-screen w-full overflow-hidden">
         <RadioPage onBack={() => setAppMode('selection')} />
+      </div>
+    );
+  }
+
+  if (appMode === 'world_radio') {
+    return (
+      <div className="h-screen w-full overflow-hidden">
+        <WorldRadioPage onBack={() => setAppMode('selection')} />
       </div>
     );
   }

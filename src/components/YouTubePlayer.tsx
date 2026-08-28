@@ -561,7 +561,16 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                       <YouTube 
                         key={currentPlaylistId || 'no-playlist'}
                         opts={{ ...opts, playerVars: { ...opts.playerVars, listType: isCustom ? undefined : (isFavorites ? undefined : 'playlist'), list: isCustom ? undefined : (isFavorites ? undefined : currentPlaylistId!), playlist: isCustom ? tracks.join(',') : (isFavorites ? favorites.join(',') : undefined) } }}
-                        onReady={onReady} onStateChange={onStateChange} className="w-full h-full" containerClassName="w-full h-full"
+                        onReady={onReady} 
+                        onStateChange={onStateChange} 
+                        onError={(e) => {
+                          console.warn("YouTube player video playback error, skipping:", e);
+                          try {
+                            skipNext();
+                          } catch (err) {}
+                        }}
+                        className="w-full h-full" 
+                        containerClassName="w-full h-full"
                       />
                     );
                   })()}

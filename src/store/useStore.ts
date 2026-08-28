@@ -41,8 +41,9 @@ interface AppState {
   showQueue: boolean;
   favorites: string[];
   radioFavorites: string[];
+  worldRadioFavorites: string[];
   autoPlayLast: boolean;
-  appMode: 'selection' | 'youtube' | 'radio' | 'local';
+  appMode: 'selection' | 'youtube' | 'radio' | 'local' | 'world_radio';
   localTracks: string[]; // მასივი რომელიც ინახავს ლოკალურ ID-ებს (IndexedDB-სთვის)
   sleepTimerEndTime: number | null;
   isCarModeOpen: boolean;
@@ -63,7 +64,7 @@ interface AppState {
   // ფუნქციები
   setLanguage: (lang: Language) => void;
   setTheme: (theme: Theme) => void;
-  setAppMode: (mode: 'selection' | 'youtube' | 'radio' | 'local') => void;
+  setAppMode: (mode: 'selection' | 'youtube' | 'radio' | 'local' | 'world_radio') => void;
   setSleepTimer: (minutes: number | null) => void;
   setCarModeOpen: (open: boolean) => void;
   addPlaylist: (playlist: Playlist) => void;
@@ -104,6 +105,7 @@ interface AppState {
   toggleRepeat: () => void;
   toggleFavorite: (videoId: string) => void;
   toggleRadioFavorite: (stationId: string) => void;
+  toggleWorldRadioFavorite: (stationId: string) => void;
   
   // თარგმანების დამხმარე ფუნქცია
   t: () => typeof ka;
@@ -135,6 +137,7 @@ export const useStore = create<AppState>()(
       showQueue: false,
       favorites: [],
       radioFavorites: [],
+      worldRadioFavorites: [],
       autoPlayLast: true, // Default to true as it's a desired feature
       appMode: 'selection',
       localTracks: [],
@@ -308,6 +311,15 @@ export const useStore = create<AppState>()(
           return { radioFavorites: state.radioFavorites.filter(id => id !== stationId) };
         } else {
           return { radioFavorites: [stationId, ...state.radioFavorites] };
+        }
+      }),
+
+      toggleWorldRadioFavorite: (stationId) => set((state) => {
+        const isFavorite = (state.worldRadioFavorites || []).includes(stationId);
+        if (isFavorite) {
+          return { worldRadioFavorites: (state.worldRadioFavorites || []).filter(id => id !== stationId) };
+        } else {
+          return { worldRadioFavorites: [stationId, ...(state.worldRadioFavorites || [])] };
         }
       }),
 
