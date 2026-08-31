@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  Radio, FolderHeart, Globe, Info, X, CheckCircle2, ArrowRight 
+  FolderHeart, Globe, Info, X, CheckCircle2, ArrowRight, Podcast as PodcastIcon, Radio, Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useStore } from '../store/useStore';
@@ -10,20 +10,20 @@ export const LandingPage: React.FC = () => {
   const setAppMode = useStore((state) => state.setAppMode);
   const [selectedCategory, setSelectedCategory] = useState<LandingCategory | null>(null);
 
-  const renderIcon = (type: LandingCategory['iconType']) => {
+  const renderIcon = (type: LandingCategory['iconType'], isHero: boolean = false) => {
+    const iconSize = isHero ? "w-6 h-6 sm:w-7 sm:h-7" : "w-5 h-5 sm:w-6 sm:h-6";
     switch (type) {
       case 'youtube':
         return (
-          <svg viewBox="0 0 24 24" className="w-7 h-7 sm:w-8 sm:h-8" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 24 24" className={iconSize} xmlns="http://www.w3.org/2000/svg">
             <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.517 3.545 12 3.545 12 3.545s-7.517 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.871.508 9.388.508 9.388.508s7.517 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837z" fill="#FFFFFF" />
-            <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#FF0000" />
+            <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#DC2626" />
           </svg>
         );
       case 'radio':
         return (
           <div className="flex items-center justify-center">
-            {/* Broadcast icon */}
-            <svg viewBox="0 0 24 24" className="w-7 h-7 sm:w-8 sm:h-8 text-white fill-none stroke-current stroke-2 stroke-linecap-round stroke-linejoin-round" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 24 24" className={`${iconSize} text-white fill-none stroke-current stroke-2 stroke-linecap-round stroke-linejoin-round`} xmlns="http://www.w3.org/2000/svg">
               <path d="M4.93 19.07a10 10 0 0 1 0-14.14" />
               <path d="M7.76 16.24a6 6 0 0 1 0-8.48" />
               <circle cx="12" cy="12" r="2" fill="currentColor" />
@@ -32,103 +32,164 @@ export const LandingPage: React.FC = () => {
             </svg>
           </div>
         );
-      case 'local':
-        return <FolderHeart className="w-7 h-7 sm:w-8 sm:h-8 text-white" strokeWidth={2.2} />;
       case 'world_radio':
-        return <Globe className="w-7 h-7 sm:w-8 sm:h-8 text-white" strokeWidth={2.2} />;
+        return <Globe className={`${iconSize} text-white`} strokeWidth={2.2} />;
+      case 'podcast':
+        return <PodcastIcon className={`${iconSize} text-white`} strokeWidth={2.2} />;
+      case 'local':
+        return <FolderHeart className={`${iconSize} text-white`} strokeWidth={2.2} />;
       default:
-        return <Radio className="w-7 h-7 sm:w-8 sm:h-8 text-white" />;
+        return <Radio className={`${iconSize} text-white`} />;
     }
   };
 
+  const categories = LANDING_PAGE_CONFIG.categories;
+  const youtubeCat = categories.find(c => c.id === 'youtube') || categories[0];
+  const gridCards = categories.filter(c => c.id !== 'youtube');
+
   return (
     <div className="min-h-screen w-full overflow-y-auto bg-[var(--bg-main)] relative selection:bg-blue-500 selection:text-white">
-      {/* Main Scrollable Content Container */}
-      <div className="min-h-screen w-full flex flex-col justify-between items-center px-4 py-8 sm:py-12 max-w-lg mx-auto relative z-10">
+      {/* Main Container */}
+      <div className="min-h-screen w-full flex flex-col justify-between items-center px-3.5 sm:px-6 py-5 sm:py-8 max-w-xl mx-auto relative z-10">
         
-        {/* Top Header Section */}
+        {/* Top Header */}
         <motion.div 
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center text-center w-full mb-8"
+          className="flex flex-col items-center text-center w-full mb-4 sm:mb-6 shrink-0"
         >
-          {/* Top Pill Badge */}
-          <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-color)] mb-6">
-            <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-            <span className="text-[11px] sm:text-xs font-bold text-[var(--text-muted)] tracking-wider uppercase">
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-color)] mb-3">
+            <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0 animate-pulse" />
+            <span className="text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)] tracking-wider uppercase">
               {LANDING_PAGE_CONFIG.headerBadge}
             </span>
           </div>
           
-          {/* App Logo */}
-          <div className="mb-4">
+          {/* Logo */}
+          <div className="mb-2">
             <img 
               src="https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg" 
               alt="Avma Play" 
-              className="h-[75px] sm:h-[90px] w-auto mx-auto" 
+              className="h-[55px] sm:h-[68px] w-auto mx-auto" 
             />
           </div>
 
           {/* Subtitle */}
-          <p className="text-[var(--text-muted)] text-sm sm:text-base max-w-xs sm:max-w-sm mx-auto text-center font-normal leading-relaxed opacity-80">
+          <p className="text-[var(--text-muted)] text-xs sm:text-sm max-w-xs sm:max-w-sm mx-auto text-center font-medium leading-relaxed opacity-85">
             {LANDING_PAGE_CONFIG.subtitle}
           </p>
         </motion.div>
 
-        {/* Categories Vertical Cards Stack */}
-        <div className="w-full space-y-3 sm:space-y-3.5 my-auto py-2">
-          {LANDING_PAGE_CONFIG.categories.map((category, index) => (
+        {/* Bento Grid — Perfectly Forming a Unified Cohesive Rectangle */}
+        <div className="w-full grid grid-cols-2 gap-2.5 sm:gap-3.5 my-auto py-1">
+          
+          {/* 1. YouTube Music — Top Hero Card (Full 2 Columns) */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.04 }}
+            className="col-span-2"
+          >
+            <div
+              onClick={() => setAppMode(youtubeCat.id)}
+              className={`w-full group relative p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-[var(--surface)] ${youtubeCat.bgTint} border ${youtubeCat.borderColor} ${youtubeCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 overflow-hidden text-left active:scale-[0.99]`}
+            >
+              {/* Left Box */}
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                <div className={`w-11 h-11 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl ${youtubeCat.iconBgColor} flex items-center justify-center shrink-0`}>
+                  {renderIcon(youtubeCat.iconType, true)}
+                </div>
+
+                <div className="flex flex-col min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-red-500 transition-colors">
+                      {youtubeCat.title}
+                    </h2>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${youtubeCat.badgeBg} ${youtubeCat.badgeText} border shrink-0`}>
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                      {youtubeCat.statusBadge}
+                    </span>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-[var(--text-muted)] opacity-85 truncate mt-0.5 font-normal">
+                    {youtubeCat.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right: Info Button */}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedCategory(youtubeCat);
+                }}
+                title="ინფორმაცია"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-red-500/50 flex items-center justify-center transition-colors shrink-0"
+              >
+                <Info size={15} />
+              </button>
+            </div>
+          </motion.div>
+
+          {/* 2 - 5: 4 Symmetrical/Complementary Bento Quadrants (2 columns x 2 rows) */}
+          {gridCards.map((category, index) => (
             <motion.div
               key={category.id}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.04 * (index + 1) }}
-              className="w-full"
+              transition={{ delay: 0.06 * (index + 1) }}
+              className="col-span-1"
             >
               <div
                 onClick={() => setAppMode(category.id)}
-                className={`w-full group relative p-4 rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] transition-all duration-200 cursor-pointer flex items-center justify-between gap-4 overflow-hidden text-left hover:border-[var(--text-muted)] ${category.hoverBorderColor}`}
+                className={`w-full h-full min-h-[120px] sm:min-h-[135px] group relative p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-[var(--surface)] ${category.bgTint} border ${category.borderColor} ${category.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
               >
-                {/* Left: Icon Box + Title/Subtitle */}
-                <div className="flex items-center gap-4 min-w-0 flex-1">
-                  <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl ${category.iconBgColor} flex items-center justify-center shrink-0`}>
+                {/* Card Top: Icon + Status Pill + Info Button */}
+                <div className="flex items-start justify-between gap-1.5 w-full">
+                  <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${category.iconBgColor} flex items-center justify-center shrink-0`}>
                     {renderIcon(category.iconType)}
                   </div>
 
-                  <div className="flex flex-col min-w-0">
-                    <h2 className="text-base sm:text-lg font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
-                      {category.title}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-[var(--text-muted)] opacity-80 truncate mt-0.5 font-normal">
-                      {category.subtitle}
-                    </p>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={`inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${category.badgeBg} ${category.badgeText} border`}>
+                      {category.statusBadge}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedCategory(category);
+                      }}
+                      title="ინფორმაცია"
+                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--text-muted)] flex items-center justify-center transition-colors shrink-0"
+                    >
+                      <Info size={13} />
+                    </button>
                   </div>
                 </div>
 
-                {/* Right: Info (i) Button */}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedCategory(category);
-                  }}
-                  title="ინფორმაცია კატეგორიაზე"
-                  className="w-8 h-8 rounded-full bg-[var(--bg-main)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
-                >
-                  <Info size={16} />
-                </button>
+                {/* Card Bottom: Title & Subtitle */}
+                <div className="mt-2.5 sm:mt-3">
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
+                    {category.title}
+                  </h3>
+                  <p className="text-[10px] sm:text-[11px] text-[var(--text-muted)] opacity-80 truncate mt-0.5 font-normal">
+                    {category.subtitle}
+                  </p>
+                </div>
               </div>
             </motion.div>
           ))}
+
         </div>
 
-        {/* Bottom Footer Slogan */}
+        {/* Bottom Footer */}
         <motion.div 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.25 }}
-          className="mt-8 mb-2 text-center w-full flex justify-center px-4"
+          className="mt-4 sm:mt-6 mb-1 text-center w-full flex justify-center px-4 shrink-0"
         >
-          <span className="text-[var(--text-muted)] text-xs sm:text-sm font-medium tracking-wide opacity-70 whitespace-nowrap">
+          <span className="text-[var(--text-muted)] text-[11px] sm:text-xs font-medium tracking-wide opacity-75">
             {LANDING_PAGE_CONFIG.footerText}
           </span>
         </motion.div>
@@ -145,28 +206,33 @@ export const LandingPage: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setSelectedCategory(null)}
-              className="absolute inset-0 bg-black/40 backdrop-blur-xs"
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             />
 
-            {/* Dialog Card */}
+            {/* Dialog Card - Solid Opaque Background for maximum readability */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 10 }}
-              transition={{ duration: 0.15 }}
-              className="relative w-full max-w-md bg-[var(--surface)] border border-[var(--border-color)] rounded-3xl p-6 z-10 overflow-hidden"
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 z-10 overflow-hidden shadow-2xl"
             >
               {/* Header */}
-              <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
-                  <div className={`w-12 h-12 rounded-2xl ${selectedCategory.iconBgColor} flex items-center justify-center shrink-0`}>
-                    {renderIcon(selectedCategory.iconType)}
+                  <div className={`w-11 h-11 rounded-2xl ${selectedCategory.iconBgColor} flex items-center justify-center shrink-0 shadow-sm`}>
+                    {renderIcon(selectedCategory.iconType, true)}
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-[var(--text-main)] leading-tight">
-                      {selectedCategory.modalTitle}
-                    </h3>
-                    <p className="text-xs font-semibold text-[var(--text-muted)] mt-0.5">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                        {selectedCategory.modalTitle}
+                      </h3>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${selectedCategory.badgeBg} ${selectedCategory.badgeText} border`}>
+                        {selectedCategory.statusBadge}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
                       {selectedCategory.modalSubtitle}
                     </p>
                   </div>
@@ -174,39 +240,39 @@ export const LandingPage: React.FC = () => {
 
                 <button
                   onClick={() => setSelectedCategory(null)}
-                  className="p-2 rounded-full hover:bg-[var(--bg-main)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                  className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
                 >
                   <X size={18} />
                 </button>
               </div>
 
               {/* Detailed Description */}
-              <div className="bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl p-3.5 mb-4">
-                <p className="text-xs sm:text-sm text-[var(--text-main)] leading-relaxed font-normal">
+              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 rounded-2xl p-4 mb-4">
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
                   {selectedCategory.modalDescription}
                 </p>
               </div>
 
               {/* Key Features List */}
-              <div className="mb-6">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2.5 px-1">
+              <div className="mb-5">
+                <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 px-1">
                   ძირითადი შესაძლებლობები
                 </h4>
                 <div className="space-y-2">
                   {selectedCategory.modalFeatures.map((feature, idx) => (
-                    <div key={idx} className="flex items-center gap-2.5 text-xs sm:text-sm text-[var(--text-main)]">
-                      <CheckCircle2 size={16} className={`${selectedCategory.accentColor} shrink-0`} />
-                      <span className="font-medium">{feature}</span>
+                    <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-800 dark:text-slate-200">
+                      <CheckCircle2 size={16} className={`${selectedCategory.accentColor} shrink-0 mt-0.5`} />
+                      <span className="font-medium leading-normal">{feature}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   onClick={() => setSelectedCategory(null)}
-                  className="flex-1 py-2.5 px-4 rounded-xl border border-[var(--border-color)] text-xs sm:text-sm font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-main)] transition-colors text-center"
+                  className="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-center"
                 >
                   დახურვა
                 </button>
@@ -216,10 +282,10 @@ export const LandingPage: React.FC = () => {
                     setSelectedCategory(null);
                     setAppMode(mode);
                   }}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm"
                 >
                   <span>გადასვლა</span>
-                  <ArrowRight size={15} />
+                  <ArrowRight size={14} />
                 </button>
               </div>
             </motion.div>
@@ -229,4 +295,3 @@ export const LandingPage: React.FC = () => {
     </div>
   );
 };
-

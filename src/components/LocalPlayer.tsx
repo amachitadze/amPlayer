@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { get, set as idbSet } from 'idb-keyval';
 import { VinylRecord, DEFAULT_VINYL_IMAGES } from './VinylRecord';
 import { CarMode } from './CarMode';
+import { setSafeMediaSession, clearSafeMediaSessionHandlers } from '../lib/utils';
 
 export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const { 
@@ -175,47 +176,40 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   // Sync with device Media Session API (lockscreen and background playback widget controls)
   useEffect(() => {
-    if (!('mediaSession' in navigator) || !currentVideoId) return;
+    if (!currentVideoId) return;
 
     const trackTitle = trackTitlesMap[currentVideoId] || 'ლოკალური მუსიკა';
     
-    navigator.mediaSession.metadata = new MediaMetadata({
+    setSafeMediaSession({
       title: trackTitle,
       artist: "ლოკალური",
       album: "ავმა ფლეიერი",
       artwork: [
         { src: "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
-      ]
-    });
-
-    navigator.mediaSession.setActionHandler('play', () => {
-      if (audioRef.current) {
-        audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+      ],
+      handlers: {
+        play: () => {
+          if (audioRef.current) {
+            audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+          }
+        },
+        pause: () => {
+          if (audioRef.current) {
+            audioRef.current.pause();
+            setIsPlaying(false);
+          }
+        },
+        previoustrack: () => {
+          skipPrev();
+        },
+        nexttrack: () => {
+          skipNext();
+        }
       }
-    });
-
-    navigator.mediaSession.setActionHandler('pause', () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        setIsPlaying(false);
-      }
-    });
-
-    navigator.mediaSession.setActionHandler('previoustrack', () => {
-      skipPrev();
-    });
-
-    navigator.mediaSession.setActionHandler('nexttrack', () => {
-      skipNext();
     });
 
     return () => {
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.setActionHandler('play', null);
-        navigator.mediaSession.setActionHandler('pause', null);
-        navigator.mediaSession.setActionHandler('previoustrack', null);
-        navigator.mediaSession.setActionHandler('nexttrack', null);
-      }
+      clearSafeMediaSessionHandlers(['play', 'pause', 'previoustrack', 'nexttrack']);
     };
   }, [currentVideoId, trackTitlesMap]);
 

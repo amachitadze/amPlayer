@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Logo } from './Logo';
 import YouTube, { YouTubeProps } from 'react-youtube';
-import { useStore } from '../store/useStore';
+import { useStore, safeJsonStringify } from '../store/useStore';
 import { 
   Play, Pause, SkipBack, SkipForward, Shuffle, 
   Menu, Eye, EyeOff, Heart, ListMusic, ChevronDown, X, Clock, Timer, Music, Trash2, Car
@@ -9,6 +9,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { VinylRecord, DEFAULT_VINYL_IMAGES } from './VinylRecord';
 import { CarMode } from './CarMode';
+import { setSafeMediaSession, clearSafeMediaSessionHandlers } from '../lib/utils';
 
 export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const { 
@@ -95,10 +96,25 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   // Cache
   useEffect(() => {
-    if (playlistItems.length > 0) {
-      localStorage.setItem('avma_playlist_cache', JSON.stringify(playlistItems));
+    try {
+      if (Array.isArray(playlistItems) && playlistItems.length > 0) {
+        const cleanList = playlistItems.filter(item => typeof item === 'string');
+        const serialized = safeJsonStringify(cleanList);
+        if (serialized) localStorage.setItem('avma_playlist_cache', serialized);
+      }
+      if (trackTitlesMap && typeof trackTitlesMap === 'object') {
+        const cleanTitles: Record<string, string> = {};
+        for (const [k, v] of Object.entries(trackTitlesMap)) {
+          if (typeof k === 'string' && typeof v === 'string') {
+            cleanTitles[k] = v;
+          }
+        }
+        const serialized = safeJsonStringify(cleanTitles);
+        if (serialized) localStorage.setItem('avma_titles_cache', serialized);
+      }
+    } catch (e) {
+      console.warn("YouTubePlayer cache save warning:", e);
     }
-    localStorage.setItem('avma_titles_cache', JSON.stringify(trackTitlesMap));
   }, [playlistItems, trackTitlesMap]);
 
   const currentVideoId = playlistItems[currentIndex] || null;
@@ -120,11 +136,12 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   const updatePlaylistInfo = () => {
     if (playerRef.current && typeof playerRef.current.getPlaylist === 'function') {
-      const list = playerRef.current.getPlaylist() || [];
-      const index = playerRef.current.getPlaylistIndex() || 0;
+      const rawList = playerRef.current.getPlaylist() || [];
+      const list = Array.isArray(rawList) ? rawList.filter((x: any) => typeof x === 'string') : [];
+      const index = typeof playerRef.current.getPlaylistIndex === 'function' ? (playerRef.current.getPlaylistIndex() || 0) : 0;
       
       if (list.length > 0) {
-        if (list.length !== playlistItems.length || JSON.stringify(list) !== JSON.stringify(playlistItems)) {
+        if (list.length !== playlistItems.length || list.join(',') !== playlistItems.join(',')) {
           setPlaylistItems(list);
         }
       }
@@ -311,8 +328,6 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   // Sync with device Media Session API (lockscreen and background playback widget controls)
   useEffect(() => {
-    if (!('mediaSession' in navigator)) return;
-
     const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
     let trackTitle = translations.common.appName;
     try {
@@ -338,40 +353,33 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       }
     } catch (e) {}
 
-    navigator.mediaSession.metadata = new MediaMetadata({
+    setSafeMediaSession({
       title: trackTitle,
       artist: trackAuthor,
       album: currentPlaylist?.title || "Avma Play",
       artwork: [
         { src: "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
-      ]
-    });
-
-    navigator.mediaSession.setActionHandler('play', () => {
-      setIsPlaying(true);
-      playerRef.current?.playVideo();
-    });
-
-    navigator.mediaSession.setActionHandler('pause', () => {
-      setIsPlaying(false);
-      playerRef.current?.pauseVideo();
-    });
-
-    navigator.mediaSession.setActionHandler('previoustrack', () => {
-      skipPrev();
-    });
-
-    navigator.mediaSession.setActionHandler('nexttrack', () => {
-      skipNext();
+      ],
+      handlers: {
+        play: () => {
+          setIsPlaying(true);
+          playerRef.current?.playVideo();
+        },
+        pause: () => {
+          setIsPlaying(false);
+          playerRef.current?.pauseVideo();
+        },
+        previoustrack: () => {
+          skipPrev();
+        },
+        nexttrack: () => {
+          skipNext();
+        }
+      }
     });
 
     return () => {
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.setActionHandler('play', null);
-        navigator.mediaSession.setActionHandler('pause', null);
-        navigator.mediaSession.setActionHandler('previoustrack', null);
-        navigator.mediaSession.setActionHandler('nexttrack', null);
-      }
+      clearSafeMediaSessionHandlers(['play', 'pause', 'previoustrack', 'nexttrack']);
     };
   }, [currentVideoId, trackTitlesMap, isPlaying, isPlayerReady, translations, currentPlaylistId]);
 

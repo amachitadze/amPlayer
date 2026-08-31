@@ -3,12 +3,145 @@ import { persist } from 'zustand/middleware';
 import { ka } from '../locales/ka';
 import { es } from '../locales/es';
 import { STORAGE_KEY } from '../config';
+import { Podcast, PodcastEpisode } from '../types/podcast';
+
+// Bulletproof circular-safe serializer that strips any DOM nodes, Fiber nodes, Events, or non-serializable objects
+export function safeJsonStringify(data: any): string {
+  try {
+    const seen = new WeakSet();
+    const str = JSON.stringify(data, (key, value) => {
+      if (typeof value === 'function' || typeof value === 'symbol') {
+        return undefined;
+      }
+      if (typeof value === 'object' && value !== null) {
+        // Fast skip DOM and internal runtime nodes
+        if (
+          (typeof Node !== 'undefined' && value instanceof Node) ||
+          (typeof Event !== 'undefined' && value instanceof Event) ||
+          (typeof window !== 'undefined' && (value === window || value === document)) ||
+          typeof value.nodeType === 'number' ||
+          typeof value.tagName === 'string' ||
+          (typeof key === 'string' && (
+            key.startsWith('__react') || 
+            key.startsWith('_react') || 
+            key === 'stateNode' || 
+            key === 'audioRef' || 
+            key === 'ytPlayerRef' ||
+            key === 'silentAudioRef'
+          ))
+        ) {
+          return undefined;
+        }
+
+        try {
+          const tag = Object.prototype.toString.call(value);
+          if (
+            tag.includes('HTML') || 
+            tag.includes('Audio') || 
+            tag.includes('Media') || 
+            tag.includes('Element') || 
+            tag.includes('Node') || 
+            tag.includes('Window') || 
+            tag.includes('Event') ||
+            tag.includes('Fiber')
+          ) {
+            return undefined;
+          }
+        } catch {}
+
+        try {
+          if (value.constructor && value.constructor.name) {
+            const cName = value.constructor.name;
+            if (cName !== 'Object' && cName !== 'Array') {
+              if (
+                cName.startsWith('HTML') || 
+                cName.endsWith('Element') || 
+                cName.includes('Audio') || 
+                cName.includes('Media') || 
+                cName.includes('Event') || 
+                cName.includes('Fiber')
+              ) {
+                return undefined;
+              }
+            }
+          }
+        } catch {}
+
+        if (seen.has(value)) {
+          return undefined;
+        }
+        seen.add(value);
+      }
+      return value;
+    });
+    return str || '{}';
+  } catch (err) {
+    console.warn('safeJsonStringify fallback error:', err);
+    return '{}';
+  }
+}
+
+// Clean up any legacy corrupted localStorage items with circular structure if present
+if (typeof window !== 'undefined' && window.localStorage) {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      if (
+        raw.includes('__reactFiber') || 
+        raw.includes('HTMLAudioElement') || 
+        raw.includes('[object HTMLAudioElement]') ||
+        raw.includes('FiberNode')
+      ) {
+        localStorage.removeItem(STORAGE_KEY);
+      } else {
+        JSON.parse(raw);
+      }
+    }
+  } catch (e) {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {}
+  }
+}
+
+const safePersistStorage = {
+  getItem: (name: string): any => {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return null;
+      const raw = localStorage.getItem(name);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name: string, value: any): void => {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return;
+      const serialized = safeJsonStringify(value);
+      if (serialized && serialized !== '{}') {
+        localStorage.setItem(name, serialized);
+      }
+    } catch (e) {
+      console.warn("Storage setItem handled warning:", e);
+    }
+  },
+  removeItem: (name: string): void => {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.removeItem(name);
+      }
+    } catch {}
+  }
+};
+
 
 /**
  * ტიპების განსაზღვრა
  */
 export type Language = 'ka' | 'es';
 export type Theme = 'light' | 'dark' | 'retro' | 'cyberpunk';
+export type AppMode = 'selection' | 'youtube' | 'radio' | 'local' | 'world_radio' | 'podcast';
 
 export interface Playlist {
   id: string; // YouTube პლეილისტის ID ან 'custom_...' ჩვენი კრებულებისთვის
@@ -24,6 +157,14 @@ interface AppState {
   playlists: Playlist[];
   localPlaylists: Playlist[];
   
+  // Podcast state
+  podcasts: Podcast[];
+  podcastFavorites: string[]; // episode IDs
+  currentPodcastEpisode: PodcastEpisode | null;
+  podcastPlaybackProgress: Record<string, number>; // episodeId -> currentTime
+  podcastPlaybackRate: number;
+  podcastIsPlaying: boolean;
+
   // YouTube player state
   youtubePlaylistId: string | null;
   youtubeVideoId: string | null;
@@ -43,7 +184,7 @@ interface AppState {
   radioFavorites: string[];
   worldRadioFavorites: string[];
   autoPlayLast: boolean;
-  appMode: 'selection' | 'youtube' | 'radio' | 'local' | 'world_radio';
+  appMode: AppMode;
   localTracks: string[]; // მასივი რომელიც ინახავს ლოკალურ ID-ებს (IndexedDB-სთვის)
   sleepTimerEndTime: number | null;
   isCarModeOpen: boolean;
@@ -64,7 +205,7 @@ interface AppState {
   // ფუნქციები
   setLanguage: (lang: Language) => void;
   setTheme: (theme: Theme) => void;
-  setAppMode: (mode: 'selection' | 'youtube' | 'radio' | 'local' | 'world_radio') => void;
+  setAppMode: (mode: AppMode) => void;
   setSleepTimer: (minutes: number | null) => void;
   setCarModeOpen: (open: boolean) => void;
   addPlaylist: (playlist: Playlist) => void;
@@ -82,6 +223,16 @@ interface AppState {
   renamePlaylist: (id: string, newTitle: string) => void;
   renameLocalPlaylist: (id: string, newTitle: string) => void;
   
+  // Podcast methods
+  addPodcast: (podcast: Podcast) => void;
+  removePodcast: (podcastId: string) => void;
+  updatePodcast: (podcast: Podcast) => void;
+  setCurrentPodcastEpisode: (episode: PodcastEpisode | null) => void;
+  setPodcastPlaybackProgress: (episodeId: string, progress: number) => void;
+  setPodcastPlaybackRate: (rate: number) => void;
+  togglePodcastFavorite: (episodeId: string) => void;
+  setPodcastIsPlaying: (isPlaying: boolean) => void;
+
   // YouTube player setters
   setYoutubePlaylistId: (id: string | null) => void;
   setYoutubeVideoId: (id: string | null) => void;
@@ -121,6 +272,14 @@ export const useStore = create<AppState>()(
       theme: 'light',
       playlists: [],
       localPlaylists: [],
+      
+      // Podcast initial state
+      podcasts: [],
+      podcastFavorites: [],
+      currentPodcastEpisode: null,
+      podcastPlaybackProgress: {},
+      podcastPlaybackRate: 1,
+      podcastIsPlaying: false,
       
       youtubePlaylistId: null,
       youtubeVideoId: null,
@@ -254,38 +413,178 @@ export const useStore = create<AppState>()(
         localPlaylists: state.localPlaylists.map(p => p.id === id ? { ...p, title: newTitle } : p)
       })),
 
-      setYoutubePlaylistId: (id) => set({ youtubePlaylistId: id }),
-      setYoutubeVideoId: (id) => set({ youtubeVideoId: id }),
-      setYoutubeVideoIndex: (index) => set({ youtubeVideoIndex: index }),
+      // Podcast methods
+      addPodcast: (podcast) => set((state) => {
+        if (!podcast || typeof podcast !== 'object' || !podcast.id) return state;
+        const cleanPodcast: Podcast = {
+          id: String(podcast.id),
+          title: String(podcast.title || 'პოდკასტი'),
+          author: String(podcast.author || ''),
+          description: String(podcast.description || ''),
+          artwork: String(podcast.artwork || ''),
+          feedUrl: String(podcast.feedUrl || ''),
+          category: String(podcast.category || 'ზოგადი'),
+          episodesCount: Number(podcast.episodesCount || (podcast.episodes ? podcast.episodes.length : 0)),
+          lastUpdated: typeof podcast.lastUpdated === 'number' ? podcast.lastUpdated : Date.now(),
+          sourceType: podcast.sourceType === 'youtube' ? 'youtube' : 'rss',
+          episodes: Array.isArray(podcast.episodes) ? podcast.episodes.map(ep => ({
+            id: String(ep.id),
+            podcastId: String(ep.podcastId || podcast.id),
+            podcastTitle: String(ep.podcastTitle || podcast.title || ''),
+            podcastArtwork: String(ep.podcastArtwork || podcast.artwork || ''),
+            title: String(ep.title || ''),
+            description: String(ep.description || ''),
+            audioUrl: String(ep.audioUrl || ''),
+            publishedAt: String(ep.publishedAt || ''),
+            duration: typeof ep.duration === 'number' ? ep.duration : 0,
+            durationFormatted: ep.durationFormatted ? String(ep.durationFormatted) : undefined,
+            episodeNumber: typeof ep.episodeNumber === 'number' ? ep.episodeNumber : undefined,
+            seasonNumber: typeof ep.seasonNumber === 'number' ? ep.seasonNumber : undefined,
+            sourceType: ep.sourceType === 'youtube' ? 'youtube' : 'rss',
+            youtubeVideoId: ep.youtubeVideoId ? String(ep.youtubeVideoId) : undefined,
+          })) : []
+        };
+
+        const existingIndex = state.podcasts.findIndex(p => p.id === cleanPodcast.id || (cleanPodcast.feedUrl && p.feedUrl === cleanPodcast.feedUrl));
+        if (existingIndex >= 0) {
+          const updated = [...state.podcasts];
+          updated[existingIndex] = cleanPodcast;
+          return { podcasts: updated };
+        }
+        return { podcasts: [cleanPodcast, ...state.podcasts] };
+      }),
+
+      removePodcast: (podcastIdOrFeedUrl) => set((state) => ({
+        podcasts: state.podcasts.filter(p => p.id !== podcastIdOrFeedUrl && p.feedUrl !== podcastIdOrFeedUrl),
+        currentPodcastEpisode: (state.currentPodcastEpisode?.podcastId === podcastIdOrFeedUrl || state.currentPodcastEpisode?.id?.startsWith(String(podcastIdOrFeedUrl))) ? null : state.currentPodcastEpisode,
+      })),
+
+      updatePodcast: (podcast) => set((state) => {
+        if (!podcast || typeof podcast !== 'object' || !podcast.id) return state;
+        const cleanPodcast: Podcast = {
+          id: String(podcast.id),
+          title: String(podcast.title || 'პოდკასტი'),
+          author: String(podcast.author || ''),
+          description: String(podcast.description || ''),
+          artwork: String(podcast.artwork || ''),
+          feedUrl: String(podcast.feedUrl || ''),
+          category: String(podcast.category || 'ზოგადი'),
+          episodesCount: Number(podcast.episodesCount || (podcast.episodes ? podcast.episodes.length : 0)),
+          lastUpdated: typeof podcast.lastUpdated === 'number' ? podcast.lastUpdated : Date.now(),
+          sourceType: podcast.sourceType === 'youtube' ? 'youtube' : 'rss',
+          episodes: Array.isArray(podcast.episodes) ? podcast.episodes.map(ep => ({
+            id: String(ep.id),
+            podcastId: String(ep.podcastId || podcast.id),
+            podcastTitle: String(ep.podcastTitle || podcast.title || ''),
+            podcastArtwork: String(ep.podcastArtwork || podcast.artwork || ''),
+            title: String(ep.title || ''),
+            description: String(ep.description || ''),
+            audioUrl: String(ep.audioUrl || ''),
+            publishedAt: String(ep.publishedAt || ''),
+            duration: typeof ep.duration === 'number' ? ep.duration : 0,
+            durationFormatted: ep.durationFormatted ? String(ep.durationFormatted) : undefined,
+            episodeNumber: typeof ep.episodeNumber === 'number' ? ep.episodeNumber : undefined,
+            seasonNumber: typeof ep.seasonNumber === 'number' ? ep.seasonNumber : undefined,
+            sourceType: ep.sourceType === 'youtube' ? 'youtube' : 'rss',
+            youtubeVideoId: ep.youtubeVideoId ? String(ep.youtubeVideoId) : undefined,
+          })) : []
+        };
+        return {
+          podcasts: state.podcasts.map(p => p.id === cleanPodcast.id ? cleanPodcast : p),
+        };
+      }),
+
+      setCurrentPodcastEpisode: (currentPodcastEpisode) => {
+        if (!currentPodcastEpisode || typeof currentPodcastEpisode !== 'object' || !currentPodcastEpisode.id) {
+          set({ 
+            currentPodcastEpisode: null,
+            podcastIsPlaying: false
+          });
+          return;
+        }
+        const cleanEpisode: PodcastEpisode = {
+          id: String(currentPodcastEpisode.id),
+          podcastId: String(currentPodcastEpisode.podcastId || ''),
+          podcastTitle: String(currentPodcastEpisode.podcastTitle || ''),
+          podcastArtwork: String(currentPodcastEpisode.podcastArtwork || ''),
+          title: String(currentPodcastEpisode.title || ''),
+          description: String(currentPodcastEpisode.description || ''),
+          audioUrl: String(currentPodcastEpisode.audioUrl || ''),
+          publishedAt: String(currentPodcastEpisode.publishedAt || ''),
+          duration: typeof currentPodcastEpisode.duration === 'number' ? currentPodcastEpisode.duration : 0,
+          durationFormatted: currentPodcastEpisode.durationFormatted ? String(currentPodcastEpisode.durationFormatted) : undefined,
+          episodeNumber: typeof currentPodcastEpisode.episodeNumber === 'number' ? currentPodcastEpisode.episodeNumber : undefined,
+          seasonNumber: typeof currentPodcastEpisode.seasonNumber === 'number' ? currentPodcastEpisode.seasonNumber : undefined,
+          sourceType: currentPodcastEpisode.sourceType === 'youtube' ? 'youtube' : 'rss',
+          youtubeVideoId: currentPodcastEpisode.youtubeVideoId ? String(currentPodcastEpisode.youtubeVideoId) : undefined,
+        };
+        set({ 
+          currentPodcastEpisode: cleanEpisode,
+          podcastIsPlaying: true
+        });
+      },
+
+      setPodcastPlaybackProgress: (episodeId, progress) => set((state) => {
+        if (typeof episodeId !== 'string' || typeof progress !== 'number' || isNaN(progress)) return state;
+        return {
+          podcastPlaybackProgress: {
+            ...state.podcastPlaybackProgress,
+            [episodeId]: Math.max(0, Math.round(progress))
+          }
+        };
+      }),
+
+      setPodcastPlaybackRate: (podcastPlaybackRate) => set({ 
+        podcastPlaybackRate: typeof podcastPlaybackRate === 'number' && podcastPlaybackRate > 0 ? podcastPlaybackRate : 1 
+      }),
+
+      togglePodcastFavorite: (episodeId) => set((state) => {
+        if (typeof episodeId !== 'string') return state;
+        const isFav = state.podcastFavorites.includes(episodeId);
+        return {
+          podcastFavorites: isFav
+            ? state.podcastFavorites.filter(id => id !== episodeId)
+            : [episodeId, ...state.podcastFavorites]
+        };
+      }),
+
+      setPodcastIsPlaying: (podcastIsPlaying) => set({ podcastIsPlaying: Boolean(podcastIsPlaying) }),
+
+      setYoutubePlaylistId: (id) => set({ youtubePlaylistId: typeof id === 'string' ? id : null }),
+      setYoutubeVideoId: (id) => set({ youtubeVideoId: typeof id === 'string' ? id : null }),
+      setYoutubeVideoIndex: (index) => set({ youtubeVideoIndex: typeof index === 'number' ? index : 0 }),
       
-      setLocalPlaylistId: (id) => set({ localPlaylistId: id }),
-      setLocalTrackId: (id) => set({ localTrackId: id }),
-      setLocalTrackIndex: (index) => set({ localTrackIndex: index }),
+      setLocalPlaylistId: (id) => set({ localPlaylistId: typeof id === 'string' ? id : null }),
+      setLocalTrackId: (id) => set({ localTrackId: typeof id === 'string' ? id : null }),
+      setLocalTrackIndex: (index) => set({ localTrackIndex: typeof index === 'number' ? index : 0 }),
 
       setCurrentPlaylist: (id) => set((state) => {
-        if (state.appMode === 'local') return { localPlaylistId: id };
-        return { youtubePlaylistId: id };
+        const cleanId = typeof id === 'string' ? id : null;
+        if (state.appMode === 'local') return { localPlaylistId: cleanId };
+        return { youtubePlaylistId: cleanId };
       }),
       
       setCurrentVideoId: (id) => set((state) => {
-        if (state.appMode === 'local') return { localTrackId: id };
-        return { youtubeVideoId: id };
+        const cleanId = typeof id === 'string' ? id : null;
+        if (state.appMode === 'local') return { localTrackId: cleanId };
+        return { youtubeVideoId: cleanId };
       }),
 
       setCurrentVideoIndex: (index) => set((state) => {
-        if (state.appMode === 'local') return { localTrackIndex: index };
-        return { youtubeVideoIndex: index };
+        const cleanIdx = typeof index === 'number' ? index : 0;
+        if (state.appMode === 'local') return { localTrackIndex: cleanIdx };
+        return { youtubeVideoIndex: cleanIdx };
       }),
       
-      setAutoPlayLast: (autoPlayLast) => set({ autoPlayLast }),
+      setAutoPlayLast: (autoPlayLast) => set({ autoPlayLast: Boolean(autoPlayLast) }),
       
-      setPlaylists: (playlists) => set({ playlists }),
+      setPlaylists: (playlists) => set({ playlists: Array.isArray(playlists) ? playlists : [] }),
       
-      setIsPlaying: (isPlaying) => set({ isPlaying }),
+      setIsPlaying: (isPlaying) => set({ isPlaying: Boolean(isPlaying) }),
 
-      setShowVideo: (showVideo) => set({ showVideo }),
+      setShowVideo: (showVideo) => set({ showVideo: Boolean(showVideo) }),
 
-      setShowQueue: (showQueue) => set({ showQueue }),
+      setShowQueue: (showQueue) => set({ showQueue: Boolean(showQueue) }),
 
       toggleShuffle: () => set((state) => ({ isShuffled: !state.isShuffled })),
 
@@ -297,6 +596,7 @@ export const useStore = create<AppState>()(
       }),
 
       toggleFavorite: (videoId) => set((state) => {
+        if (typeof videoId !== 'string') return state;
         const isFavorite = state.favorites.includes(videoId);
         if (isFavorite) {
           return { favorites: state.favorites.filter(id => id !== videoId) };
@@ -306,6 +606,7 @@ export const useStore = create<AppState>()(
       }),
 
       toggleRadioFavorite: (stationId) => set((state) => {
+        if (typeof stationId !== 'string') return state;
         const isFavorite = state.radioFavorites.includes(stationId);
         if (isFavorite) {
           return { radioFavorites: state.radioFavorites.filter(id => id !== stationId) };
@@ -315,6 +616,7 @@ export const useStore = create<AppState>()(
       }),
 
       toggleWorldRadioFavorite: (stationId) => set((state) => {
+        if (typeof stationId !== 'string') return state;
         const isFavorite = (state.worldRadioFavorites || []).includes(stationId);
         if (isFavorite) {
           return { worldRadioFavorites: (state.worldRadioFavorites || []).filter(id => id !== stationId) };
@@ -330,6 +632,37 @@ export const useStore = create<AppState>()(
     }),
     {
       name: STORAGE_KEY,
+      storage: safePersistStorage,
+      partialize: (state) => ({
+        language: state.language,
+        theme: state.theme,
+        playlists: state.playlists,
+        localPlaylists: state.localPlaylists,
+        podcasts: state.podcasts,
+        podcastFavorites: state.podcastFavorites,
+        podcastPlaybackProgress: state.podcastPlaybackProgress,
+        podcastPlaybackRate: state.podcastPlaybackRate,
+        youtubePlaylistId: state.youtubePlaylistId,
+        youtubeVideoId: state.youtubeVideoId,
+        youtubeVideoIndex: state.youtubeVideoIndex,
+        localPlaylistId: state.localPlaylistId,
+        localTrackId: state.localTrackId,
+        localTrackIndex: state.localTrackIndex,
+        favorites: state.favorites,
+        radioFavorites: state.radioFavorites,
+        worldRadioFavorites: state.worldRadioFavorites,
+        autoPlayLast: state.autoPlayLast,
+        appMode: state.appMode,
+        localTracks: state.localTracks,
+        isShuffled: state.isShuffled,
+        repeatMode: state.repeatMode,
+        youtubeVinylDiskImage: state.youtubeVinylDiskImage,
+        localVinylDiskImage: state.localVinylDiskImage,
+        youtubeVinylPresetId: state.youtubeVinylPresetId,
+        localVinylPresetId: state.localVinylPresetId,
+        youtubeCenterArtwork: state.youtubeCenterArtwork,
+        localCenterArtwork: state.localCenterArtwork,
+      }),
     }
   )
 );

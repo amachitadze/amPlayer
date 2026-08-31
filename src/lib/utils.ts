@@ -24,7 +24,29 @@ export function exportData(data: any, prefix: string = 'avma-backup') {
   const timeStr = `${now.getHours().toString().padStart(2, '0')}-${now.getMinutes().toString().padStart(2, '0')}`;
   const filename = `${prefix}-${dateStr}_${timeStr}.json`;
   
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  let jsonString = '{}';
+  try {
+    const seen = new WeakSet();
+    jsonString = JSON.stringify(data, (key, value) => {
+      if (typeof value === 'object' && value !== null) {
+        if (
+          (typeof Node !== 'undefined' && value instanceof Node) ||
+          (typeof Event !== 'undefined' && value instanceof Event) ||
+          typeof value.nodeType === 'number' ||
+          (typeof key === 'string' && (key.startsWith('__react') || key.startsWith('_react') || key === 'stateNode'))
+        ) {
+          return undefined;
+        }
+        if (seen.has(value)) return undefined;
+        seen.add(value);
+      }
+      return value;
+    }, 2);
+  } catch (e) {
+    console.warn("Export JSON stringify fallback", e);
+  }
+
+  const blob = new Blob([jsonString], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -39,3 +61,59 @@ export function exportData(data: any, prefix: string = 'avma-backup') {
 export function cn(...inputs: any[]) {
   return inputs.filter(Boolean).join(' ');
 }
+
+/**
+ * Safe MediaSession helper to avoid 'Illegal constructor' errors in sandboxed iframes
+ */
+export function setSafeMediaSession(options: {
+  title?: string;
+  artist?: string;
+  album?: string;
+  artwork?: Array<{ src: string; sizes?: string; type?: string }>;
+  handlers?: Partial<Record<MediaSessionAction, MediaSessionActionHandler | null>>;
+}) {
+  if (typeof window === 'undefined' || !('mediaSession' in navigator)) return;
+
+  try {
+    if (typeof window.MediaMetadata === 'function') {
+      try {
+        navigator.mediaSession.metadata = new window.MediaMetadata({
+          title: options.title || '',
+          artist: options.artist || '',
+          album: options.album || '',
+          artwork: (options.artwork || []).map(a => ({
+            src: a.src,
+            sizes: a.sizes || '512x512',
+            type: a.type || 'image/png'
+          }))
+        });
+      } catch {
+        // Ignore Illegal constructor or sandbox restrictions
+      }
+    }
+  } catch {
+    // Ignore
+  }
+
+  if (options.handlers && navigator.mediaSession?.setActionHandler) {
+    Object.entries(options.handlers).forEach(([action, handler]) => {
+      try {
+        navigator.mediaSession.setActionHandler(action as MediaSessionAction, handler ?? null);
+      } catch {
+        // Some browsers throw on unsupported action handlers
+      }
+    });
+  }
+}
+
+export function clearSafeMediaSessionHandlers(actions: MediaSessionAction[]) {
+  if (typeof window === 'undefined' || !('mediaSession' in navigator)) return;
+  actions.forEach((action) => {
+    try {
+      navigator.mediaSession.setActionHandler(action, null);
+    } catch {
+      // Ignore
+    }
+  });
+}
+

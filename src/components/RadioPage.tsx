@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore';
 import { GEORGIAN_RADIO_STATIONS, RadioStation } from '../data/radioStations';
 import { Settings } from './Settings';
 import { CarMode } from './CarMode';
+import { setSafeMediaSession, clearSafeMediaSessionHandlers } from '../lib/utils';
 
 interface RadioPageProps {
   onBack: () => void;
@@ -467,49 +468,42 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
   // Sync with device Media Session API (lockscreen and background playback widget controls)
   useEffect(() => {
-    if (!('mediaSession' in navigator) || !currentStation) return;
+    if (!currentStation) return;
 
-    navigator.mediaSession.metadata = new MediaMetadata({
+    setSafeMediaSession({
       title: currentStation.name,
       artist: currentStation.description || "ქართული რადიო",
       album: "ავმა რადიო",
       artwork: [
         { src: currentStation.logo || "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
-      ]
-    });
-
-    navigator.mediaSession.setActionHandler('play', () => {
-      if (audioRef.current) {
-        setIsConnecting(true);
-        audioRef.current.play().then(() => {
-          setIsPlaying(true);
-          setIsConnecting(false);
-        }).catch(() => {
-          setIsConnecting(false);
-        });
+      ],
+      handlers: {
+        play: () => {
+          if (audioRef.current) {
+            setIsConnecting(true);
+            audioRef.current.play().then(() => {
+              setIsPlaying(true);
+              setIsConnecting(false);
+            }).catch(() => {
+              setIsConnecting(false);
+            });
+          }
+        },
+        pause: () => {
+          audioRef.current?.pause();
+          setIsPlaying(false);
+        },
+        previoustrack: () => {
+          playPrevStation();
+        },
+        nexttrack: () => {
+          playNextStation();
+        }
       }
-    });
-
-    navigator.mediaSession.setActionHandler('pause', () => {
-      audioRef.current?.pause();
-      setIsPlaying(false);
-    });
-
-    navigator.mediaSession.setActionHandler('previoustrack', () => {
-      playPrevStation();
-    });
-
-    navigator.mediaSession.setActionHandler('nexttrack', () => {
-      playNextStation();
     });
 
     return () => {
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.setActionHandler('play', null);
-        navigator.mediaSession.setActionHandler('pause', null);
-        navigator.mediaSession.setActionHandler('previoustrack', null);
-        navigator.mediaSession.setActionHandler('nexttrack', null);
-      }
+      clearSafeMediaSessionHandlers(['play', 'pause', 'previoustrack', 'nexttrack']);
     };
   }, [currentStation, sortedStations, isPlaying]);
 

@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore';
 import { GEORGIAN_RADIO_STATIONS } from '../data/radioStations';
 import { 
   Play, Pause, SkipForward, SkipBack, 
-  X, Moon, Radio, Music, FolderHeart, ChevronDown, Heart, HelpCircle
+  X, Moon, Radio, Music, FolderHeart, ChevronDown, Heart, HelpCircle, Globe, Rss
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -71,6 +71,8 @@ export const CarMode: React.FC<CarModeProps> = ({
     chooseSource: isKa ? 'წყაროს არჩევა' : 'Seleccionar origen',
     sourceYt: isKa ? 'YouTube' : 'YouTube',
     sourceRadio: isKa ? 'რადიო' : 'Radio',
+    sourceWorldRadio: isKa ? 'მსოფლიო' : 'Mundial',
+    sourcePodcast: isKa ? 'პოდკასტი' : 'Podcast',
     sourceLocal: isKa ? 'ლოკალური' : 'Reproductor Local',
     selectPlaylist: isKa ? 'პლეილისტის არჩევა' : 'Seleccionar Playlist',
     noPlaylists: isKa ? 'პლეილისტები არ არის' : 'Sin Listas',
@@ -92,7 +94,11 @@ export const CarMode: React.FC<CarModeProps> = ({
   } else if (appMode === 'radio') {
     currentActivePlaylistName = hasRadioFavorites 
       ? (isKa ? `⭐ ფავორიტი რადიოები (${carRadioStations.length})` : `⭐ Favoritas (${carRadioStations.length})`)
-      : (currentTitle || (isKa ? 'ონლაინ რადიო' : 'Radio Online'));
+      : (currentTitle || (isKa ? 'ქართული რადიო' : 'Radio Georgiana'));
+  } else if (appMode === 'world_radio') {
+    currentActivePlaylistName = isKa ? 'მსოფლიო რადიოები' : 'Radio Mundial';
+  } else if (appMode === 'podcast') {
+    currentActivePlaylistName = isKa ? 'პოდკასტები' : 'Podcasts';
   }
 
   if (!isCarModeOpen) return null;
@@ -396,53 +402,83 @@ export const CarMode: React.FC<CarModeProps> = ({
         <div className="text-center text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">
           {t.chooseSource}
         </div>
-        <div className="grid grid-cols-3 gap-4 max-w-2xl mx-auto w-full">
+        <div className="grid grid-cols-5 gap-2 sm:gap-3 max-w-2xl mx-auto w-full">
           {/* 1. YouTube */}
           <button 
             onClick={() => {
               setAppMode('youtube');
             }}
-            className={`flex flex-col items-center justify-center py-4 rounded-2xl border transition-all active:scale-95 gap-1.5 cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
               appMode === 'youtube' 
                 ? 'bg-red-500/10 border-red-500 text-red-500 font-extrabold' 
                 : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
             }`}
           >
-            <svg viewBox="0 0 24 24" className="w-6 h-6 shrink-0" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" xmlns="http://www.w3.org/2000/svg">
               <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.517 3.545 12 3.545 12 3.545s-7.517 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.871.508 9.388.508 9.388.508s7.517 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837z" fill="currentColor" />
               <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#090d14" />
             </svg>
-            <span className="text-xs font-bold">{t.sourceYt}</span>
+            <span className="text-[11px] font-bold truncate max-w-full">{t.sourceYt}</span>
           </button>
 
-          {/* 2. Radio */}
+          {/* 2. Radio (Georgian) */}
           <button 
             onClick={() => {
               setAppMode('radio');
             }}
-            className={`flex flex-col items-center justify-center py-4 rounded-2xl border transition-all active:scale-95 gap-1.5 cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
               appMode === 'radio' 
                 ? 'bg-blue-500/10 border-blue-500 text-blue-500 font-extrabold' 
                 : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Radio size={24} className="shrink-0" />
-            <span className="text-xs font-bold">{t.sourceRadio}</span>
+            <Radio size={20} className="shrink-0" />
+            <span className="text-[11px] font-bold truncate max-w-full">{t.sourceRadio}</span>
           </button>
 
-          {/* 3. Local Player */}
+          {/* 3. World Radio */}
+          <button 
+            onClick={() => {
+              setAppMode('world_radio');
+            }}
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
+              appMode === 'world_radio' 
+                ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500 font-extrabold' 
+                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Globe size={20} className="shrink-0" />
+            <span className="text-[11px] font-bold truncate max-w-full">{t.sourceWorldRadio}</span>
+          </button>
+
+          {/* 4. Podcasts */}
+          <button 
+            onClick={() => {
+              setAppMode('podcast');
+            }}
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
+              appMode === 'podcast' 
+                ? 'bg-purple-500/10 border-purple-500 text-purple-500 font-extrabold' 
+                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Rss size={20} className="shrink-0" />
+            <span className="text-[11px] font-bold truncate max-w-full">{t.sourcePodcast}</span>
+          </button>
+
+          {/* 5. Local Player */}
           <button 
             onClick={() => {
               setAppMode('local');
             }}
-            className={`flex flex-col items-center justify-center py-4 rounded-2xl border transition-all active:scale-95 gap-1.5 cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
               appMode === 'local' 
                 ? 'bg-emerald-500/10 border-emerald-500 text-emerald-500 font-extrabold' 
                 : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
             }`}
           >
-            <FolderHeart size={24} className="shrink-0" />
-            <span className="text-xs font-bold">{t.sourceLocal}</span>
+            <FolderHeart size={20} className="shrink-0" />
+            <span className="text-[11px] font-bold truncate max-w-full">{t.sourceLocal}</span>
           </button>
         </div>
       </footer>

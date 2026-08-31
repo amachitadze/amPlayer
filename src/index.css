@@ -123,3 +123,12 @@
 .animate-wave-1 { animation: wave-1 0.6s ease-in-out infinite; }
 .animate-wave-2 { animation: wave-2 0.8s ease-in-out infinite; }
 .animate-wave-3 { animation: wave-3 0.7s ease-in-out infinite; }
+
+@keyframes vinyl-spin-animation {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

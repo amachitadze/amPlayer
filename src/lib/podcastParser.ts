@@ -1,0 +1,797 @@
+import { Podcast, PodcastEpisode } from '../types/podcast';
+
+/**
+ * Format duration seconds into human readable Georgian string or HH:MM:SS
+ */
+export function formatDuration(seconds: number): string {
+  if (!seconds || isNaN(seconds) || seconds <= 0) return '';
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+
+  if (hrs > 0) {
+    return `${hrs} სთ ${mins > 0 ? `${mins} წთ` : ''}`.trim();
+  }
+  if (mins > 0) {
+    return `${mins} წთ ${secs > 0 ? `${secs} წმ` : ''}`.trim();
+  }
+  return `${secs} წმ`;
+}
+
+export function formatTime(seconds: number): string {
+  if (!seconds || isNaN(seconds) || seconds < 0) return '0:00';
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+
+  const secStr = secs < 10 ? `0${secs}` : `${secs}`;
+  if (hrs > 0) {
+    const minStr = mins < 10 ? `0${mins}` : `${mins}`;
+    return `${hrs}:${minStr}:${secStr}`;
+  }
+  return `${mins}:${secStr}`;
+}
+
+export function parseDurationString(durationStr?: string | null): number {
+  if (!durationStr) return 0;
+  const str = durationStr.trim();
+  // If it's pure number (seconds)
+  if (/^\d+$/.test(str)) {
+    return parseInt(str, 10);
+  }
+  // If format is HH:MM:SS or MM:SS
+  const parts = str.split(':').map((p) => parseInt(p, 10));
+  if (parts.length === 3 && parts.every((n) => !isNaN(n))) {
+    return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  }
+  if (parts.length === 2 && parts.every((n) => !isNaN(n))) {
+    return parts[0] * 60 + parts[1];
+  }
+  return 0;
+}
+
+export function stripHtml(html: string): string {
+  if (!html) return '';
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  return div.textContent || div.innerText || '';
+}
+
+/**
+ * Fetch raw text/XML with server-side proxy and multi-proxy fallback
+ */
+export async function fetchTextWithFallback(url: string, timeoutMs: number = 7000): Promise<string> {
+  const trimmed = url.trim();
+
+  // 1. Try server-side proxy first (bypasses CORS, fast & reliable)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    const apiRes = await fetch('/api/podcast/feed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: trimmed }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (apiRes.ok) {
+      const text = await apiRes.text();
+      if (text && text.trim().length > 20) {
+        return text;
+      }
+    }
+  } catch (e) {
+    // Continue to client proxies if server API is unavailable
+  }
+
+  // 2. Client-side proxies fallback
+  const proxies = [
+    // Direct fetch (if CORS allowed)
+    trimmed,
+    // CorsProxy.io
+    `https://corsproxy.io/?url=${encodeURIComponent(trimmed)}`,
+    // AllOrigins Raw
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(trimmed)}`,
+    // Codetabs CORS proxy
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(trimmed)}`,
+  ];
+
+  let lastErrorMsg = '';
+
+  for (const proxyUrl of proxies) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+
+      const response = await fetch(proxyUrl, {
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/rss+xml, application/xml, text/xml, text/html, application/json, */*',
+        },
+      });
+      clearTimeout(timer);
+
+      if (response.ok) {
+        const text = await response.text();
+        if (text && text.trim().length > 20) {
+          return text;
+        }
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError' || (err?.message && err.message.toLowerCase().includes('abort'))) {
+        lastErrorMsg = 'მოთხოვნის დრო ამოიწურა';
+      } else {
+        lastErrorMsg = err?.message || '';
+      }
+    }
+  }
+
+  // 3. Fallback to rss2json if XML proxies fail
+  if (trimmed.includes('.xml') || trimmed.includes('.rss') || trimmed.includes('/feed')) {
+    try {
+      const rss2jsonUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(trimmed)}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const r2jResponse = await fetch(rss2jsonUrl, { signal: controller.signal });
+      clearTimeout(timer);
+
+      if (r2jResponse.ok) {
+        const json = await r2jResponse.json();
+        if (json.status === 'ok' && json.feed) {
+          return JSON.stringify(json);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  throw new Error(
+    lastErrorMsg && !lastErrorMsg.includes('abort')
+      ? `ბმულის ჩატვირთვა ვერ მოხერხდა: ${lastErrorMsg}`
+      : 'ბმულის ჩატვირთვა ვერ მოხერხდა. გადაამოწმეთ YouTube არხის/პოდკასტის ბმული ან ინტერნეტის კავშირი.'
+  );
+}
+
+/**
+ * Check if a URL is a YouTube channel, playlist, handle, or video link
+ */
+export function isYouTubeUrl(url: string): boolean {
+  const trimmed = url.trim();
+  return (
+    trimmed.startsWith('@') ||
+    /(?:youtube\.com|youtu\.be)\//i.test(trimmed) ||
+    /^UC[a-zA-Z0-9_-]{22}$/i.test(trimmed) ||
+    /^PL[a-zA-Z0-9_-]+$/i.test(trimmed)
+  );
+}
+
+/**
+ * Extract YouTube Channel ID or Playlist ID and return native YouTube XML feed URL
+ */
+export async function resolveYouTubeUrlToRss(url: string): Promise<string> {
+  let trimmed = url.trim();
+
+  if (trimmed.startsWith('@')) {
+    trimmed = `https://www.youtube.com/${trimmed}`;
+  } else if (/^youtube\.com/i.test(trimmed) || /^youtu\.be/i.test(trimmed) || /^m\.youtube\.com/i.test(trimmed)) {
+    trimmed = `https://${trimmed}`;
+  }
+
+  // 1. Direct YouTube XML feed URL
+  if (trimmed.includes('youtube.com/feeds/videos.xml')) {
+    return trimmed;
+  }
+
+  // 2. Direct channel_id URL (e.g. youtube.com/channel/UCxxxxxxxxxxxx or ?channel_id=UC...)
+  const channelIdMatch = trimmed.match(/channel\/(UC[a-zA-Z0-9_-]{22})/i) || trimmed.match(/channel_id=(UC[a-zA-Z0-9_-]{22})/i);
+  if (channelIdMatch && channelIdMatch[1]) {
+    return `https://www.youtube.com/feeds/videos.xml?channel_id=${channelIdMatch[1]}`;
+  }
+
+  // 3. YouTube Playlist URL (e.g. youtube.com/playlist?list=PL... or ?playlist_id=...)
+  const playlistMatch = trimmed.match(/[?&]list=([a-zA-Z0-9_-]+)/i) || trimmed.match(/playlist_id=([a-zA-Z0-9_-]+)/i);
+  if (playlistMatch && playlistMatch[1]) {
+    return `https://www.youtube.com/feeds/videos.xml?playlist_id=${playlistMatch[1]}`;
+  }
+
+  // 4. Try resolving via Server API (handles Handles, Videos, Fuzzy searches)
+  try {
+    const apiRes = await fetch('/api/podcast/resolve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: trimmed }),
+    });
+
+    if (apiRes.ok) {
+      const data = await apiRes.json();
+      if (data.resolvedUrl) {
+        return data.resolvedUrl;
+      }
+    }
+  } catch (e) {
+    console.warn('Server YouTube resolve attempt failed, falling back to client proxy:', e);
+  }
+
+  // 5. Client-side fallback for YouTube Handle (@Handle) or Custom URL (/c/name or /user/name)
+  if (trimmed.includes('/@') || trimmed.includes('/c/') || trimmed.includes('/user/') || isYouTubeUrl(trimmed)) {
+    try {
+      const html = await fetchTextWithFallback(trimmed, 5000);
+
+      // Search for RSS link tag
+      const rssLinkMatch = html.match(/feeds\/videos\.xml\?channel_id=(UC[a-zA-Z0-9_-]{22})/i);
+      if (rssLinkMatch && rssLinkMatch[1]) {
+        return `https://www.youtube.com/feeds/videos.xml?channel_id=${rssLinkMatch[1]}`;
+      }
+
+      // Search for channelId in JSON/HTML
+      const cidMatch =
+        html.match(/"channelId"\s*:\s*"(UC[a-zA-Z0-9_-]{22})"/i) ||
+        html.match(/itemprop="channelId"\s+content="(UC[a-zA-Z0-9_-]{22})"/i) ||
+        html.match(/"browseId"\s*:\s*"(UC[a-zA-Z0-9_-]{22})"/i) ||
+        html.match(/href="https:\/\/www\.youtube\.com\/channel\/(UC[a-zA-Z0-9_-]{22})"/i);
+
+      if (cidMatch && cidMatch[1]) {
+        return `https://www.youtube.com/feeds/videos.xml?channel_id=${cidMatch[1]}`;
+      }
+    } catch (e) {
+      console.warn('Client-side YouTube channel resolution fallback failed:', e);
+    }
+  }
+
+  return trimmed;
+}
+
+/**
+ * Check if the URL is an Apple Podcasts URL and resolve to RSS feedUrl
+ */
+export async function resolveApplePodcastUrl(url: string): Promise<string> {
+  const appleMatch = url.match(/id(\d+)/);
+  if (appleMatch && appleMatch[1]) {
+    const id = appleMatch[1];
+    const lookupUrl = `https://itunes.apple.com/lookup?id=${id}&entity=podcast`;
+    try {
+      const resp = await fetch(lookupUrl);
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.results && data.results.length > 0 && data.results[0].feedUrl) {
+          return data.results[0].feedUrl;
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to resolve Apple podcast lookup:', e);
+    }
+  }
+  return url;
+}
+
+/**
+ * Resolve Spotify podcast/episode link by finding its public open RSS feed via oEmbed and Directory Lookup
+ */
+export async function resolveSpotifyPodcastUrl(url: string): Promise<string> {
+  try {
+    const oembedUrl = `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`;
+    const resp = await fetch(oembedUrl);
+    if (resp.ok) {
+      const data = await resp.json();
+      const title = data.title || '';
+      const author = data.author_name || '';
+      
+      const cleanSearchQuery = (title || author).replace(/\s*\|.*$/, '').replace(/-\s*Episode.*$/i, '').trim();
+      
+      if (cleanSearchQuery) {
+        const results = await searchApplePodcasts(cleanSearchQuery);
+        if (results && results.length > 0) {
+          const bestMatch = results.find(r => 
+            r.collectionName.toLowerCase().includes(cleanSearchQuery.toLowerCase()) || 
+            cleanSearchQuery.toLowerCase().includes(r.collectionName.toLowerCase())
+          ) || results[0];
+
+          if (bestMatch && bestMatch.feedUrl) {
+            return bestMatch.feedUrl;
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Spotify podcast resolution attempt failed:', err);
+  }
+
+  throw new Error('Spotify-ს ეს პოდკასტი დაცულია Spotify DRM-ით ან მხოლოდ მათ აპლიკაციაშია ექსკლუზიური. სცადეთ პოდკასტის სახელის მოძიება „ძიება“ ჩანართში.');
+}
+
+/**
+ * Resolve SoundCloud URL to RSS or audio
+ */
+export async function resolveSoundCloudUrl(url: string): Promise<string> {
+  if (url.includes('feeds.soundcloud.com/users/')) {
+    return url;
+  }
+  try {
+    const oembedUrl = `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`;
+    const resp = await fetch(oembedUrl);
+    if (resp.ok) {
+      const data = await resp.json();
+      const title = (data.title || data.author_name || '').replace(/by.*$/i, '').trim();
+      if (title) {
+        const results = await searchApplePodcasts(title);
+        if (results.length > 0 && results[0].feedUrl) {
+          return results[0].feedUrl;
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('SoundCloud resolve error:', e);
+  }
+  return url;
+}
+
+/**
+ * Universal podcast URL resolver (YouTube Channel/Playlist, Apple, Spotify, SoundCloud, Anchor, PocketCasts, RSS)
+ */
+export async function resolveUniversalPodcastUrl(url: string): Promise<{ resolvedUrl: string; isYouTube: boolean }> {
+  const trimmed = url.trim();
+
+  // 1. YouTube Channel / Playlist Link
+  if (isYouTubeUrl(trimmed)) {
+    const ytFeed = await resolveYouTubeUrlToRss(trimmed);
+    return { resolvedUrl: ytFeed, isYouTube: true };
+  }
+
+  // 2. Spotify Link
+  if (/spotify\.com\/(show|episode)/i.test(trimmed)) {
+    const resolved = await resolveSpotifyPodcastUrl(trimmed);
+    return { resolvedUrl: resolved, isYouTube: false };
+  }
+
+  // 3. Apple Podcasts Link
+  if (/podcasts\.apple\.com/i.test(trimmed) || /itunes\.apple\.com/i.test(trimmed)) {
+    const resolved = await resolveApplePodcastUrl(trimmed);
+    return { resolvedUrl: resolved, isYouTube: false };
+  }
+
+  // 4. SoundCloud Link
+  if (/soundcloud\.com/i.test(trimmed)) {
+    const resolved = await resolveSoundCloudUrl(trimmed);
+    return { resolvedUrl: resolved, isYouTube: false };
+  }
+
+  // 5. Anchor.fm / Spotify for Podcasters
+  if (/anchor\.fm\/[^\/]+(\/podcast\/rss)?$/i.test(trimmed)) {
+    if (!trimmed.includes('/podcast/rss')) {
+      const user = trimmed.replace(/\/$/, '').split('/').pop();
+      return { resolvedUrl: `https://anchor.fm/s/${user}/podcast/rss`, isYouTube: false };
+    }
+  }
+
+  return { resolvedUrl: trimmed, isYouTube: false };
+}
+
+/**
+ * Search podcasts via iTunes Podcast Directory API
+ */
+export async function searchApplePodcasts(term: string): Promise<Array<{
+  collectionId: number;
+  collectionName: string;
+  artistName: string;
+  artworkUrl600: string;
+  feedUrl: string;
+  genres?: string[];
+  trackCount?: number;
+}>> {
+  if (!term.trim()) return [];
+  try {
+    const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(term.trim())}&entity=podcast&limit=25`;
+    const resp = await fetch(searchUrl);
+    if (resp.ok) {
+      const data = await resp.json();
+      return (data.results || []).filter((item: any) => Boolean(item.feedUrl));
+    }
+  } catch (err) {
+    console.warn('Podcast search failed:', err);
+  }
+  return [];
+}
+
+/**
+ * Parse YouTube XML (Atom) Feed into Podcast structure
+ */
+function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
+  const feed = xmlDoc.querySelector('feed');
+  if (!feed) {
+    throw new Error('YouTube არხის მონაცემების დამუშავება ვერ მოხერხდა.');
+  }
+
+  const podcastId = `yt_channel_${Math.abs(hashString(feedUrl))}`;
+  const title = feed.querySelector('title')?.textContent?.trim() || 'YouTube პოდკასტი';
+  const author = feed.querySelector('author > name')?.textContent?.trim() || 'YouTube არხი';
+  
+  const entries = Array.from(xmlDoc.querySelectorAll('entry'));
+  const episodes: PodcastEpisode[] = [];
+
+  let channelArtwork = 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&auto=format&fit=crop&q=80';
+
+  entries.forEach((entry, idx) => {
+    // Extract YouTube Video ID
+    let videoId = entry.querySelector('yt\\:videoId, videoId')?.textContent?.trim() || '';
+    if (!videoId) {
+      const idElem = entry.querySelector('id')?.textContent?.trim() || '';
+      const match = idElem.match(/video:([a-zA-Z0-9_-]{11})/);
+      if (match) videoId = match[1];
+    }
+    if (!videoId) return;
+
+    const epTitle = entry.querySelector('title')?.textContent?.trim() || `ვიდეო ეპიზოდი #${entries.length - idx}`;
+    
+    // Description from media:group > media:description
+    const descElem = entry.querySelector('media\\:group > media\\:description, media\\:description, summary');
+    const epDesc = stripHtml(descElem?.textContent?.trim() || '');
+
+    // Thumbnail from media:group > media:thumbnail
+    const thumbElem = entry.querySelector('media\\:group > media\\:thumbnail, media\\:thumbnail');
+    const thumbUrl = thumbElem?.getAttribute('url') || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+
+    if (idx === 0 && thumbUrl) {
+      channelArtwork = thumbUrl;
+    }
+
+    // Published date
+    const pubElem = entry.querySelector('published, updated');
+    let publishedAt = '';
+    if (pubElem?.textContent) {
+      const d = new Date(pubElem.textContent.trim());
+      if (!isNaN(d.getTime())) {
+        publishedAt = d.toLocaleDateString('ka-GE', { year: 'numeric', month: 'short', day: 'numeric' });
+      }
+    }
+
+    episodes.push({
+      id: `yt_${videoId}`,
+      podcastId,
+      podcastTitle: title,
+      podcastArtwork: thumbUrl,
+      title: epTitle,
+      description: epDesc || `YouTube პოდკასტი / ვიდეო ეპიზოდი: https://youtube.com/watch?v=${videoId}`,
+      audioUrl: `https://www.youtube.com/watch?v=${videoId}`,
+      publishedAt: publishedAt || 'ახლახან',
+      duration: 0, // Duration will sync from YouTube player
+      durationFormatted: 'YouTube',
+      youtubeVideoId: videoId,
+      sourceType: 'youtube',
+    });
+  });
+
+  if (episodes.length === 0) {
+    throw new Error('მოცემულ YouTube არხზე ვიდეოები ვერ მოიძებნა.');
+  }
+
+  return {
+    id: podcastId,
+    feedUrl,
+    title,
+    author,
+    description: `YouTube პოდკასტ არხი: ${title} (${episodes.length} ეპიზოდი)`,
+    artwork: channelArtwork,
+    category: 'YouTube პოდკასტი',
+    sourceType: 'youtube',
+    lastUpdated: Date.now(),
+    episodesCount: episodes.length,
+    episodes,
+  };
+}
+
+/**
+ * Parse an RSS feed or direct audio URL into a unified Podcast object
+ */
+export async function parsePodcastFeed(inputUrl: string): Promise<Podcast> {
+  const trimmedUrl = inputUrl.trim();
+  if (!trimmedUrl) {
+    throw new Error('გთხოვთ შეიყვანოთ სწორი ბმული');
+  }
+
+  // 1. Direct audio file URL (.mp3, .m4a, .aac, .ogg, .wav)
+  const isDirectAudio = /\.(mp3|m4a|aac|ogg|wav)(\?.*)?$/i.test(trimmedUrl);
+  if (isDirectAudio) {
+    const fileName = trimmedUrl.split('/').pop()?.split('?')[0] || 'აუდიო ჩანაწერი';
+    const cleanTitle = decodeURIComponent(fileName.replace(/\.(mp3|m4a|aac|ogg|wav)$/i, '').replace(/[-_]/g, ' '));
+    const episodeId = `direct_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const podcastId = `podcast_${Date.now()}`;
+
+    const episode: PodcastEpisode = {
+      id: episodeId,
+      podcastId,
+      podcastTitle: 'პირდაპირი აუდიო',
+      podcastArtwork: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop&q=80',
+      title: cleanTitle,
+      description: `პირდაპირი აუდიო ფაილი: ${trimmedUrl}`,
+      audioUrl: trimmedUrl,
+      publishedAt: new Date().toLocaleDateString('ka-GE'),
+      duration: 0,
+      durationFormatted: '',
+      sourceType: 'direct',
+    };
+
+    return {
+      id: podcastId,
+      feedUrl: trimmedUrl,
+      title: cleanTitle,
+      author: 'პირდაპირი აუდიო',
+      description: 'პირდაპირი აუდიო ბმულით დამატებული ეპიზოდი',
+      artwork: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop&q=80',
+      category: 'აუდიო',
+      sourceType: 'direct',
+      lastUpdated: Date.now(),
+      episodesCount: 1,
+      episodes: [episode],
+    };
+  }
+
+  // 2. Try Server-side Resolve & Fetch First
+  try {
+    const apiRes = await fetch('/api/podcast/resolve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: trimmedUrl }),
+    });
+
+    if (apiRes.ok) {
+      const data = await apiRes.json();
+      if (data.xml && typeof data.xml === 'string' && data.xml.trim().length > 20) {
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(data.xml, 'application/xml');
+        const parseError = xmlDoc.querySelector('parsererror');
+        if (!parseError) {
+          return parseRssOrAtomDoc(xmlDoc, data.resolvedUrl || trimmedUrl, data.isYouTube || false);
+        }
+      }
+      if (data.resolvedUrl) {
+        const { isYouTube } = await resolveUniversalPodcastUrl(data.resolvedUrl);
+        const rawData = await fetchTextWithFallback(data.resolvedUrl);
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(rawData, 'application/xml');
+        const parseError = xmlDoc.querySelector('parsererror');
+        if (!parseError) {
+          return parseRssOrAtomDoc(xmlDoc, data.resolvedUrl, isYouTube);
+        }
+      }
+    } else {
+      const errJson = await apiRes.json().catch(() => null);
+      if (errJson?.error) {
+        // If server gave a specific error (e.g. invalid handle or channel not found), throw it clearly
+        throw new Error(errJson.error);
+      }
+    }
+  } catch (e: any) {
+    if (e?.message && !e.message.includes('fetch') && !e.message.includes('NetworkError') && !e.message.includes('abort')) {
+      throw e;
+    }
+    console.warn('Server resolve failed, falling back to client parser:', e);
+  }
+
+  // 3. Fallback: Resolve multi-platform podcast URLs via client (YouTube, Apple, Spotify, SoundCloud, Anchor, RSS)
+  const { resolvedUrl, isYouTube } = await resolveUniversalPodcastUrl(trimmedUrl);
+
+  // Fetch raw content
+  const rawData = await fetchTextWithFallback(resolvedUrl);
+
+  // If rss2json JSON fallback returned
+  if (rawData.startsWith('{') && rawData.includes('"feed"')) {
+    try {
+      const json = JSON.parse(rawData);
+      const feed = json.feed;
+      const items = json.items || [];
+      const podcastId = `pod_${Math.abs(hashString(resolvedUrl))}`;
+
+      const episodes: PodcastEpisode[] = items.map((item: any, idx: number) => {
+        const audioUrl = item.enclosure?.link || item.link || '';
+        const durSec = typeof item.enclosure?.duration === 'number' ? item.enclosure.duration : parseDurationString(item.enclosure?.duration);
+        return {
+          id: item.guid || `${podcastId}_ep_${idx}`,
+          podcastId,
+          podcastTitle: feed.title || 'პოდკასტი',
+          podcastArtwork: item.thumbnail || feed.image || '',
+          title: item.title || `ეპიზოდი #${items.length - idx}`,
+          description: stripHtml(item.description || item.content || ''),
+          audioUrl,
+          publishedAt: item.pubDate ? new Date(item.pubDate).toLocaleDateString('ka-GE') : '',
+          duration: durSec,
+          durationFormatted: formatDuration(durSec),
+          sourceType: 'rss',
+        };
+      }).filter((ep: PodcastEpisode) => Boolean(ep.audioUrl));
+
+      if (episodes.length > 0) {
+        return {
+          id: podcastId,
+          feedUrl: resolvedUrl,
+          title: feed.title || 'პოდკასტი',
+          author: feed.author || '',
+          description: stripHtml(feed.description || ''),
+          artwork: feed.image || 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop&q=80',
+          lastUpdated: Date.now(),
+          sourceType: 'rss',
+          episodesCount: episodes.length,
+          episodes,
+        };
+      }
+    } catch (e) {
+      console.warn('JSON parsing fallback failed:', e);
+    }
+  }
+
+  // Parse XML via DOMParser
+  const parser = new DOMParser();
+  const xmlDoc = parser.parseFromString(rawData, 'application/xml');
+
+  // Check parsing error
+  const parseError = xmlDoc.querySelector('parsererror');
+  if (parseError) {
+    // Try text/html parser if application/xml errored
+    const htmlParser = new DOMParser();
+    const htmlDoc = htmlParser.parseFromString(rawData, 'text/html');
+    if (htmlDoc.querySelector('rss, channel, feed, entry')) {
+      // Continue with htmlDoc
+      return parseRssOrAtomDoc(htmlDoc, resolvedUrl, isYouTube);
+    }
+    throw new Error('RSS Feed-ის სტრუქტურის დამუშავება ვერ მოხერხდა. გადაამოწმეთ ბმული.');
+  }
+
+  return parseRssOrAtomDoc(xmlDoc, resolvedUrl, isYouTube);
+}
+
+function parseRssOrAtomDoc(xmlDoc: Document, feedUrl: string, isYouTubeHint: boolean): Podcast {
+  // If it is a YouTube Atom Feed (<feed> with <yt:videoId> or author youtube)
+  const isYouTubeFeed = isYouTubeHint || 
+                        Boolean(xmlDoc.querySelector('yt\\:videoId, videoId')) || 
+                        feedUrl.includes('youtube.com/feeds/videos.xml');
+
+  if (isYouTubeFeed) {
+    return parseYouTubeAtomFeed(xmlDoc, feedUrl);
+  }
+
+  const channel = xmlDoc.querySelector('channel') || xmlDoc.querySelector('feed');
+  if (!channel) {
+    throw new Error('არასწორი RSS ფორმატი: Channel ვერ მოიძებნა.');
+  }
+
+  const podcastId = `pod_${Math.abs(hashString(feedUrl))}`;
+
+  // Channel Title
+  const titleElem = channel.querySelector('title');
+  const title = titleElem ? titleElem.textContent?.trim() || 'პოდკასტი' : 'პოდკასტი';
+
+  // Description
+  const descElem = channel.querySelector('description') || channel.querySelector('itunes\\:summary, summary');
+  const description = stripHtml(descElem?.textContent?.trim() || '');
+
+  // Author
+  const authorElem = channel.querySelector('itunes\\:author, author, managingEditor, name');
+  const author = authorElem?.textContent?.trim() || '';
+
+  // Artwork
+  let artwork = '';
+  const itunesImage = channel.querySelector('itunes\\:image');
+  if (itunesImage && itunesImage.getAttribute('href')) {
+    artwork = itunesImage.getAttribute('href') || '';
+  } else {
+    const imgUrlElem = channel.querySelector('image > url, icon, logo');
+    if (imgUrlElem) {
+      artwork = imgUrlElem.textContent?.trim() || '';
+    }
+  }
+  if (!artwork) {
+    artwork = 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop&q=80';
+  }
+
+  // Category
+  const categoryElem = channel.querySelector('itunes\\:category, category');
+  const category = categoryElem?.getAttribute('text') || categoryElem?.textContent?.trim() || 'ზოგადი';
+
+  // Parse Episodes (<item> or <entry>)
+  const items = Array.from(xmlDoc.querySelectorAll('item, entry'));
+  const episodes: PodcastEpisode[] = [];
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+
+    // Enclosure audio URL
+    const enclosure = item.querySelector('enclosure');
+    let audioUrl = enclosure?.getAttribute('url') || '';
+
+    // If no enclosure, check link or media:content
+    if (!audioUrl) {
+      const mediaContent = item.querySelector('media\\:content');
+      audioUrl = mediaContent?.getAttribute('url') || '';
+    }
+
+    if (!audioUrl) {
+      const linkElem = item.querySelector('link');
+      const href = linkElem?.getAttribute('href') || linkElem?.textContent?.trim() || '';
+      if (/\.(mp3|m4a|aac|ogg|wav)/i.test(href)) {
+        audioUrl = href;
+      }
+    }
+
+    // Check if item is a YouTube video entry
+    const ytVideoId = item.querySelector('yt\\:videoId, videoId')?.textContent?.trim();
+    if (!audioUrl && ytVideoId) {
+      audioUrl = `https://www.youtube.com/watch?v=${ytVideoId}`;
+    }
+
+    if (!audioUrl) continue; // Skip items without playable audio or video
+
+    const epTitleElem = item.querySelector('title');
+    const epTitle = epTitleElem?.textContent?.trim() || `ეპიზოდი #${items.length - i}`;
+
+    const epDescElem = item.querySelector('description') || item.querySelector('itunes\\:summary, summary, content\\:encoded, media\\:description');
+    const epDesc = stripHtml(epDescElem?.textContent?.trim() || '');
+
+    const guidElem = item.querySelector('guid') || item.querySelector('id');
+    const epId = guidElem?.textContent?.trim() || `${podcastId}_ep_${i}`;
+
+    const pubDateElem = item.querySelector('pubDate') || item.querySelector('published') || item.querySelector('updated');
+    let publishedAt = '';
+    if (pubDateElem?.textContent) {
+      const date = new Date(pubDateElem.textContent.trim());
+      if (!isNaN(date.getTime())) {
+        publishedAt = date.toLocaleDateString('ka-GE', { year: 'numeric', month: 'short', day: 'numeric' });
+      } else {
+        publishedAt = pubDateElem.textContent.trim().substring(0, 16);
+      }
+    }
+
+    const durationElem = item.querySelector('itunes\\:duration');
+    const durSec = parseDurationString(durationElem?.textContent);
+
+    let epArtwork = artwork;
+    const epImageElem = item.querySelector('itunes\\:image, media\\:thumbnail');
+    if (epImageElem) {
+      epArtwork = epImageElem.getAttribute('href') || epImageElem.getAttribute('url') || artwork;
+    }
+
+    episodes.push({
+      id: epId,
+      podcastId,
+      podcastTitle: title,
+      podcastArtwork: epArtwork,
+      title: epTitle,
+      description: epDesc,
+      audioUrl,
+      publishedAt,
+      duration: durSec,
+      durationFormatted: formatDuration(durSec),
+      youtubeVideoId: ytVideoId || undefined,
+      sourceType: ytVideoId ? 'youtube' : 'rss',
+    });
+  }
+
+  if (episodes.length === 0) {
+    throw new Error('მოცემულ RSS Feed-ში აუდიო ეპიზოდები ვერ მოიძებნა.');
+  }
+
+  return {
+    id: podcastId,
+    feedUrl,
+    title,
+    author,
+    description,
+    artwork,
+    category,
+    sourceType: 'rss',
+    lastUpdated: Date.now(),
+    episodesCount: episodes.length,
+    episodes,
+  };
+}
+
+function hashString(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = (hash << 5) - hash + char;
+    hash |= 0;
+  }
+  return hash;
+}

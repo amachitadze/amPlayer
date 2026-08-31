@@ -1,6 +1,6 @@
 {
   "name": "avma play",
-  "description": "მაღალი დონის მინიმალისტური მულტი-პლეიერი (YouTube, რადიო, ლოკალური ფაილები) PWA მხარდაჭერით.",
+  "description": "მაღალი დონის მინიმალისტური მულტი-პლეიერი (YouTube Music, რადიო, პოდკასტები, ლოკალური ფაილები) PWA მხარდაჭერით.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

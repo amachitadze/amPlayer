@@ -7,6 +7,7 @@ import { InstallPrompt } from './components/InstallPrompt';
 import { LandingPage } from './components/LandingPage';
 import { RadioPage } from './components/RadioPage';
 import { WorldRadioPage } from './components/WorldRadioPage';
+import { PodcastPage } from './components/PodcastPage';
 import { useStore } from './store/useStore';
 
 /**
@@ -22,6 +23,7 @@ export default function App() {
   const appMode = useStore((state) => state.appMode);
   const setAppMode = useStore((state) => state.setAppMode);
   const setIsPlaying = useStore((state) => state.setIsPlaying);
+  const setPodcastIsPlaying = useStore((state) => state.setPodcastIsPlaying);
   const sleepTimerEndTime = useStore((state) => state.sleepTimerEndTime);
   const setSleepTimer = useStore((state) => state.setSleepTimer);
 
@@ -31,15 +33,13 @@ export default function App() {
     const interval = setInterval(() => {
       if (Date.now() >= sleepTimerEndTime) {
         setIsPlaying(false);
+        setPodcastIsPlaying(false);
         setSleepTimer(null);
-        // If we are in radio mode, we might need a way to stop it. 
-        // But RadioPage is a separate route. 
-        // We'll rely on global state or event if needed.
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [sleepTimerEndTime, setIsPlaying, setSleepTimer]);
+  }, [sleepTimerEndTime, setIsPlaying, setPodcastIsPlaying, setSleepTimer]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -59,13 +59,17 @@ export default function App() {
       // Look for a YouTube link in the shared text
       const ytMatch = fullText.match(/https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/\S+/);
       const sharedUrl = ytMatch ? ytMatch[0] : null;
+
+      // Check if it's a podcast link
+      const podcastMatch = fullText.match(/https?:\/\/(?:podcasts\.apple\.com|\S+\.xml|\S+\.rss|\S+\.mp3|\S+feed\S+)/i);
       
       if (sharedUrl) {
         setInitialShareUrl(sharedUrl);
         setAppMode('youtube');
         setIsAddOpen(true);
-        
-        // Clean up the URL state
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else if (podcastMatch) {
+        setAppMode('podcast');
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     };
@@ -73,12 +77,17 @@ export default function App() {
     handleShare();
   }, [setAppMode]);
 
-  // Stop YouTube playback when entering Radio or World Radio mode
+  // Stop playback when entering different modes
   useEffect(() => {
     if (appMode === 'radio' || appMode === 'world_radio') {
       setIsPlaying(false);
+      setPodcastIsPlaying(false);
+    } else if (appMode === 'podcast') {
+      setIsPlaying(false);
+    } else if (appMode === 'youtube' || appMode === 'local') {
+      setPodcastIsPlaying(false);
     }
-  }, [appMode, setIsPlaying]);
+  }, [appMode, setIsPlaying, setPodcastIsPlaying]);
 
   if (appMode === 'selection') {
     return <LandingPage />;
@@ -96,6 +105,14 @@ export default function App() {
     return (
       <div className="h-screen w-full overflow-hidden">
         <WorldRadioPage onBack={() => setAppMode('selection')} />
+      </div>
+    );
+  }
+
+  if (appMode === 'podcast') {
+    return (
+      <div className="h-screen w-full overflow-hidden">
+        <PodcastPage onBack={() => setAppMode('selection')} />
       </div>
     );
   }

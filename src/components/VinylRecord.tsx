@@ -59,7 +59,7 @@ export interface VinylRecordProps {
   sizeClassName?: string;
 }
 
-export const VinylRecord: React.FC<VinylRecordProps> = ({ 
+export const VinylRecord: React.FC<VinylRecordProps> = React.memo(({ 
   isPlaying, 
   isBuffering,
   bgImage = DEFAULT_VINYL_IMAGES.bgImage,
@@ -88,18 +88,6 @@ export const VinylRecord: React.FC<VinylRecordProps> = ({
       transition={{ duration: 0.4, ease: "easeOut" }}
       className={`relative shrink-0 aspect-square mx-auto flex items-center justify-center select-none overflow-hidden ${sizeClassName}`}
     >
-      {/* Keyframes for continuous smooth disk spinning */}
-      <style>{`
-        @keyframes vinyl-spin-animation {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
-        }
-      `}</style>
-
       {/* 1. Permanent Disk Background Base */}
       <img
         src={bgImage}
@@ -163,6 +151,8 @@ export const VinylRecord: React.FC<VinylRecordProps> = ({
       />
     </motion.div>
   );
-};
+});
+
+VinylRecord.displayName = 'VinylRecord';
 
 
