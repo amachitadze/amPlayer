@@ -287,10 +287,47 @@ export async function resolveYouTubeUrlToRss(url: string): Promise<string> {
       }
     }
   } catch (e) {
-    console.warn('Server YouTube resolve attempt failed, falling back to client proxy:', e);
+    console.warn('Server YouTube resolve attempt failed, falling back to client resolvers:', e);
   }
 
-  // 5. Client-side fallback for YouTube Handle (@Handle) or Custom URL (/c/name or /user/name)
+  // 5. High-speed Invidious & Public Mirrors Resolver (for handles like @Sasha-Katsman)
+  const handleMatch = trimmed.match(/@([a-zA-Z0-9_\-\u10A0-\u10FF\.]+)/);
+  if (handleMatch && handleMatch[1]) {
+    const cleanHandle = handleMatch[1];
+    const mirrors = [
+      `https://invidious.jing.rocks/api/v1/channels/@${encodeURIComponent(cleanHandle)}`,
+      `https://invidious.nerdvpn.de/api/v1/channels/@${encodeURIComponent(cleanHandle)}`,
+      `https://iv.ggtyler.dev/api/v1/channels/@${encodeURIComponent(cleanHandle)}`,
+      `https://invidious.private.coffee/api/v1/channels/@${encodeURIComponent(cleanHandle)}`,
+      `https://inv.nadeko.net/api/v1/channels/@${encodeURIComponent(cleanHandle)}`,
+    ];
+
+    try {
+      const mirrorPromises = mirrors.map(async (mirrorUrl) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2500);
+        try {
+          const res = await fetch(mirrorUrl, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            const cid = data.authorId || data.channelId || data.id;
+            if (cid && /^UC[a-zA-Z0-9_-]{22}$/.test(cid)) {
+              return `https://www.youtube.com/feeds/videos.xml?channel_id=${cid}`;
+            }
+          }
+        } catch {}
+        throw new Error('Mirror failed');
+      });
+
+      const resolvedFromMirror = await Promise.any(mirrorPromises);
+      if (resolvedFromMirror) {
+        return resolvedFromMirror;
+      }
+    } catch {}
+  }
+
+  // 6. Client-side fallback for YouTube Handle (@Handle) or Custom URL (/c/name or /user/name)
   if (trimmed.includes('/@') || trimmed.includes('/c/') || trimmed.includes('/user/') || isYouTubeUrl(trimmed)) {
     try {
       const html = await fetchTextWithFallback(trimmed, 5000);
@@ -306,7 +343,8 @@ export async function resolveYouTubeUrlToRss(url: string): Promise<string> {
         html.match(/"channelId"\s*:\s*"(UC[a-zA-Z0-9_-]{22})"/i) ||
         html.match(/itemprop="channelId"\s+content="(UC[a-zA-Z0-9_-]{22})"/i) ||
         html.match(/"browseId"\s*:\s*"(UC[a-zA-Z0-9_-]{22})"/i) ||
-        html.match(/href="https:\/\/www\.youtube\.com\/channel\/(UC[a-zA-Z0-9_-]{22})"/i);
+        html.match(/href="https:\/\/www\.youtube\.com\/channel\/(UC[a-zA-Z0-9_-]{22})"/i) ||
+        html.match(/\/channel\/(UC[a-zA-Z0-9_-]{22})/i);
 
       if (cidMatch && cidMatch[1]) {
         return `https://www.youtube.com/feeds/videos.xml?channel_id=${cidMatch[1]}`;
@@ -317,6 +355,71 @@ export async function resolveYouTubeUrlToRss(url: string): Promise<string> {
   }
 
   return trimmed;
+}
+
+export interface YouTubeRssConversionResult {
+  originalInput: string;
+  rssUrl: string;
+  channelId?: string;
+  playlistId?: string;
+  channelTitle?: string;
+  channelArtwork?: string;
+}
+
+/**
+ * High-level converter: Takes any YouTube Handle (@name), Channel URL, or Video URL,
+ * and converts it into the permanent official YouTube XML / RSS Feed URL.
+ */
+export async function convertYouTubeHandleToRss(input: string): Promise<YouTubeRssConversionResult> {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    throw new Error('გთხოვთ შეიყვანოთ YouTube არხის ბმული ან handle (მაგ: @Sasha-Katsman)');
+  }
+
+  // 1. Resolve RSS URL using our multi-tier resolver
+  const rssUrl = await resolveYouTubeUrlToRss(trimmed);
+
+  const channelIdMatch = rssUrl.match(/channel_id=(UC[a-zA-Z0-9_-]{22})/i);
+  const playlistIdMatch = rssUrl.match(/playlist_id=([a-zA-Z0-9_-]+)/i);
+
+  const channelId = channelIdMatch ? channelIdMatch[1] : undefined;
+  const playlistId = playlistIdMatch ? playlistIdMatch[1] : undefined;
+
+  let channelTitle: string | undefined;
+  let channelArtwork: string | undefined;
+
+  // Try fetching feed snippet to extract channel title and author
+  try {
+    const rawXml = await fetchTextWithFallback(rssUrl, 4000);
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(rawXml, 'application/xml');
+    
+    const titleEl = doc.querySelector('feed > title') || doc.querySelector('channel > title');
+    if (titleEl && titleEl.textContent) {
+      channelTitle = titleEl.textContent.trim();
+    }
+
+    const authorEl = doc.querySelector('feed > author > name');
+    if (!channelTitle && authorEl && authorEl.textContent) {
+      channelTitle = authorEl.textContent.trim();
+    }
+
+    const iconEl = doc.querySelector('feed > icon') || doc.querySelector('feed > logo') || doc.querySelector('channel > image > url');
+    if (iconEl && iconEl.textContent) {
+      channelArtwork = iconEl.textContent.trim();
+    }
+  } catch (e) {
+    console.warn('Could not extract channel title preview:', e);
+  }
+
+  return {
+    originalInput: trimmed,
+    rssUrl,
+    channelId,
+    playlistId,
+    channelTitle: channelTitle || (channelId ? `YouTube არხი (${channelId.slice(0, 8)}...)` : undefined),
+    channelArtwork,
+  };
 }
 
 /**
@@ -645,17 +748,8 @@ export async function parsePodcastFeed(inputUrl: string): Promise<Podcast> {
           return parseRssOrAtomDoc(xmlDoc, data.resolvedUrl, isYouTube);
         }
       }
-    } else {
-      const errJson = await apiRes.json().catch(() => null);
-      if (errJson?.error) {
-        // If server gave a specific error (e.g. invalid handle or channel not found), throw it clearly
-        throw new Error(errJson.error);
-      }
     }
   } catch (e: any) {
-    if (e?.message && !e.message.includes('fetch') && !e.message.includes('NetworkError') && !e.message.includes('abort')) {
-      throw e;
-    }
     console.warn('Server resolve failed, falling back to client parser:', e);
   }
 

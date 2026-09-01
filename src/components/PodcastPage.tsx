@@ -54,6 +54,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   const [activeTab, setActiveTab] = useState<'my_podcasts' | 'latest_episodes' | 'explore' | 'favorites'>('explore');
   const [selectedPodcast, setSelectedPodcast] = useState<Podcast | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [addModalTab, setAddModalTab] = useState<'add' | 'converter'>('add');
   const [selectedEpisodeForDetails, setSelectedEpisodeForDetails] = useState<PodcastEpisode | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCatalogLanguage, setSelectedCatalogLanguage] = useState<'all' | 'ka' | 'es' | 'en'>('all');
@@ -625,10 +626,11 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
         {/* Drawer Content */}
         <div className="flex-1 flex flex-col min-h-0 py-2 overflow-hidden">
-          {/* Prominent Add Podcast Button at the very top of Drawer */}
-          <div className="px-3 pt-1 pb-3 border-b border-[var(--border-color)] shrink-0">
+          {/* Prominent Action Buttons at the very top of Drawer */}
+          <div className="px-3 pt-1 pb-3 border-b border-[var(--border-color)] shrink-0 space-y-1.5">
             <button
               onClick={() => {
+                setAddModalTab('add');
                 setIsMenuOpen(false);
                 setIsAddModalOpen(true);
               }}
@@ -636,6 +638,18 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
             >
               <Plus size={16} />
               <span>ახალი პოდკასტის დამატება</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setAddModalTab('converter');
+                setIsMenuOpen(false);
+                setIsAddModalOpen(true);
+              }}
+              className="w-full py-2 px-3.5 rounded-2xl bg-red-500/10 hover:bg-red-500/15 border border-red-500/20 active:scale-[0.99] text-red-500 text-xs font-bold flex items-center justify-center gap-2 transition-all"
+            >
+              <Rss size={15} className="text-red-500" />
+              <span>YouTube RSS კონვერტერი</span>
             </button>
           </div>
 
@@ -2092,6 +2106,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       {/* ADD PODCAST MODAL */}
       <AddPodcastModal
         isOpen={isAddModalOpen}
+        initialTab={addModalTab}
         onClose={() => setIsAddModalOpen(false)}
         onPodcastAdded={(pod) => {
           setSelectedPodcast(pod);
