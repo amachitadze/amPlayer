@@ -84,7 +84,7 @@ export const LandingPage: React.FC = () => {
         {/* Bento Grid — Perfectly Forming a Unified Cohesive Rectangle */}
         <div className="w-full grid grid-cols-2 gap-2.5 sm:gap-3.5 my-auto py-1">
           
-          {/* 1. YouTube Music — Top Hero Card (Full 2 Columns) */}
+          {/* 1. YouTube Music — Top Hero Card (Full 2 Columns with equal proportionate height) */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -93,41 +93,41 @@ export const LandingPage: React.FC = () => {
           >
             <div
               onClick={() => setAppMode(youtubeCat.id)}
-              className={`w-full group relative p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-[var(--surface)] ${youtubeCat.bgTint} border ${youtubeCat.borderColor} ${youtubeCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 overflow-hidden text-left active:scale-[0.99]`}
+              className={`w-full h-full min-h-[120px] sm:min-h-[135px] group relative p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-[var(--surface)] ${youtubeCat.bgTint} border ${youtubeCat.borderColor} ${youtubeCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
             >
-              {/* Left Box */}
-              <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-                <div className={`w-11 h-11 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl ${youtubeCat.iconBgColor} flex items-center justify-center shrink-0`}>
-                  {renderIcon(youtubeCat.iconType, true)}
+              {/* Card Top: Icon + Status Badge + Info Button */}
+              <div className="flex items-start justify-between gap-1.5 w-full">
+                <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${youtubeCat.iconBgColor} flex items-center justify-center shrink-0`}>
+                  {renderIcon(youtubeCat.iconType)}
                 </div>
 
-                <div className="flex flex-col min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm sm:text-base font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-red-500 transition-colors">
-                      {youtubeCat.title}
-                    </h2>
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${youtubeCat.badgeBg} ${youtubeCat.badgeText} border shrink-0`}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                      {youtubeCat.statusBadge}
-                    </span>
-                  </div>
-                  <p className="text-[11px] sm:text-xs text-[var(--text-muted)] opacity-85 truncate mt-0.5 font-normal">
-                    {youtubeCat.subtitle}
-                  </p>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className={`inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${youtubeCat.badgeBg} ${youtubeCat.badgeText} border`}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                    {youtubeCat.statusBadge}
+                  </span>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedCategory(youtubeCat);
+                    }}
+                    title="ინფორმაცია"
+                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-red-500/50 flex items-center justify-center transition-colors shrink-0"
+                  >
+                    <Info size={13} />
+                  </button>
                 </div>
               </div>
 
-              {/* Right: Info Button */}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedCategory(youtubeCat);
-                }}
-                title="ინფორმაცია"
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-red-500/50 flex items-center justify-center transition-colors shrink-0"
-              >
-                <Info size={15} />
-              </button>
+              {/* Card Bottom: Title & Subtitle */}
+              <div className="mt-2.5 sm:mt-3">
+                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-red-500 transition-colors">
+                  {youtubeCat.title}
+                </h3>
+                <p className="text-[10px] sm:text-[11px] text-[var(--text-muted)] opacity-80 truncate mt-0.5 font-normal">
+                  {youtubeCat.subtitle}
+                </p>
+              </div>
             </div>
           </motion.div>
 

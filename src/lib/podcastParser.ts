@@ -52,9 +52,84 @@ export function parseDurationString(durationStr?: string | null): number {
 
 export function stripHtml(html: string): string {
   if (!html) return '';
+  // Preserve line breaks for formatting descriptions & timestamps
+  const formatted = html
+    .replace(/<br\s*[\/]?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<\/div>/gi, '\n')
+    .replace(/<\/li>/gi, '\n');
   const div = document.createElement('div');
-  div.innerHTML = html;
-  return div.textContent || div.innerText || '';
+  div.innerHTML = formatted;
+  const raw = div.textContent || div.innerText || '';
+  return raw.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/**
+ * Robust XML child text extractor supporting namespaced tags (e.g. yt:videoId, media:description, itunes:summary)
+ */
+function getXmlNodeText(parent: Element, tagNames: string[]): string {
+  if (!parent) return '';
+  for (const tag of tagNames) {
+    // 1. By direct tag name
+    try {
+      const byTag = parent.getElementsByTagName(tag);
+      if (byTag && byTag.length > 0 && byTag[0].textContent?.trim()) {
+        return byTag[0].textContent.trim();
+      }
+    } catch {}
+
+    // 2. By iterating child elements with localName or ending with tag
+    try {
+      const all = parent.getElementsByTagName('*');
+      for (let i = 0; i < all.length; i++) {
+        const el = all[i];
+        if (
+          el.localName === tag ||
+          el.nodeName === tag ||
+          el.nodeName.endsWith(`:${tag}`) ||
+          el.nodeName.toLowerCase() === tag.toLowerCase()
+        ) {
+          if (el.textContent?.trim()) {
+            return el.textContent.trim();
+          }
+        }
+      }
+    } catch {}
+  }
+  return '';
+}
+
+/**
+ * Robust XML child attribute extractor
+ */
+function getXmlNodeAttr(parent: Element, tagNames: string[], attrName: string): string {
+  if (!parent) return '';
+  for (const tag of tagNames) {
+    try {
+      const byTag = parent.getElementsByTagName(tag);
+      if (byTag && byTag.length > 0) {
+        const val = byTag[0].getAttribute(attrName);
+        if (val) return val;
+      }
+    } catch {}
+
+    try {
+      const all = parent.getElementsByTagName('*');
+      for (let i = 0; i < all.length; i++) {
+        const el = all[i];
+        if (
+          el.localName === tag ||
+          el.nodeName === tag ||
+          el.nodeName.endsWith(`:${tag}`) ||
+          el.nodeName.toLowerCase() === tag.toLowerCase()
+        ) {
+          const val = el.getAttribute(attrName);
+          if (val) return val;
+        }
+      }
+    } catch {}
+  }
+  return '';
 }
 
 /**
@@ -399,15 +474,15 @@ export async function searchApplePodcasts(term: string): Promise<Array<{
  * Parse YouTube XML (Atom) Feed into Podcast structure
  */
 function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
-  const feed = xmlDoc.querySelector('feed');
+  const feed = xmlDoc.querySelector('feed') || xmlDoc.documentElement;
   if (!feed) {
     throw new Error('YouTube არხის მონაცემების დამუშავება ვერ მოხერხდა.');
   }
 
   const podcastId = `yt_channel_${Math.abs(hashString(feedUrl))}`;
-  const title = feed.querySelector('title')?.textContent?.trim() || 'YouTube პოდკასტი';
-  const author = feed.querySelector('author > name')?.textContent?.trim() || 'YouTube არხი';
-  
+  const title = getXmlNodeText(feed, ['title']) || 'YouTube პოდკასტი';
+  const author = getXmlNodeText(feed, ['author', 'name']) || 'YouTube არხი';
+
   const entries = Array.from(xmlDoc.querySelectorAll('entry'));
   const episodes: PodcastEpisode[] = [];
 
@@ -415,33 +490,47 @@ function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
 
   entries.forEach((entry, idx) => {
     // Extract YouTube Video ID
-    let videoId = entry.querySelector('yt\\:videoId, videoId')?.textContent?.trim() || '';
+    let videoId = getXmlNodeText(entry, ['yt:videoId', 'videoId']);
     if (!videoId) {
-      const idElem = entry.querySelector('id')?.textContent?.trim() || '';
-      const match = idElem.match(/video:([a-zA-Z0-9_-]{11})/);
+      const idText = getXmlNodeText(entry, ['id']);
+      const match = idText.match(/video:([a-zA-Z0-9_-]{11})/);
       if (match) videoId = match[1];
     }
     if (!videoId) return;
 
-    const epTitle = entry.querySelector('title')?.textContent?.trim() || `ვიდეო ეპიზოდი #${entries.length - idx}`;
-    
-    // Description from media:group > media:description
-    const descElem = entry.querySelector('media\\:group > media\\:description, media\\:description, summary');
-    const epDesc = stripHtml(descElem?.textContent?.trim() || '');
+    const epTitle = getXmlNodeText(entry, ['title']) || `ვიდეო ეპიზოდი #${entries.length - idx}`;
 
-    // Thumbnail from media:group > media:thumbnail
-    const thumbElem = entry.querySelector('media\\:group > media\\:thumbnail, media\\:thumbnail');
-    const thumbUrl = thumbElem?.getAttribute('url') || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+    // Description from media:group > media:description or summary or description
+    let rawDesc = getXmlNodeText(entry, ['media:description', 'description', 'summary']);
+    if (!rawDesc) {
+      const mediaGroup = entry.getElementsByTagName('media:group')[0];
+      if (mediaGroup) {
+        rawDesc = getXmlNodeText(mediaGroup, ['media:description', 'description', 'summary']);
+      }
+    }
+    const epDesc = stripHtml(rawDesc);
+
+    // Thumbnail from media:thumbnail or thumbnail
+    let thumbUrl = getXmlNodeAttr(entry, ['media:thumbnail', 'thumbnail'], 'url');
+    if (!thumbUrl) {
+      const mediaGroup = entry.getElementsByTagName('media:group')[0];
+      if (mediaGroup) {
+        thumbUrl = getXmlNodeAttr(mediaGroup, ['media:thumbnail', 'thumbnail'], 'url');
+      }
+    }
+    if (!thumbUrl && videoId) {
+      thumbUrl = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+    }
 
     if (idx === 0 && thumbUrl) {
       channelArtwork = thumbUrl;
     }
 
     // Published date
-    const pubElem = entry.querySelector('published, updated');
+    const pubText = getXmlNodeText(entry, ['published', 'updated']);
     let publishedAt = '';
-    if (pubElem?.textContent) {
-      const d = new Date(pubElem.textContent.trim());
+    if (pubText) {
+      const d = new Date(pubText);
       if (!isNaN(d.getTime())) {
         publishedAt = d.toLocaleDateString('ka-GE', { year: 'numeric', month: 'short', day: 'numeric' });
       }
@@ -451,9 +540,9 @@ function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
       id: `yt_${videoId}`,
       podcastId,
       podcastTitle: title,
-      podcastArtwork: thumbUrl,
+      podcastArtwork: thumbUrl || channelArtwork,
       title: epTitle,
-      description: epDesc || `YouTube პოდკასტი / ვიდეო ეპიზოდი: https://youtube.com/watch?v=${videoId}`,
+      description: epDesc || `YouTube პოდკასტი / ვიდეო: https://youtube.com/watch?v=${videoId}`,
       audioUrl: `https://www.youtube.com/watch?v=${videoId}`,
       publishedAt: publishedAt || 'ახლახან',
       duration: 0, // Duration will sync from YouTube player
@@ -472,7 +561,7 @@ function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
     feedUrl,
     title,
     author,
-    description: `YouTube პოდკასტ არხი: ${title} (${episodes.length} ეპიზოდი)`,
+    description: `YouTube არხი: ${title} (${episodes.length} ეპიზოდი)`,
     artwork: channelArtwork,
     category: 'YouTube პოდკასტი',
     sourceType: 'youtube',
@@ -722,11 +811,16 @@ function parseRssOrAtomDoc(xmlDoc: Document, feedUrl: string, isYouTubeHint: boo
 
     if (!audioUrl) continue; // Skip items without playable audio or video
 
-    const epTitleElem = item.querySelector('title');
-    const epTitle = epTitleElem?.textContent?.trim() || `ეპიზოდი #${items.length - i}`;
+    const epTitle = getXmlNodeText(item, ['title']) || `ეპიზოდი #${items.length - i}`;
 
-    const epDescElem = item.querySelector('description') || item.querySelector('itunes\\:summary, summary, content\\:encoded, media\\:description');
-    const epDesc = stripHtml(epDescElem?.textContent?.trim() || '');
+    const rawEpDesc = getXmlNodeText(item, [
+      'content:encoded',
+      'itunes:summary',
+      'description',
+      'summary',
+      'media:description',
+    ]);
+    const epDesc = stripHtml(rawEpDesc);
 
     const guidElem = item.querySelector('guid') || item.querySelector('id');
     const epId = guidElem?.textContent?.trim() || `${podcastId}_ep_${i}`;
@@ -742,13 +836,15 @@ function parseRssOrAtomDoc(xmlDoc: Document, feedUrl: string, isYouTubeHint: boo
       }
     }
 
-    const durationElem = item.querySelector('itunes\\:duration');
+    const durationElem = item.querySelector('itunes\\:duration') || item.getElementsByTagName('itunes:duration')[0];
     const durSec = parseDurationString(durationElem?.textContent);
 
     let epArtwork = artwork;
-    const epImageElem = item.querySelector('itunes\\:image, media\\:thumbnail');
-    if (epImageElem) {
-      epArtwork = epImageElem.getAttribute('href') || epImageElem.getAttribute('url') || artwork;
+    const epArtworkUrl =
+      getXmlNodeAttr(item, ['itunes:image', 'media:thumbnail', 'image'], 'href') ||
+      getXmlNodeAttr(item, ['itunes:image', 'media:thumbnail', 'image'], 'url');
+    if (epArtworkUrl) {
+      epArtwork = epArtworkUrl;
     }
 
     episodes.push({

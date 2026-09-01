@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, Play, Pause, Calendar, Clock, Heart, Share2, Rss } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Play, Pause, Calendar, Clock, Heart, Share2, Copy, Check, ExternalLink, Youtube, Radio } from 'lucide-react';
 import { motion } from 'motion/react';
 import { PodcastEpisode } from '../types/podcast';
 import { formatTime } from '../lib/podcastParser';
@@ -22,6 +22,7 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
 }) => {
   const podcastFavorites = useStore((state) => state.podcastFavorites);
   const togglePodcastFavorite = useStore((state) => state.togglePodcastFavorite);
+  const [copiedDesc, setCopiedDesc] = useState(false);
 
   if (!isOpen || !episode) return null;
 
@@ -39,6 +40,42 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
     } else {
       navigator.clipboard.writeText(episode.audioUrl);
     }
+  };
+
+  const handleCopyDescription = () => {
+    if (!episode.description) return;
+    navigator.clipboard.writeText(episode.description);
+    setCopiedDesc(true);
+    setTimeout(() => setCopiedDesc(false), 2000);
+  };
+
+  /**
+   * Parse description text and turn URLs into clickable links
+   */
+  const renderFormattedDescription = (text: string) => {
+    if (!text) return 'აღწერა ხელმისაწვდომი არ არის.';
+
+    // URL regex
+    const urlRegex = /(https?:\/\/[^\s]+)/g;
+    const parts = text.split(urlRegex);
+
+    return parts.map((part, index) => {
+      if (part.match(urlRegex)) {
+        return (
+          <a
+            key={index}
+            href={part}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-orange-500 hover:text-orange-600 underline break-all inline-flex items-center gap-0.5 mx-0.5"
+          >
+            <span>{part}</span>
+            <ExternalLink size={11} className="inline shrink-0" />
+          </a>
+        );
+      }
+      return <span key={index}>{part}</span>;
+    });
   };
 
   return (
@@ -63,12 +100,25 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
             <img
               src={episode.podcastArtwork}
               alt={episode.podcastTitle}
-              className="w-12 h-12 rounded-2xl object-cover shrink-0 bg-[var(--bg-main)]"
+              className="w-12 h-12 rounded-2xl object-cover shrink-0 bg-[var(--bg-main)] shadow-xs"
             />
             <div className="min-w-0">
-              <span className="text-[11px] font-bold text-orange-600 uppercase tracking-wider block truncate">
-                {episode.podcastTitle}
-              </span>
+              <div className="flex items-center gap-1.5 mb-0.5">
+                {episode.sourceType === 'youtube' || episode.youtubeVideoId ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-full">
+                    <Youtube size={12} />
+                    <span>YouTube</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-orange-500 bg-orange-500/10 px-2 py-0.5 rounded-full">
+                    <Radio size={12} />
+                    <span>RSS</span>
+                  </span>
+                )}
+                <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block truncate">
+                  {episode.podcastTitle}
+                </span>
+              </div>
               <h3 className="text-base font-bold truncate">{episode.title}</h3>
             </div>
           </div>
@@ -119,11 +169,26 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
         </div>
 
         {/* Scrollable Description / Notes */}
-        <div className="flex-1 overflow-y-auto my-3 pr-1 text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed space-y-3 font-normal whitespace-pre-wrap">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-main)]">
-            ეპიზოდის აღწერა & შენიშვნები
-          </h4>
-          <p>{episode.description || 'აღწერა ხელმისაწვდომი არ არის.'}</p>
+        <div className="flex-1 overflow-y-auto my-3 pr-1 text-xs sm:text-sm leading-relaxed space-y-2.5 font-normal">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-main)]">
+              ეპიზოდის აღწერა & შენიშვნები
+            </h4>
+            {episode.description && (
+              <button
+                onClick={handleCopyDescription}
+                className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-orange-500 transition-colors px-2 py-0.5 rounded-lg hover:bg-[var(--bg-main)]"
+                title="აღწერილობის კოპირება"
+              >
+                {copiedDesc ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                <span>{copiedDesc ? 'დაკოპირდა' : 'კოპირება'}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="whitespace-pre-wrap select-text bg-[var(--bg-main)] p-4 rounded-2xl border border-[var(--border-color)] text-[var(--text-main)]/90 text-xs sm:text-sm leading-relaxed font-normal">
+            {renderFormattedDescription(episode.description)}
+          </div>
         </div>
 
         {/* Play Button Footer */}
