@@ -60,6 +60,9 @@
 }
 
 @layer base {
+  html, body, #root {
+    @apply max-w-full overflow-x-hidden;
+  }
   body {
     @apply bg-[var(--bg-main)] text-[var(--text-main)] antialiased h-screen overflow-hidden transition-colors duration-300;
   }
