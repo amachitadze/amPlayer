@@ -3,8 +3,8 @@ import {
   Menu, X, Settings as SettingsIcon, Radio as RadioIcon, Radio, Globe, 
   Music4, FolderHeart, Home, Plus, Search, Play, Pause, RotateCcw, RotateCw, 
   Volume2, VolumeX, Heart, Info, Clock, Calendar, RefreshCw, 
-  Trash2, Moon, Rss, Sparkles, BookOpen, 
-  ListMusic, Check, ChevronRight, AlertCircle, Headphones, Timer, ArrowLeft, Filter,
+  Trash2, Moon, Rss, BookOpen, 
+  ListMusic, Check, ChevronRight, AlertCircle, Headphones, Timer, ArrowLeft,
   Video, VideoOff, CheckCircle, ExternalLink, Copy, Link2, Car
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -14,7 +14,6 @@ import { Podcast, PodcastEpisode } from '../types/podcast';
 import { formatTime, formatDuration, parsePodcastFeed } from '../lib/podcastParser';
 import { AddPodcastModal } from './AddPodcastModal';
 import { PodcastEpisodeDetailsModal } from './PodcastEpisodeDetailsModal';
-import { FEATURED_PODCASTS, FeaturedPodcastCatalogItem } from '../data/featuredPodcasts';
 import { Logo } from './Logo';
 import { Settings } from './Settings';
 import { CarMode } from './CarMode';
@@ -51,14 +50,24 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const [activeTab, setActiveTab] = useState<'my_podcasts' | 'latest_episodes' | 'explore' | 'favorites'>('explore');
+  const [activeTab, setActiveTab] = useState<'my_podcasts' | 'latest_episodes' | 'favorites'>('my_podcasts');
   const [selectedPodcast, setSelectedPodcast] = useState<Podcast | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedEpisodeForDetails, setSelectedEpisodeForDetails] = useState<PodcastEpisode | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCatalogLanguage, setSelectedCatalogLanguage] = useState<'all' | 'ka' | 'es' | 'en'>('all');
-  const [selectedCatalogCategory, setSelectedCatalogCategory] = useState<string>('all');
-  const [subscribingId, setSubscribingId] = useState<string | null>(null);
+
+  // Auto-clean any legacy mock podcasts containing SoundHelix dummy audio
+  useEffect(() => {
+    const hasMock = podcasts.some((p) =>
+      p.episodes.some((ep) => ep.audioUrl && ep.audioUrl.includes('soundhelix.com'))
+    );
+    if (hasMock) {
+      const cleaned = podcasts.filter(
+        (p) => !p.episodes.some((ep) => ep.audioUrl && ep.audioUrl.includes('soundhelix.com'))
+      );
+      useStore.setState({ podcasts: cleaned });
+    }
+  }, [podcasts]);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
@@ -314,62 +323,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     }
   };
 
-  const handleSubscribeFromCatalog = async (item: FeaturedPodcastCatalogItem) => {
-    const existing = podcasts.find((p) => p.feedUrl === item.feedUrl || p.id === item.id);
-    if (existing) {
-      // If the existing podcast has 0 episodes, enrich with initialEpisodes
-      if (existing.episodes.length === 0 && item.initialEpisodes && item.initialEpisodes.length > 0) {
-        const repaired: Podcast = {
-          ...existing,
-          episodes: item.initialEpisodes,
-          episodesCount: item.initialEpisodes.length,
-          artwork: existing.artwork || item.artwork,
-          description: existing.description || item.description,
-        };
-        updatePodcast(repaired);
-        setSelectedPodcast(repaired);
-      } else {
-        setSelectedPodcast(existing);
-      }
-      return;
-    }
-
-    setSubscribingId(item.id);
-    try {
-      const parsed = await parsePodcastFeed(item.feedUrl);
-      // Fallback merge if RSS parsed with 0 episodes
-      if (parsed.episodes.length === 0 && item.initialEpisodes && item.initialEpisodes.length > 0) {
-        parsed.episodes = item.initialEpisodes;
-        parsed.episodesCount = item.initialEpisodes.length;
-      }
-      addPodcast(parsed);
-      setSelectedPodcast(parsed);
-      setToastMessage(`„${parsed.title}“ დაემატა ბიბლიოთეკაში`);
-      setTimeout(() => setToastMessage(null), 3000);
-    } catch (e) {
-      console.warn("Catalog subscribe error, adding enriched fallback:", e);
-      const fallbackPod: Podcast = {
-        id: item.id,
-        title: item.title,
-        author: item.author,
-        description: item.description,
-        artwork: item.artwork,
-        feedUrl: item.feedUrl,
-        category: item.category,
-        episodesCount: item.initialEpisodes?.length || 0,
-        episodes: item.initialEpisodes || [],
-        sourceType: item.sourceType || 'rss',
-        lastUpdated: Date.now(),
-      };
-      addPodcast(fallbackPod);
-      setSelectedPodcast(fallbackPod);
-      setToastMessage(`„${fallbackPod.title}“ დაემატა ბიბლიოთეკაში`);
-      setTimeout(() => setToastMessage(null), 3000);
-    } finally {
-      setSubscribingId(null);
-    }
-  };
-
   const confirmDeletePodcast = (pod: Podcast) => {
     removePodcast(pod.id);
     removePodcast(pod.feedUrl);
@@ -414,30 +367,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       ep.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
       ep.podcastTitle.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  // Filter Catalog by language and category
-  const filteredCatalog = FEATURED_PODCASTS.filter((item) => {
-    const matchesLang = selectedCatalogLanguage === 'all' || item.language === selectedCatalogLanguage;
-    const matchesCat = selectedCatalogCategory === 'all' || item.category.toLowerCase().includes(selectedCatalogCategory.toLowerCase());
-    const matchesSearch = !searchQuery || 
-      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.author.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesLang && matchesCat && matchesSearch;
-  });
-
-  const georgianCount = FEATURED_PODCASTS.filter((p) => p.language === 'ka').length;
-  const spanishCount = FEATURED_PODCASTS.filter((p) => p.language === 'es').length;
-  const internationalCount = FEATURED_PODCASTS.filter((p) => p.language === 'en').length;
-
-  const isSubscribed = (feedUrl: string, id: string) => {
-    return podcasts.some((p) => p.feedUrl === feedUrl || p.id === id);
-  };
-
-  const getSubscribedPodcast = (feedUrl: string, id: string) => {
-    return podcasts.find((p) => p.feedUrl === feedUrl || p.id === id) || null;
-  };
 
   const handleCopySource = async (e: React.MouseEvent, feedUrl: string, title?: string) => {
     e.stopPropagation();
@@ -495,8 +424,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       handlePlayEpisode(currentList[currentList.length - 1]);
     }
   };
-
-  const categories = Array.from(new Set(FEATURED_PODCASTS.map((p) => p.category)));
 
   return (
     <div className="h-screen w-full bg-[var(--bg-main)] text-[var(--text-main)] flex flex-col overflow-hidden font-sans selection:bg-orange-500 selection:text-white relative">
@@ -884,26 +811,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
             </div>
           </div>
         ) : (
-          /* Segmented Tab Controller + Quick Search */
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          /* Segmented Tab Controller + Quick Add Button */
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             {/* Segmented Pill Navigation */}
             <div className="flex items-center p-1 bg-[var(--bg-main)] rounded-2xl border border-[var(--border-color)] overflow-x-auto no-scrollbar gap-1">
-              <button
-                onClick={() => {
-                  setActiveTab('explore');
-                  setSearchQuery('');
-                }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
-                  activeTab === 'explore'
-                    ? 'bg-orange-600 text-white shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                }`}
-              >
-                <Sparkles size={14} />
-                <span>კატალოგი</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />
-              </button>
-
               <button
                 onClick={() => {
                   setActiveTab('my_podcasts');
@@ -916,7 +827,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 }`}
               >
                 <Headphones size={14} />
-                <span>ბიბლიოთეკა</span>
+                <span>ჩემი პოდკასტები</span>
                 {podcasts.length > 0 && (
                   <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
                     activeTab === 'my_podcasts' ? 'bg-white/20 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
@@ -963,6 +874,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 )}
               </button>
             </div>
+
+            {/* Quick Add Button */}
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="py-2 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-orange-600/20 transition-all shrink-0"
+            >
+              <Plus size={16} />
+              <span>ახალი პოდკასტის დამატება</span>
+            </button>
           </div>
         )}
       </div>
@@ -1163,241 +1083,25 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           </div>
         )}
 
-        {/* VIEW 2: EXPLORE / CATALOG TAB */}
-        {!selectedPodcast && activeTab === 'explore' && (
-          <div className="max-w-6xl mx-auto space-y-6">
-            {/* Catalog Filter Controls */}
-            <div className="p-4 rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] space-y-3 shadow-xs">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 w-full sm:w-auto">
-                  <button
-                    onClick={() => setSelectedCatalogLanguage('all')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 ${
-                      selectedCatalogLanguage === 'all'
-                        ? 'bg-orange-600 text-white border-orange-600'
-                        : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
-                    }`}
-                  >
-                    ყველა ენა
-                  </button>
-
-                  <button
-                    onClick={() => setSelectedCatalogLanguage('ka')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 flex items-center gap-1.5 ${
-                      selectedCatalogLanguage === 'ka'
-                        ? 'bg-orange-600 text-white border-orange-600'
-                        : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
-                    }`}
-                  >
-                    <span>🇬🇪 ქართული</span>
-                    <span className="text-[10px] opacity-75 font-mono">({georgianCount})</span>
-                  </button>
-
-                  <button
-                    onClick={() => setSelectedCatalogLanguage('es')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 flex items-center gap-1.5 ${
-                      selectedCatalogLanguage === 'es'
-                        ? 'bg-orange-600 text-white border-orange-600'
-                        : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
-                    }`}
-                  >
-                    <span>🇪🇸 Español</span>
-                    <span className="text-[10px] opacity-75 font-mono">({spanishCount})</span>
-                  </button>
-
-                  <button
-                    onClick={() => setSelectedCatalogLanguage('en')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 flex items-center gap-1.5 ${
-                      selectedCatalogLanguage === 'en'
-                        ? 'bg-orange-600 text-white border-orange-600'
-                        : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
-                    }`}
-                  >
-                    <span>🇺🇸 English</span>
-                    <span className="text-[10px] opacity-75 font-mono">({internationalCount})</span>
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <select
-                    value={selectedCatalogCategory}
-                    onChange={(e) => setSelectedCatalogCategory(e.target.value)}
-                    className="w-full sm:w-auto py-1.5 px-3 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-main)] focus:outline-none focus:border-orange-500"
-                  >
-                    <option value="all">ყველა კატეგორია</option>
-                    {categories.map((cat) => (
-                      <option key={cat} value={cat}>{cat}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Catalog Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredCatalog.map((item) => {
-                const subscribed = isSubscribed(item.feedUrl, item.id);
-                const isSubscribing = subscribingId === item.id;
-                const existingPodcast = getSubscribedPodcast(item.feedUrl, item.id);
-
-                return (
-                  <div
-                    key={item.id}
-                    className="p-4 sm:p-5 rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] hover:border-orange-500/40 transition-all flex flex-col justify-between gap-4 group shadow-xs"
-                  >
-                    <div 
-                      className="space-y-3 cursor-pointer"
-                      onClick={() => handleSubscribeFromCatalog(item)}
-                    >
-                      <div className="flex items-start gap-3.5">
-                        <img
-                          src={item.artwork}
-                          alt={item.title}
-                          className="w-16 h-16 rounded-2xl object-cover shrink-0 bg-[var(--bg-main)] border border-[var(--border-color)] shadow-xs transition-transform group-hover:scale-105"
-                        />
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[9px] font-bold text-orange-600 uppercase tracking-wider block">
-                              {item.category}
-                            </span>
-                            <span className="text-[9px] font-semibold text-[var(--text-muted)] bg-[var(--bg-main)] px-1.5 py-0.2 rounded-md border border-[var(--border-color)]">
-                              {item.languageLabel}
-                            </span>
-                          </div>
-                          <h4 className="text-sm font-bold truncate leading-snug group-hover:text-orange-500 transition-colors">
-                            {item.title}
-                          </h4>
-                          <p className="text-xs text-[var(--text-muted)] truncate">{item.author}</p>
-                        </div>
-                      </div>
-
-                      <p className="text-xs text-[var(--text-muted)] line-clamp-3 leading-relaxed opacity-80">
-                        {item.description}
-                      </p>
-                    </div>
-
-                    {/* Subscribe / Listen / Unsubscribe / Source Copy Action Buttons */}
-                    {subscribed ? (
-                      <div className="flex items-center gap-2 w-full pt-1">
-                        <button
-                          onClick={() => {
-                            if (existingPodcast) {
-                              setSelectedPodcast(existingPodcast);
-                            } else {
-                              handleSubscribeFromCatalog(item);
-                            }
-                          }}
-                          className="flex-1 py-2.5 px-3 rounded-2xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 border border-emerald-500/20 transition-all flex items-center justify-center gap-1.5"
-                        >
-                          <Check size={14} />
-                          <span>ეპიზოდების ნახვა</span>
-                        </button>
-
-                        <button
-                          onClick={(e) => handleCopySource(e, item.feedUrl, item.title)}
-                          className={`p-2.5 rounded-2xl text-xs font-bold border transition-all flex items-center justify-center shrink-0 ${
-                            copiedFeedUrl === item.feedUrl
-                              ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
-                              : 'bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 border-[var(--border-color)]'
-                          }`}
-                          title="წყაროს ბმულის კოპირება (RSS / YouTube)"
-                        >
-                          {copiedFeedUrl === item.feedUrl ? (
-                            <Check size={14} className="text-emerald-500" />
-                          ) : (
-                            <Copy size={14} />
-                          )}
-                        </button>
-
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (existingPodcast) {
-                              setPodcastToDelete(existingPodcast);
-                            } else {
-                              removePodcast(item.id);
-                              removePodcast(item.feedUrl);
-                              setToastMessage(`„${item.title}“ წაიშალა`);
-                              setTimeout(() => setToastMessage(null), 3000);
-                            }
-                          }}
-                          className="p-2.5 rounded-2xl text-xs font-bold bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 transition-all flex items-center justify-center shrink-0"
-                          title="გამოწერის გაუქმება"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2 w-full pt-1">
-                        <button
-                          onClick={() => handleSubscribeFromCatalog(item)}
-                          disabled={isSubscribing}
-                          className="flex-1 py-2.5 px-3 rounded-2xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-xs active:scale-[0.99] transition-all flex items-center justify-center gap-1.5"
-                        >
-                          {isSubscribing ? (
-                            <>
-                              <RefreshCw size={14} className="animate-spin" />
-                              <span>იტვირთება...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Plus size={14} />
-                              <span>გამოწერა & მოსმენა</span>
-                            </>
-                          )}
-                        </button>
-
-                        <button
-                          onClick={(e) => handleCopySource(e, item.feedUrl, item.title)}
-                          className={`p-2.5 rounded-2xl text-xs font-bold border transition-all flex items-center justify-center shrink-0 ${
-                            copiedFeedUrl === item.feedUrl
-                              ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
-                              : 'bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 border-[var(--border-color)]'
-                          }`}
-                          title="წყაროს ბმულის კოპირება (RSS / YouTube)"
-                        >
-                          {copiedFeedUrl === item.feedUrl ? (
-                            <Check size={14} className="text-emerald-500" />
-                          ) : (
-                            <Copy size={14} />
-                          )}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* VIEW 3: MY PODCASTS (LIBRARY) */}
+        {/* VIEW 2: MY PODCASTS (LIBRARY) */}
         {!selectedPodcast && activeTab === 'my_podcasts' && (
           <div className="max-w-6xl mx-auto space-y-6">
             {podcasts.length === 0 ? (
-              <div className="p-8 sm:p-12 rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] text-center space-y-4 max-w-xl mx-auto">
+              <div className="p-8 sm:p-12 rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] text-center space-y-4 max-w-xl mx-auto shadow-xs">
                 <div className="w-16 h-16 rounded-3xl bg-orange-500/10 text-orange-600 flex items-center justify-center mx-auto">
                   <Rss size={32} />
                 </div>
-                <h3 className="text-lg font-bold">პოდკასტების ბიბლიოთეკა ცარიელია</h3>
+                <h3 className="text-lg font-bold">პოდკასტები ჯერ არ გაქვთ დამატებული</h3>
                 <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
-                  ჩასვით თქვენთვის სასურველი პოდკასტის ბმული ან აირჩიეთ რჩეული ქართული და ესპანური შოუებიდან.
+                  დაამატეთ YouTube არხი, RSS Feed ან აუდიო ბმული თქვენი საყვარელი პოდკასტების მოსასმენად.
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
                   <button
-                    onClick={() => setActiveTab('explore')}
-                    className="py-2.5 px-5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors shadow-xs"
-                  >
-                    <Sparkles size={16} />
-                    <span>კატალოგის დათვალიერება</span>
-                  </button>
-
-                  <button
                     onClick={() => setIsAddModalOpen(true)}
-                    className="py-2.5 px-5 rounded-2xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
+                    className="py-3 px-6 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-all shadow-md shadow-orange-600/20"
                   >
-                    <Plus size={16} />
-                    <span>ბმულის ჩასმა</span>
+                    <Plus size={18} />
+                    <span>ახალი პოდკასტის დამატება</span>
                   </button>
                 </div>
               </div>
