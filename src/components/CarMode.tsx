@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '../store/useStore';
 import { GEORGIAN_RADIO_STATIONS } from '../data/radioStations';
+import { WORLD_RADIO_STATIONS } from '../data/worldRadioStations';
 import { 
   Play, Pause, SkipForward, SkipBack, 
   X, Moon, Radio, Music, FolderHeart, ChevronDown, Heart, HelpCircle, Globe, Rss
@@ -40,7 +41,8 @@ export const CarMode: React.FC<CarModeProps> = ({
     youtubePlaylistId,
     localPlaylistId,
     setCurrentPlaylist,
-    radioFavorites
+    radioFavorites,
+    worldRadioFavorites
   } = useStore();
 
   const [isDimmed, setIsDimmed] = useState(false);
@@ -51,15 +53,19 @@ export const CarMode: React.FC<CarModeProps> = ({
 
   // Compute radio stations list - prioritizing radio favorites
   const carRadioStations = useMemo(() => {
-    const baseList = radioStations && radioStations.length > 0 ? radioStations : GEORGIAN_RADIO_STATIONS;
-    if (radioFavorites && radioFavorites.length > 0) {
-      const favs = baseList.filter(s => radioFavorites.includes(s.id));
+    let baseList = radioStations && radioStations.length > 0 
+      ? radioStations 
+      : (appMode === 'world_radio' ? WORLD_RADIO_STATIONS : GEORGIAN_RADIO_STATIONS);
+    const favIds = appMode === 'world_radio' ? (worldRadioFavorites || []) : (radioFavorites || []);
+    if (favIds.length > 0) {
+      const favs = baseList.filter(s => favIds.includes(s.id));
       if (favs.length > 0) return favs;
     }
     return baseList;
-  }, [radioStations, radioFavorites]);
+  }, [radioStations, radioFavorites, worldRadioFavorites, appMode]);
 
   const hasRadioFavorites = radioFavorites && radioFavorites.length > 0;
+  const hasWorldRadioFavorites = worldRadioFavorites && worldRadioFavorites.length > 0;
 
   const t = {
     title: isKa ? 'მანქანის რეჟიმი' : 'Modo de Coche',
@@ -96,7 +102,9 @@ export const CarMode: React.FC<CarModeProps> = ({
       ? (isKa ? `⭐ ფავორიტი რადიოები (${carRadioStations.length})` : `⭐ Favoritas (${carRadioStations.length})`)
       : (currentTitle || (isKa ? 'ქართული რადიო' : 'Radio Georgiana'));
   } else if (appMode === 'world_radio') {
-    currentActivePlaylistName = isKa ? 'მსოფლიო რადიოები' : 'Radio Mundial';
+    currentActivePlaylistName = hasWorldRadioFavorites 
+      ? (isKa ? `⭐ ფავორიტი მსოფლიო რადიოები (${carRadioStations.length})` : `⭐ Mundiales Favoritas (${carRadioStations.length})`)
+      : (currentTitle || (isKa ? 'მსოფლიო რადიოები' : 'Radio Mundial'));
   } else if (appMode === 'podcast') {
     currentActivePlaylistName = isKa ? 'პოდკასტები' : 'Podcasts';
   }
@@ -152,6 +160,10 @@ export const CarMode: React.FC<CarModeProps> = ({
                   hasRadioFavorites 
                     ? (isKa ? '⭐ ფავორიტი რადიოსადგურები' : '⭐ Emisoras Favoritas') 
                     : (isKa ? 'რადიო სადგურები' : 'Emisoras de Radio')
+                ) : appMode === 'world_radio' ? (
+                  hasWorldRadioFavorites
+                    ? (isKa ? '⭐ ფავორიტი საერთაშორისო რადიოები' : '⭐ Emisoras Mundiales Favoritas')
+                    : (isKa ? 'საერთაშორისო რადიოსადგურები' : 'Emisoras Mundiales')
                 ) : t.selectPlaylist}
               </h3>
               
@@ -238,42 +250,51 @@ export const CarMode: React.FC<CarModeProps> = ({
                   </>
                 )}
 
-                {appMode === 'radio' && (
+                {(appMode === 'radio' || appMode === 'world_radio') && (
                   <>
-                    {carRadioStations.map((station) => (
-                      <button
-                        key={station.id}
-                        onClick={() => {
-                          if (onSelectRadioStation) {
-                            onSelectRadioStation(station);
-                          }
-                          setIsPlaylistDrawerOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between p-4 rounded-2xl active:scale-[0.98] transition-all border ${
-                          currentStationId === station.id
-                            ? 'bg-blue-500/10 border-blue-500/50 text-blue-400 font-extrabold'
-                            : 'bg-slate-900/50 border-slate-800 text-slate-300 hover:bg-slate-800'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <CarStationLogo 
-                            logo={station.logo} 
-                            name={station.name} 
-                            isPlaying={currentStationId === station.id && isPlaying}
-                          />
-                          <div className="text-left min-w-0">
-                            <h4 className="text-base font-bold truncate text-white">{station.name}</h4>
-                            <p className="text-xs text-slate-400 truncate">{station.description || 'ქართული რადიო'}</p>
+                    {carRadioStations.map((station) => {
+                      const isFav = appMode === 'world_radio'
+                        ? (worldRadioFavorites || []).includes(station.id)
+                        : (radioFavorites || []).includes(station.id);
+                      return (
+                        <button
+                          key={station.id}
+                          onClick={() => {
+                            if (onSelectRadioStation) {
+                              onSelectRadioStation(station);
+                            }
+                            setIsPlaylistDrawerOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between p-4 rounded-2xl active:scale-[0.98] transition-all border ${
+                            currentStationId === station.id
+                              ? appMode === 'world_radio'
+                                ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-400 font-extrabold'
+                                : 'bg-blue-500/10 border-blue-500/50 text-blue-400 font-extrabold'
+                              : 'bg-slate-900/50 border-slate-800 text-slate-300 hover:bg-slate-800'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <CarStationLogo 
+                              logo={station.logo} 
+                              name={station.name} 
+                              isPlaying={currentStationId === station.id && isPlaying}
+                            />
+                            <div className="text-left min-w-0">
+                              <h4 className="text-base font-bold truncate text-white">{station.name}</h4>
+                              <p className="text-xs text-slate-400 truncate">
+                                {station.description || (appMode === 'world_radio' ? 'საერთაშორისო რადიო' : 'ქართული რადიო')}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {radioFavorites.includes(station.id) && (
-                            <Heart size={16} className="text-red-500 fill-current" />
-                          )}
-                          <ChevronDown size={16} className="-rotate-90 text-slate-500 shrink-0" />
-                        </div>
-                      </button>
-                    ))}
+                          <div className="flex items-center gap-2 shrink-0">
+                            {isFav && (
+                              <Heart size={16} className="text-red-500 fill-current" />
+                            )}
+                            <ChevronDown size={16} className="-rotate-90 text-slate-500 shrink-0" />
+                          </div>
+                        </button>
+                      );
+                    })}
 
                     {carRadioStations.length === 0 && (
                       <div className="text-center py-8 text-sm text-slate-500">
@@ -327,16 +348,16 @@ export const CarMode: React.FC<CarModeProps> = ({
         {/* Playback Source Info Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-[10px] font-black uppercase tracking-[0.2em] text-blue-500">
           <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-          {appMode === 'youtube' ? t.sourceYt : appMode === 'radio' ? t.sourceRadio : t.sourceLocal}
+          {appMode === 'youtube' ? t.sourceYt : appMode === 'radio' ? t.sourceRadio : appMode === 'world_radio' ? t.sourceWorldRadio : appMode === 'podcast' ? t.sourcePodcast : t.sourceLocal}
         </div>
 
         {/* Big Metadata Panel */}
         <div className="space-y-2 w-full px-4 overflow-hidden select-none">
           <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight leading-tight line-clamp-2 uppercase">
-            {currentTitle || (appMode === 'radio' ? (isKa ? 'გთხოვთ აირჩიოთ' : 'Seleccione') : t.emptyPlay)}
+            {currentTitle || (appMode === 'radio' || appMode === 'world_radio' ? (isKa ? 'გთხოვთ აირჩიოთ' : 'Seleccione') : t.emptyPlay)}
           </h1>
           <p className="text-base md:text-xl text-slate-400 font-bold tracking-wide truncate">
-            {currentArtist || (appMode === 'radio' ? t.sourceRadio : 'AvMa Play')}
+            {currentArtist || (appMode === 'world_radio' ? t.sourceWorldRadio : appMode === 'radio' ? t.sourceRadio : 'AvMa Play')}
           </p>
         </div>
 
@@ -387,6 +408,10 @@ export const CarMode: React.FC<CarModeProps> = ({
               <FolderHeart size={18} className="text-emerald-500 shrink-0" />
             ) : appMode === 'radio' ? (
               <Radio size={18} className="text-blue-500 shrink-0" />
+            ) : appMode === 'world_radio' ? (
+              <Globe size={18} className="text-cyan-400 shrink-0" />
+            ) : appMode === 'podcast' ? (
+              <Rss size={18} className="text-purple-400 shrink-0" />
             ) : (
               <Music size={18} className="text-blue-400 shrink-0" />
             )}

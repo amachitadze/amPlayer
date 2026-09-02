@@ -22,11 +22,15 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
 }) => {
   const podcastFavorites = useStore((state) => state.podcastFavorites);
   const togglePodcastFavorite = useStore((state) => state.togglePodcastFavorite);
+  const podcastEpisodeDurations = useStore((state) => state.podcastEpisodeDurations);
   const [copiedDesc, setCopiedDesc] = useState(false);
 
   if (!isOpen || !episode) return null;
 
   const isFav = podcastFavorites.includes(episode.id);
+  const effectiveDuration = (episode.duration && episode.duration > 0) 
+    ? episode.duration 
+    : (podcastEpisodeDurations?.[episode.id] || 0);
 
   const handleShare = () => {
     if (navigator.share) {
@@ -140,10 +144,10 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
                 <span>{episode.publishedAt}</span>
               </div>
             )}
-            {episode.duration > 0 && (
+            {effectiveDuration > 0 && (
               <div className="flex items-center gap-1">
                 <Clock size={13} />
-                <span>{formatTime(episode.duration)}</span>
+                <span>{formatTime(effectiveDuration)}</span>
               </div>
             )}
           </div>

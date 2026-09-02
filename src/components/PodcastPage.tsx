@@ -39,6 +39,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   const setIsPlaying = useStore((state) => state.setPodcastIsPlaying);
   const podcastFavorites = useStore((state) => state.podcastFavorites);
   const togglePodcastFavorite = useStore((state) => state.togglePodcastFavorite);
+  const podcastEpisodeDurations = useStore((state) => state.podcastEpisodeDurations);
+  const setPodcastEpisodeDuration = useStore((state) => state.setPodcastEpisodeDuration);
   const setAppMode = useStore((state) => state.setAppMode);
   const sleepTimerEndTime = useStore((state) => state.sleepTimerEndTime);
   const setSleepTimer = useStore((state) => state.setSleepTimer);
@@ -93,6 +95,37 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   const [duration, setDuration] = useState(0);
   const [isBuffering, setIsBuffering] = useState(false);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
+
+  // Helper functions for reliable duration and progress percentage
+  const getEpisodeDuration = (episode: PodcastEpisode): number => {
+    if (typeof episode.duration === 'number' && episode.duration > 0) {
+      return episode.duration;
+    }
+    const stored = podcastEpisodeDurations?.[episode.id];
+    if (typeof stored === 'number' && stored > 0) {
+      return stored;
+    }
+    if (currentEpisode?.id === episode.id && duration > 0) {
+      return duration;
+    }
+    return 0;
+  };
+
+  const getEpisodeProgress = (episode: PodcastEpisode): number => {
+    if (currentEpisode?.id === episode.id && currentTime > 0) {
+      return currentTime;
+    }
+    return playbackProgress[episode.id] || 0;
+  };
+
+  const getEpisodeProgressPercent = (episode: PodcastEpisode): number => {
+    const epDur = getEpisodeDuration(episode);
+    const prog = getEpisodeProgress(episode);
+    if (epDur > 0 && prog > 0) {
+      return Math.min(100, (prog / epDur) * 100);
+    }
+    return 0;
+  };
 
   // Handle sleep timer countdown
   useEffect(() => {
@@ -188,6 +221,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           }
           if (typeof d === 'number' && !isNaN(d) && d > 0) {
             setDuration(d);
+            setPodcastEpisodeDuration(currentEpisode.id, d);
           }
         } catch (e) {}
       }
@@ -245,7 +279,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
   const handleLoadedMetadata = () => {
     if (!audioRef.current) return;
-    setDuration(audioRef.current.duration || currentEpisode?.duration || 0);
+    const d = audioRef.current.duration;
+    if (typeof d === 'number' && !isNaN(d) && d > 0) {
+      setDuration(d);
+      if (currentEpisode) {
+        setPodcastEpisodeDuration(currentEpisode.id, d);
+      }
+    } else {
+      setDuration(currentEpisode?.duration || 0);
+    }
     setIsBuffering(false);
     setPlaybackError(null);
   };
@@ -491,13 +533,27 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 }
                 try {
                   const dur = e.target.getDuration();
-                  if (dur && typeof dur === 'number') setDuration(dur);
+                  if (dur && typeof dur === 'number' && dur > 0) {
+                    setDuration(dur);
+                    if (currentEpisode) {
+                      setPodcastEpisodeDuration(currentEpisode.id, dur);
+                    }
+                  }
                 } catch (err) {}
               }}
               onStateChange={(e) => {
                 if (e.data === 1) { // playing
                   setIsPlaying(true);
                   setIsBuffering(false);
+                  try {
+                    const dur = e.target.getDuration();
+                    if (dur && typeof dur === 'number' && dur > 0) {
+                      setDuration(dur);
+                      if (currentEpisode) {
+                        setPodcastEpisodeDuration(currentEpisode.id, dur);
+                      }
+                    }
+                  } catch (err) {}
                 } else if (e.data === 2) { // paused
                   setIsPlaying(false);
                 } else if (e.data === 3) { // buffering
@@ -943,7 +999,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   title="გამოწერის გაუქმება"
                 >
                   <Trash2 size={14} />
-                  <span>გამოწერა</span>
+                  <span>გამოწერის გაუქმება</span>
                 </button>
               </div>
             </div>
@@ -969,8 +1025,9 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   const isCurrent = currentEpisode?.id === episode.id;
                   const isEpPlaying = isCurrent && isPlaying;
                   const isFav = podcastFavorites.includes(episode.id);
-                  const progress = playbackProgress[episode.id] || 0;
-                  const percent = episode.duration > 0 ? Math.min(100, (progress / episode.duration) * 100) : 0;
+                  const progress = getEpisodeProgress(episode);
+                  const epDuration = getEpisodeDuration(episode);
+                  const percent = getEpisodeProgressPercent(episode);
 
                   return (
                     <div
@@ -1008,10 +1065,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                               <span>{episode.publishedAt}</span>
                             </span>
                           )}
-                          {episode.duration > 0 && (
+                          {epDuration > 0 && (
                             <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                               <Clock size={11} />
-                              <span>{formatDuration(episode.duration)}</span>
+                              <span>{formatDuration(epDuration)}</span>
                             </span>
                           )}
                           {episode.youtubeVideoId && (
@@ -1048,10 +1105,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                             <Check size={10} />
                             <span>100%</span>
                           </span>
-                        ) : progress > 5 ? (
+                        ) : percent >= 1 ? (
                           <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის პროგრესი">
                             <Headphones size={10} />
-                            <span>{Math.max(1, Math.round(percent))}%</span>
+                            <span>{Math.round(percent)}%</span>
+                          </span>
+                        ) : progress > 5 ? (
+                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის დრო">
+                            <Headphones size={10} />
+                            <span>{formatDuration(progress)}</span>
                           </span>
                         ) : null}
 
@@ -1199,8 +1261,9 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   const isCurrent = currentEpisode?.id === episode.id;
                   const isEpPlaying = isCurrent && isPlaying;
                   const isFav = podcastFavorites.includes(episode.id);
-                  const progress = playbackProgress[episode.id] || 0;
-                  const percent = episode.duration > 0 ? Math.min(100, (progress / episode.duration) * 100) : 0;
+                  const progress = getEpisodeProgress(episode);
+                  const epDuration = getEpisodeDuration(episode);
+                  const percent = getEpisodeProgressPercent(episode);
 
                   return (
                     <div
@@ -1237,10 +1300,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                               <span>{episode.publishedAt}</span>
                             </span>
                           )}
-                          {episode.duration > 0 && (
+                          {epDuration > 0 && (
                             <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                               <Clock size={11} />
-                              <span>{formatDuration(episode.duration)}</span>
+                              <span>{formatDuration(epDuration)}</span>
                             </span>
                           )}
                         </div>
@@ -1269,10 +1332,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                             <Check size={10} />
                             <span>100%</span>
                           </span>
-                        ) : progress > 5 ? (
+                        ) : percent >= 1 ? (
                           <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის პროგრესი">
                             <Headphones size={10} />
-                            <span>{Math.max(1, Math.round(percent))}%</span>
+                            <span>{Math.round(percent)}%</span>
+                          </span>
+                        ) : progress > 5 ? (
+                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის დრო">
+                            <Headphones size={10} />
+                            <span>{formatDuration(progress)}</span>
                           </span>
                         ) : null}
 
@@ -1324,8 +1392,9 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 {favoriteEpisodes.map((episode) => {
                   const isCurrent = currentEpisode?.id === episode.id;
                   const isEpPlaying = isCurrent && isPlaying;
-                  const progress = playbackProgress[episode.id] || 0;
-                  const percent = episode.duration > 0 ? Math.min(100, (progress / episode.duration) * 100) : 0;
+                  const progress = getEpisodeProgress(episode);
+                  const epDuration = getEpisodeDuration(episode);
+                  const percent = getEpisodeProgressPercent(episode);
 
                   return (
                     <div
@@ -1362,10 +1431,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                               <span>{episode.publishedAt}</span>
                             </span>
                           )}
-                          {episode.duration > 0 && (
+                          {epDuration > 0 && (
                             <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                               <Clock size={11} />
-                              <span>{formatDuration(episode.duration)}</span>
+                              <span>{formatDuration(epDuration)}</span>
                             </span>
                           )}
                         </div>
@@ -1394,10 +1463,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                             <Check size={10} />
                             <span>100%</span>
                           </span>
-                        ) : progress > 5 ? (
+                        ) : percent >= 1 ? (
                           <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის პროგრესი">
                             <Headphones size={10} />
-                            <span>{Math.max(1, Math.round(percent))}%</span>
+                            <span>{Math.round(percent)}%</span>
+                          </span>
+                        ) : progress > 5 ? (
+                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის დრო">
+                            <Headphones size={10} />
+                            <span>{formatDuration(progress)}</span>
                           </span>
                         ) : null}
 
@@ -1578,12 +1652,12 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <input
                   type="range"
                   min={0}
-                  max={duration || currentEpisode.duration || 100}
+                  max={duration || getEpisodeDuration(currentEpisode) || 100}
                   value={currentTime}
                   onChange={handleSeek}
                   className="flex-1 h-1.5 bg-[var(--bg-main)] rounded-lg appearance-none cursor-pointer accent-orange-600"
                 />
-                <span className="w-9 text-left font-medium">{formatTime(duration || currentEpisode.duration)}</span>
+                <span className="w-9 text-left font-medium">{formatTime(duration || getEpisodeDuration(currentEpisode))}</span>
               </div>
             </div>
 
@@ -1701,12 +1775,12 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   <input
                     type="range"
                     min={0}
-                    max={duration || currentEpisode.duration || 100}
+                    max={duration || getEpisodeDuration(currentEpisode) || 100}
                     value={currentTime}
                     onChange={handleSeek}
                     className="flex-1 h-1.5 bg-[var(--bg-main)] rounded-lg appearance-none cursor-pointer accent-orange-600"
                   />
-                  <span>{formatTime(duration || currentEpisode.duration)}</span>
+                  <span>{formatTime(duration || getEpisodeDuration(currentEpisode))}</span>
                 </div>
               </div>
 

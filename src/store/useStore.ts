@@ -162,6 +162,7 @@ interface AppState {
   podcastFavorites: string[]; // episode IDs
   currentPodcastEpisode: PodcastEpisode | null;
   podcastPlaybackProgress: Record<string, number>; // episodeId -> currentTime
+  podcastEpisodeDurations: Record<string, number>; // episodeId -> duration in seconds
   podcastPlaybackRate: number;
   podcastIsPlaying: boolean;
 
@@ -229,6 +230,7 @@ interface AppState {
   updatePodcast: (podcast: Podcast) => void;
   setCurrentPodcastEpisode: (episode: PodcastEpisode | null) => void;
   setPodcastPlaybackProgress: (episodeId: string, progress: number) => void;
+  setPodcastEpisodeDuration: (episodeId: string, duration: number) => void;
   setPodcastPlaybackRate: (rate: number) => void;
   togglePodcastFavorite: (episodeId: string) => void;
   setPodcastIsPlaying: (isPlaying: boolean) => void;
@@ -278,6 +280,7 @@ export const useStore = create<AppState>()(
       podcastFavorites: [],
       currentPodcastEpisode: null,
       podcastPlaybackProgress: {},
+      podcastEpisodeDurations: {},
       podcastPlaybackRate: 1,
       podcastIsPlaying: false,
       
@@ -534,6 +537,18 @@ export const useStore = create<AppState>()(
         };
       }),
 
+      setPodcastEpisodeDuration: (episodeId, duration) => set((state) => {
+        if (typeof episodeId !== 'string' || typeof duration !== 'number' || isNaN(duration) || duration <= 0) return state;
+        const rounded = Math.round(duration);
+        if (state.podcastEpisodeDurations[episodeId] === rounded) return state;
+        return {
+          podcastEpisodeDurations: {
+            ...state.podcastEpisodeDurations,
+            [episodeId]: rounded
+          }
+        };
+      }),
+
       setPodcastPlaybackRate: (podcastPlaybackRate) => set({ 
         podcastPlaybackRate: typeof podcastPlaybackRate === 'number' && podcastPlaybackRate > 0 ? podcastPlaybackRate : 1 
       }),
@@ -641,6 +656,7 @@ export const useStore = create<AppState>()(
         podcasts: state.podcasts,
         podcastFavorites: state.podcastFavorites,
         podcastPlaybackProgress: state.podcastPlaybackProgress,
+        podcastEpisodeDurations: state.podcastEpisodeDurations,
         podcastPlaybackRate: state.podcastPlaybackRate,
         youtubePlaylistId: state.youtubePlaylistId,
         youtubeVideoId: state.youtubeVideoId,

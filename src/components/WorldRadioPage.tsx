@@ -351,31 +351,36 @@ export const WorldRadioPage: React.FC<WorldRadioPageProps> = ({ onBack }) => {
   }, [activeTabStations, searchQuery, stations]);
 
   const playNextStation = () => {
-    const list = sortedStations.length > 0 ? sortedStations : stations;
+    const list = carRadioStations.length > 0 ? carRadioStations : (sortedStations.length > 0 ? sortedStations : stations);
     if (list.length === 0) return;
     const currentIndex = list.findIndex(s => s.id === currentStation?.id);
     const nextIndex = (currentIndex + 1) % list.length;
-    handlePlayStation(list[nextIndex]);
+    const nextSt = stations.find(s => s.id === list[nextIndex].id) || list[nextIndex];
+    handlePlayStation(nextSt as any);
   };
 
   const playPrevStation = () => {
-    const list = sortedStations.length > 0 ? sortedStations : stations;
+    const list = carRadioStations.length > 0 ? carRadioStations : (sortedStations.length > 0 ? sortedStations : stations);
     if (list.length === 0) return;
     const currentIndex = list.findIndex(s => s.id === currentStation?.id);
     const prevIndex = currentIndex <= 0 ? list.length - 1 : currentIndex - 1;
-    handlePlayStation(list[prevIndex]);
+    const prevSt = stations.find(s => s.id === list[prevIndex].id) || list[prevIndex];
+    handlePlayStation(prevSt as any);
   };
 
-  // Car Mode stations list
+  // Car Mode stations list - prioritize world radio favorites
   const carRadioStations = useMemo(() => {
-    return sortedStations.map(s => ({
+    const base = sortedStations.length > 0 ? sortedStations : stations;
+    const favs = base.filter(s => worldRadioFavorites.includes(s.id));
+    const list = favs.length > 0 ? favs : base;
+    return list.map(s => ({
       id: s.id,
       name: s.name,
       url: s.url,
       logo: s.logo,
       description: `${s.genreLabel} • ${s.description}`
     }));
-  }, [sortedStations]);
+  }, [sortedStations, stations, worldRadioFavorites]);
 
   return (
     <div className="flex flex-col h-full bg-[var(--bg-main)] relative">
