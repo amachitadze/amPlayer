@@ -184,6 +184,249 @@ async function resolveYouTubeChannelId(input: string): Promise<{ feedUrl: string
   throw new Error('YouTube არხი ვერ მოიძებნა. გთხოვთ გადაამოწმოთ არხის სახელი ან ჩასვათ YouTube არხის/ვიდეოს პირდაპირი ბმული.');
 }
 
+function parseDurationToSeconds(str?: string): number {
+  if (!str) return 0;
+  const trimmed = str.trim();
+  const parts = trimmed.split(':').map((p) => parseInt(p, 10));
+  if (parts.length === 3 && parts.every((n) => !isNaN(n))) {
+    return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  }
+  if (parts.length === 2 && parts.every((n) => !isNaN(n))) {
+    return parts[0] * 60 + parts[1];
+  }
+  return 0;
+}
+
+function formatDurationSeconds(seconds: number): string {
+  if (!seconds || isNaN(seconds) || seconds <= 0) return '';
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+  const secStr = secs < 10 ? `0${secs}` : `${secs}`;
+  if (hrs > 0) {
+    const minStr = mins < 10 ? `0${mins}` : `${mins}`;
+    return `${hrs}:${minStr}:${secStr}`;
+  }
+  return `${mins}:${secStr}`;
+}
+
+/**
+ * Fetch YouTube Channel /videos tab directly to get real long-form podcast episodes (strictly excludes Shorts)
+ */
+async function fetchYouTubeChannelVideos(channelIdOrHandle: string, fallbackTitle?: string) {
+  let url = '';
+  if (channelIdOrHandle.startsWith('http')) {
+    url = channelIdOrHandle.replace(/\/+$/, '');
+    if (!url.endsWith('/videos')) url = `${url}/videos`;
+  } else if (channelIdOrHandle.startsWith('@')) {
+    url = `https://www.youtube.com/${channelIdOrHandle}/videos`;
+  } else {
+    url = `https://www.youtube.com/channel/${channelIdOrHandle}/videos`;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
+  const res = await fetch(url, {
+    signal: controller.signal,
+    headers: {
+      'User-Agent': BROWSER_USER_AGENT,
+      'Accept-Language': 'ka,en-US;q=0.9,en;q=0.8',
+    },
+  });
+  clearTimeout(timer);
+
+  if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+  const html = await res.text();
+
+  let channelTitle = fallbackTitle || '';
+  let channelAvatar = '';
+  let channelDescription = '';
+  let channelId = '';
+
+  const titleMatch = html.match(/<meta property="og:title" content="([^"]+)">/);
+  if (titleMatch) channelTitle = titleMatch[1];
+
+  const imageMatch = html.match(/<meta property="og:image" content="([^"]+)">/);
+  if (imageMatch) channelAvatar = imageMatch[1];
+
+  const descMatch = html.match(/<meta property="og:description" content="([^"]+)">/);
+  if (descMatch) channelDescription = descMatch[1];
+
+  const cidMatch = html.match(/<meta itemprop="channelId" content="([^"]+)">/) || html.match(/"channelId":"(UC[a-zA-Z0-9_-]{22})"/);
+  if (cidMatch) channelId = cidMatch[1];
+  if (!channelId && channelIdOrHandle.startsWith('UC')) channelId = channelIdOrHandle;
+
+  // Fetch Atom feed in parallel to get rich media:descriptions for latest episodes
+  const descMap = new Map<string, string>();
+  if (channelId) {
+    try {
+      const xmlRes = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, {
+        headers: { 'User-Agent': BROWSER_USER_AGENT, 'Accept': 'application/atom+xml, application/xml, */*' },
+      });
+      if (xmlRes.ok) {
+        const xml = await xmlRes.text();
+        const entryMatches = xml.matchAll(/<entry>[\s\S]*?<\/entry>/g);
+        for (const em of entryMatches) {
+          const entryStr = em[0];
+          const vid = entryStr.match(/<yt:videoId>(.*?)<\/yt:videoId>/)?.[1] || entryStr.match(/video:([a-zA-Z0-9_-]{11})/)?.[1];
+          const desc = entryStr.match(/<media:description>([\s\S]*?)<\/media:description>/)?.[1];
+          if (vid && desc) {
+            descMap.set(
+              vid,
+              desc
+                .replace(/&amp;/g, '&')
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'")
+                .trim()
+            );
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Could not fetch XML feed descriptions:', e);
+    }
+  }
+
+  const dataMatch = html.match(/var ytInitialData = ({.*?});<\/script>/) || html.match(/ytInitialData\s*=\s*({.*?});/);
+  if (!dataMatch) throw new Error('Could not find ytInitialData');
+  const data = JSON.parse(dataMatch[1]);
+
+  const episodes: any[] = [];
+  const seenIds = new Set<string>();
+
+  function search(obj: any) {
+    if (!obj || typeof obj !== 'object') return;
+
+    if (obj.lockupViewModel) {
+      const lvm = obj.lockupViewModel;
+      const videoId = lvm.contentId || lvm.rendererContext?.commandContext?.onTap?.innertubeCommand?.watchEndpoint?.videoId;
+      const title = lvm.metadata?.lockupMetadataViewModel?.title?.content;
+
+      let durationStr = '';
+      const overlays = lvm.contentImage?.thumbnailViewModel?.overlays || [];
+      for (const ov of overlays) {
+        const badges = ov.thumbnailBottomOverlayViewModel?.badges || [];
+        for (const b of badges) {
+          if (b.thumbnailBadgeViewModel?.text) durationStr = b.thumbnailBadgeViewModel.text;
+        }
+      }
+
+      let thumb = '';
+      const sources = lvm.contentImage?.thumbnailViewModel?.image?.sources || [];
+      if (sources.length > 0) {
+        thumb = sources[sources.length - 1].url;
+      }
+
+      let published = '';
+      const metaRows = lvm.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows || [];
+      for (const r of metaRows) {
+        for (const part of r.metadataParts || []) {
+          const txt = part.text?.content || '';
+          if (txt && !txt.includes('views') && !txt.includes('ნახვა')) {
+            published = txt;
+          }
+        }
+      }
+
+      const durSec = parseDurationToSeconds(durationStr);
+      // Strictly exclude any shorts!
+      const isShort =
+        durationStr.toUpperCase().includes('SHORTS') ||
+        (durSec > 0 && durSec <= 65 && title?.toLowerCase().includes('#short')) ||
+        /#shorts?\b/i.test(title || '');
+
+      if (videoId && title && !seenIds.has(videoId) && !isShort) {
+        seenIds.add(videoId);
+        const realDesc = descMap.get(videoId) || '';
+        episodes.push({
+          id: `yt_${videoId}`,
+          podcastId: `yt_channel_${channelId || 'podcast'}`,
+          podcastTitle: channelTitle || 'YouTube პოდკასტი',
+          podcastArtwork: thumb || channelAvatar || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+          title,
+          description: realDesc,
+          audioUrl: `https://www.youtube.com/watch?v=${videoId}`,
+          publishedAt: published || 'ახლახან',
+          duration: durSec,
+          durationFormatted: durationStr || (durSec > 0 ? formatDurationSeconds(durSec) : 'YouTube'),
+          youtubeVideoId: videoId,
+          sourceType: 'youtube',
+        });
+      }
+    }
+
+    if (obj.videoRenderer) {
+      const vr = obj.videoRenderer;
+      const videoId = vr.videoId;
+      const title = vr.title?.runs?.[0]?.text || vr.title?.simpleText;
+      const durationStr = vr.lengthText?.simpleText || '';
+      const published = vr.publishedTimeText?.simpleText || '';
+      const thumbs = vr.thumbnail?.thumbnails || [];
+      const thumb = thumbs.length > 0 ? thumbs[thumbs.length - 1].url : '';
+
+      const durSec = parseDurationToSeconds(durationStr);
+      const isShort =
+        (durSec > 0 && durSec <= 65 && title?.toLowerCase().includes('#short')) ||
+        /#shorts?\b/i.test(title || '');
+
+      if (videoId && title && !seenIds.has(videoId) && !isShort) {
+        seenIds.add(videoId);
+        const realDesc = descMap.get(videoId) || '';
+        episodes.push({
+          id: `yt_${videoId}`,
+          podcastId: `yt_channel_${channelId || 'podcast'}`,
+          podcastTitle: channelTitle || 'YouTube პოდკასტი',
+          podcastArtwork: thumb || channelAvatar || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+          title,
+          description: realDesc,
+          audioUrl: `https://www.youtube.com/watch?v=${videoId}`,
+          publishedAt: published || 'ახლახან',
+          duration: durSec,
+          durationFormatted: durationStr || (durSec > 0 ? formatDurationSeconds(durSec) : 'YouTube'),
+          youtubeVideoId: videoId,
+          sourceType: 'youtube',
+        });
+      }
+    }
+
+    for (const k of Object.keys(obj)) {
+      search(obj[k]);
+    }
+  }
+
+  search(data);
+
+  if (episodes.length === 0) {
+    throw new Error('ვიდეოები არ მოიძებნა');
+  }
+
+  const podcastId = `yt_channel_${channelId || Math.random().toString(36).substring(2, 9)}`;
+  const channelWebUrl = channelId ? `https://www.youtube.com/channel/${channelId}` : `https://www.youtube.com/${channelIdOrHandle}`;
+  const feedXmlUrl = channelId ? `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}` : channelWebUrl;
+
+  episodes.forEach((ep) => {
+    ep.podcastId = podcastId;
+    ep.podcastTitle = channelTitle || 'YouTube პოდკასტი';
+  });
+
+  return {
+    id: podcastId,
+    feedUrl: feedXmlUrl,
+    link: channelWebUrl,
+    title: channelTitle || 'YouTube პოდკასტი',
+    author: channelTitle || 'YouTube არხი',
+    description: channelDescription || `YouTube არხი: ${channelTitle} (${episodes.length} ეპიზოდი)`,
+    artwork: channelAvatar || episodes[0]?.podcastArtwork || 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&auto=format&fit=crop&q=80',
+    category: 'YouTube პოდკასტი',
+    sourceType: 'youtube',
+    lastUpdated: Date.now(),
+    episodesCount: episodes.length,
+    episodes,
+  };
+}
+
 /**
  * Health check
  */
@@ -211,9 +454,28 @@ app.post('/api/podcast/resolve', async (req: Request, res: Response) => {
                       (!trimmed.startsWith('http://') && !trimmed.startsWith('https://') && !trimmed.includes('.'));
 
     if (isYouTube) {
-      const { feedUrl, channelId } = await resolveYouTubeChannelId(trimmed);
+      const { feedUrl, channelId, playlistId } = await resolveYouTubeChannelId(trimmed);
 
-      // Fetch the XML Atom feed directly from YouTube
+      // 1. If it is a channel, prioritize fetching the /videos tab directly (provides 30 full podcast episodes with duration, NO Shorts!)
+      if (channelId) {
+        try {
+          const podcast = await fetchYouTubeChannelVideos(channelId);
+          if (podcast && podcast.episodes.length > 0) {
+            return res.json({
+              success: true,
+              isYouTube: true,
+              resolvedUrl: feedUrl,
+              channelId,
+              channelUrl: `https://www.youtube.com/channel/${channelId}`,
+              podcast,
+            });
+          }
+        } catch (vErr) {
+          console.warn('Direct YouTube /videos tab fetch failed, falling back to Atom feed:', vErr);
+        }
+      }
+
+      // 2. Fetch the XML Atom feed directly from YouTube (for playlists or fallback)
       const feedRes = await fetch(feedUrl, {
         headers: {
           'User-Agent': BROWSER_USER_AGENT,
@@ -233,6 +495,12 @@ app.post('/api/podcast/resolve', async (req: Request, res: Response) => {
         isYouTube: true,
         resolvedUrl: feedUrl,
         channelId,
+        playlistId,
+        channelUrl: channelId
+          ? `https://www.youtube.com/channel/${channelId}`
+          : playlistId
+          ? `https://www.youtube.com/playlist?list=${playlistId}`
+          : feedUrl,
         xml: xmlText,
       });
     }
@@ -370,6 +638,62 @@ app.post('/api/podcast/feed', async (req: Request, res: Response) => {
     return res.send(text);
   } catch (err: any) {
     return res.status(500).json({ error: err.message || 'Feed fetch failed' });
+  }
+});
+
+const videoDescriptionCache = new Map<string, string>();
+
+async function fetchYouTubeVideoDescription(videoId: string): Promise<string> {
+  if (!videoId) return '';
+  if (videoDescriptionCache.has(videoId)) {
+    return videoDescriptionCache.get(videoId)!;
+  }
+  try {
+    const res = await fetch(`https://www.youtube.com/watch?v=${videoId}`, {
+      headers: {
+        'User-Agent': BROWSER_USER_AGENT,
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+    });
+    if (!res.ok) return '';
+    const html = await res.text();
+    const match = html.match(/"attributedDescription":\s*{\s*"content":\s*("(?:[^"\\]|\\.)*")/);
+    if (match) {
+      const desc = JSON.parse(match[1]).trim();
+      if (desc) {
+        videoDescriptionCache.set(videoId, desc);
+        return desc;
+      }
+    }
+    const playerMatch = html.match(/"shortDescription":"(.*?)"/);
+    if (playerMatch) {
+      try {
+        const desc = JSON.parse(`"${playerMatch[1]}"`).trim();
+        if (desc) {
+          videoDescriptionCache.set(videoId, desc);
+          return desc;
+        }
+      } catch {}
+    }
+  } catch (e) {
+    console.warn('Failed to fetch video description for', videoId, e);
+  }
+  return '';
+}
+
+/**
+ * Endpoint to fetch full YouTube video description on demand
+ */
+app.get('/api/podcast/video-description', async (req: Request, res: Response) => {
+  const videoId = req.query.videoId as string;
+  if (!videoId || typeof videoId !== 'string') {
+    return res.status(400).json({ error: 'videoId is required' });
+  }
+  try {
+    const description = await fetchYouTubeVideoDescription(videoId);
+    res.json({ success: true, description });
+  } catch (e: any) {
+    res.json({ success: false, description: '', error: e.message });
   }
 });
 

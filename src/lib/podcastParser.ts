@@ -574,7 +574,49 @@ export async function searchApplePodcasts(term: string): Promise<Array<{
 }
 
 /**
- * Parse YouTube XML (Atom) Feed into Podcast structure
+ * Returns a human-friendly browser URL for the podcast source (YouTube Channel / Playlist or Podcast Website).
+ * Prevents opening raw XML / Atom feeds with code in the user's browser.
+ */
+export function getFriendlyPodcastSourceUrl(podcast: { feedUrl?: string; link?: string; sourceType?: string } | string | null | undefined): string {
+  if (!podcast) return '';
+  const url = typeof podcast === 'string' ? podcast : (podcast.link || podcast.feedUrl || '');
+  if (!url) return '';
+
+  // If podcast is an object and has a valid website link (not an XML feed)
+  if (typeof podcast === 'object' && podcast.link) {
+    const l = podcast.link.trim();
+    if (!l.includes('feeds/videos.xml') && !l.endsWith('.xml') && !l.endsWith('.rss')) {
+      return l;
+    }
+  }
+
+  // 1. YouTube channel feed (e.g. https://www.youtube.com/feeds/videos.xml?channel_id=UCsVQbeGBIymZ4QqQcEvS2wQ)
+  const channelMatch = url.match(/youtube\.com\/feeds\/videos\.xml\?channel_id=(UC[a-zA-Z0-9_-]{22})/i);
+  if (channelMatch && channelMatch[1]) {
+    return `https://www.youtube.com/channel/${channelMatch[1]}`;
+  }
+
+  // 2. YouTube playlist feed (e.g. https://www.youtube.com/feeds/videos.xml?playlist_id=PL...)
+  const playlistMatch = url.match(/youtube\.com\/feeds\/videos\.xml\?playlist_id=([a-zA-Z0-9_-]+)/i);
+  if (playlistMatch && playlistMatch[1]) {
+    return `https://www.youtube.com/playlist?list=${playlistMatch[1]}`;
+  }
+
+  // 3. If it's a YouTube URL already (channel, user, c/, @handle, playlist)
+  if (/(?:youtube\.com|youtu\.be)\//i.test(url) && !url.includes('feeds/videos.xml')) {
+    return url;
+  }
+
+  // 4. If podcast object has link property
+  if (typeof podcast === 'object' && podcast.link && podcast.link.startsWith('http')) {
+    return podcast.link;
+  }
+
+  return url;
+}
+
+/**
+ * Parse YouTube XML (Atom) Feed into Podcast structure (strictly excluding Shorts)
  */
 function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
   const feed = xmlDoc.querySelector('feed') || xmlDoc.documentElement;
@@ -586,12 +628,32 @@ function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
   const title = getXmlNodeText(feed, ['title']) || 'YouTube პოდკასტი';
   const author = getXmlNodeText(feed, ['author', 'name']) || 'YouTube არხი';
 
+  // Determine user-friendly web channel link
+  const altLink = xmlDoc.querySelector('feed > link[rel="alternate"]') || xmlDoc.querySelector('feed > link:not([rel="self"])');
+  let channelLink = altLink?.getAttribute('href') || '';
+  if (!channelLink || channelLink.includes('feeds/videos.xml')) {
+    const cidMatch = feedUrl.match(/channel_id=(UC[a-zA-Z0-9_-]{22})/i);
+    const pidMatch = feedUrl.match(/playlist_id=([a-zA-Z0-9_-]+)/i);
+    if (cidMatch) {
+      channelLink = `https://www.youtube.com/channel/${cidMatch[1]}`;
+    } else if (pidMatch) {
+      channelLink = `https://www.youtube.com/playlist?list=${pidMatch[1]}`;
+    }
+  }
+
   const entries = Array.from(xmlDoc.querySelectorAll('entry'));
   const episodes: PodcastEpisode[] = [];
 
   let channelArtwork = 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&auto=format&fit=crop&q=80';
 
   entries.forEach((entry, idx) => {
+    // 1. Strictly filter out YouTube Shorts
+    // Check entry link href for /shorts/
+    const linkHref = getXmlNodeAttr(entry, ['link'], 'href') || entry.querySelector('link')?.getAttribute('href') || '';
+    if (linkHref.includes('/shorts/')) {
+      return; // Skip YouTube Short
+    }
+
     // Extract YouTube Video ID
     let videoId = getXmlNodeText(entry, ['yt:videoId', 'videoId']);
     if (!videoId) {
@@ -602,6 +664,10 @@ function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
     if (!videoId) return;
 
     const epTitle = getXmlNodeText(entry, ['title']) || `ვიდეო ეპიზოდი #${entries.length - idx}`;
+    // Check if title has #short or #shorts
+    if (/#shorts?\b/i.test(epTitle)) {
+      return; // Skip YouTube Short
+    }
 
     // Description from media:group > media:description or summary or description
     let rawDesc = getXmlNodeText(entry, ['media:description', 'description', 'summary']);
@@ -662,6 +728,7 @@ function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
   return {
     id: podcastId,
     feedUrl,
+    link: channelLink || feedUrl,
     title,
     author,
     description: `YouTube არხი: ${title} (${episodes.length} ეპიზოდი)`,
@@ -730,12 +797,19 @@ export async function parsePodcastFeed(inputUrl: string): Promise<Podcast> {
 
     if (apiRes.ok) {
       const data = await apiRes.json();
+      if (data.podcast) {
+        return data.podcast;
+      }
       if (data.xml && typeof data.xml === 'string' && data.xml.trim().length > 20) {
         const parser = new DOMParser();
         const xmlDoc = parser.parseFromString(data.xml, 'application/xml');
         const parseError = xmlDoc.querySelector('parsererror');
         if (!parseError) {
-          return parseRssOrAtomDoc(xmlDoc, data.resolvedUrl || trimmedUrl, data.isYouTube || false);
+          const res = parseRssOrAtomDoc(xmlDoc, data.resolvedUrl || trimmedUrl, data.isYouTube || false);
+          if (data.channelUrl && (!res.link || res.link.includes('feeds/videos.xml'))) {
+            res.link = data.channelUrl;
+          }
+          return res;
         }
       }
       if (data.resolvedUrl) {
@@ -745,7 +819,11 @@ export async function parsePodcastFeed(inputUrl: string): Promise<Podcast> {
         const xmlDoc = parser.parseFromString(rawData, 'application/xml');
         const parseError = xmlDoc.querySelector('parsererror');
         if (!parseError) {
-          return parseRssOrAtomDoc(xmlDoc, data.resolvedUrl, isYouTube);
+          const res = parseRssOrAtomDoc(xmlDoc, data.resolvedUrl, isYouTube);
+          if (data.channelUrl && (!res.link || res.link.includes('feeds/videos.xml'))) {
+            res.link = data.channelUrl;
+          }
+          return res;
         }
       }
     }
@@ -872,6 +950,13 @@ function parseRssOrAtomDoc(xmlDoc: Document, feedUrl: string, isYouTubeHint: boo
   const categoryElem = channel.querySelector('itunes\\:category, category');
   const category = categoryElem?.getAttribute('text') || categoryElem?.textContent?.trim() || 'ზოგადი';
 
+  // Channel Link (Website or Channel URL)
+  const channelLinkElem = channel.querySelector('link:not([rel="self"])') || channel.querySelector('link');
+  let podcastLink = channelLinkElem?.getAttribute('href') || channelLinkElem?.textContent?.trim() || '';
+  if (!podcastLink.startsWith('http')) {
+    podcastLink = '';
+  }
+
   // Parse Episodes (<item> or <entry>)
   const items = Array.from(xmlDoc.querySelectorAll('item, entry'));
   const episodes: PodcastEpisode[] = [];
@@ -905,7 +990,12 @@ function parseRssOrAtomDoc(xmlDoc: Document, feedUrl: string, isYouTubeHint: boo
 
     if (!audioUrl) continue; // Skip items without playable audio or video
 
+    // Check if item points to a Short or title has #short
+    const itemLinkHref = item.querySelector('link')?.getAttribute('href') || item.querySelector('link')?.textContent?.trim() || '';
+    if (itemLinkHref.includes('/shorts/')) continue;
+
     const epTitle = getXmlNodeText(item, ['title']) || `ეპიზოდი #${items.length - i}`;
+    if (/#shorts?\b/i.test(epTitle)) continue;
 
     const rawEpDesc = getXmlNodeText(item, [
       'content:encoded',
@@ -964,6 +1054,7 @@ function parseRssOrAtomDoc(xmlDoc: Document, feedUrl: string, isYouTubeHint: boo
   return {
     id: podcastId,
     feedUrl,
+    link: podcastLink || feedUrl,
     title,
     author,
     description,

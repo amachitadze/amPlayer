@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Play, Pause, Calendar, Clock, Heart, Share2, Copy, Check, ExternalLink, Youtube, Radio } from 'lucide-react';
 import { motion } from 'motion/react';
 import { PodcastEpisode } from '../types/podcast';
@@ -23,7 +23,48 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
   const podcastFavorites = useStore((state) => state.podcastFavorites);
   const togglePodcastFavorite = useStore((state) => state.togglePodcastFavorite);
   const podcastEpisodeDurations = useStore((state) => state.podcastEpisodeDurations);
+  const podcasts = useStore((state) => state.podcasts);
+  const updatePodcast = useStore((state) => state.updatePodcast);
+
   const [copiedDesc, setCopiedDesc] = useState(false);
+  const [fetchedDescription, setFetchedDescription] = useState<string | null>(null);
+  const [isLoadingDesc, setIsLoadingDesc] = useState(false);
+
+  const videoId = episode?.youtubeVideoId || 
+    (episode?.audioUrl && episode.audioUrl.match(/(?:watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/)?.[1]);
+
+  useEffect(() => {
+    setFetchedDescription(null);
+    if (!episode) return;
+
+    const hasRichDescription =
+      episode.description &&
+      episode.description.trim().length > 0 &&
+      episode.description.trim() !== episode.title.trim();
+
+    if (!hasRichDescription && videoId) {
+      setIsLoadingDesc(true);
+      fetch(`/api/podcast/video-description?videoId=${videoId}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.description) {
+            setFetchedDescription(data.description);
+            // Persist full description into store so future opens are instant
+            const parentPodcast = podcasts.find((p) => p.id === episode.podcastId);
+            if (parentPodcast) {
+              const updatedEpisodes = parentPodcast.episodes.map((ep) =>
+                ep.id === episode.id ? { ...ep, description: data.description } : ep
+              );
+              updatePodcast({ ...parentPodcast, episodes: updatedEpisodes });
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          setIsLoadingDesc(false);
+        });
+    }
+  }, [episode?.id, videoId]);
 
   if (!isOpen || !episode) return null;
 
@@ -31,6 +72,8 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
   const effectiveDuration = (episode.duration && episode.duration > 0) 
     ? episode.duration 
     : (podcastEpisodeDurations?.[episode.id] || 0);
+
+  const displayDescription = fetchedDescription || episode.description || '';
 
   const handleShare = () => {
     if (navigator.share) {
@@ -46,9 +89,9 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
     }
   };
 
-  const handleCopyDescription = () => {
-    if (!episode.description) return;
-    navigator.clipboard.writeText(episode.description);
+  const handleCopyFullInfo = () => {
+    const textToCopy = `${episode.title}\n\n${displayDescription || ''}\n\n${episode.audioUrl}`.trim();
+    navigator.clipboard.writeText(textToCopy);
     setCopiedDesc(true);
     setTimeout(() => setCopiedDesc(false), 2000);
   };
@@ -100,14 +143,14 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border-color)] shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <img
               src={episode.podcastArtwork}
               alt={episode.podcastTitle}
               className="w-12 h-12 rounded-2xl object-cover shrink-0 bg-[var(--bg-main)] shadow-xs"
             />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 mb-0.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 mb-1">
                 {episode.sourceType === 'youtube' || episode.youtubeVideoId ? (
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-full">
                     <Youtube size={12} />
@@ -123,7 +166,9 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
                   {episode.podcastTitle}
                 </span>
               </div>
-              <h3 className="text-base font-bold truncate">{episode.title}</h3>
+              <h3 className="text-sm sm:text-base font-bold line-clamp-2 leading-snug break-words">
+                {episode.title}
+              </h3>
             </div>
           </div>
 
@@ -173,25 +218,48 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
         </div>
 
         {/* Scrollable Description / Notes */}
-        <div className="flex-1 overflow-y-auto my-3 pr-1 text-xs sm:text-sm leading-relaxed space-y-2.5 font-normal">
+        <div className="flex-1 overflow-y-auto my-3 pr-1 space-y-3 font-normal">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-main)]">
               ეპიზოდის აღწერა & შენიშვნები
             </h4>
-            {episode.description && (
-              <button
-                onClick={handleCopyDescription}
-                className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-orange-500 transition-colors px-2 py-0.5 rounded-lg hover:bg-[var(--bg-main)]"
-                title="აღწერილობის კოპირება"
-              >
-                {copiedDesc ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
-                <span>{copiedDesc ? 'დაკოპირდა' : 'კოპირება'}</span>
-              </button>
-            )}
+            <button
+              onClick={handleCopyFullInfo}
+              className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-orange-500 transition-colors px-2 py-0.5 rounded-lg hover:bg-[var(--bg-main)]"
+              title="სრული ინფორმაციის კოპირება (სათაური და აღწერა)"
+            >
+              {copiedDesc ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+              <span>{copiedDesc ? 'დაკოპირდა' : 'კოპირება'}</span>
+            </button>
           </div>
 
-          <div className="whitespace-pre-wrap select-text bg-[var(--bg-main)] p-4 rounded-2xl border border-[var(--border-color)] text-[var(--text-main)]/90 text-xs sm:text-sm leading-relaxed font-normal">
-            {renderFormattedDescription(episode.description)}
+          <div className="bg-[var(--bg-main)] p-4 sm:p-5 rounded-2xl border border-[var(--border-color)] space-y-3.5 shadow-xs">
+            {/* Full Episode Title */}
+            <div>
+              <span className="text-[10px] font-bold text-orange-600 uppercase tracking-wider block mb-1">
+                სათაური
+              </span>
+              <h2 className="text-sm sm:text-base font-bold text-[var(--text-main)] leading-snug break-words select-text">
+                {episode.title}
+              </h2>
+            </div>
+
+            {/* Full Description & Show Notes */}
+            <div className="pt-3 border-t border-[var(--border-color)]/70">
+              <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-2">
+                აღწერა & შენიშვნები
+              </span>
+              {isLoadingDesc ? (
+                <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] py-3">
+                  <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+                  <span>აღწერილობის მიღება...</span>
+                </div>
+              ) : (
+                <div className="whitespace-pre-wrap select-text text-[var(--text-main)]/90 text-xs sm:text-sm leading-relaxed font-normal">
+                  {renderFormattedDescription(displayDescription || 'აღწერა ხელმისაწვდომი არ არის.')}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -218,3 +286,4 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
     </div>
   );
 };
+

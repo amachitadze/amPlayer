@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import YouTube from 'react-youtube';
 import { useStore } from '../store/useStore';
 import { Podcast, PodcastEpisode } from '../types/podcast';
-import { formatTime, formatDuration, parsePodcastFeed } from '../lib/podcastParser';
+import { formatTime, formatDuration, parsePodcastFeed, getFriendlyPodcastSourceUrl } from '../lib/podcastParser';
 import { AddPodcastModal } from './AddPodcastModal';
 import { PodcastEpisodeDetailsModal } from './PodcastEpisodeDetailsModal';
 import { Logo } from './Logo';
@@ -58,18 +58,55 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   const [selectedEpisodeForDetails, setSelectedEpisodeForDetails] = useState<PodcastEpisode | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Auto-clean any legacy mock podcasts containing SoundHelix dummy audio
+  // Auto-clean any legacy mock podcasts containing SoundHelix dummy audio and filter out YouTube Shorts
   useEffect(() => {
-    const hasMock = podcasts.some((p) =>
-      p.episodes.some((ep) => ep.audioUrl && ep.audioUrl.includes('soundhelix.com'))
-    );
-    if (hasMock) {
-      const cleaned = podcasts.filter(
-        (p) => !p.episodes.some((ep) => ep.audioUrl && ep.audioUrl.includes('soundhelix.com'))
-      );
+    let hasChanges = false;
+    const podcastsNeedingRefresh: Podcast[] = [];
+
+    const cleaned = podcasts
+      .filter((p) => !p.episodes.some((ep) => ep.audioUrl && ep.audioUrl.includes('soundhelix.com')))
+      .map((p) => {
+        const hasShorts = p.episodes.some(
+          (ep) => ep.audioUrl?.includes('/shorts/') || /#shorts?\b/i.test(ep.title)
+        );
+        const hasMissingYouTubeDescriptions =
+          p.sourceType === 'youtube' &&
+          p.episodes.some((ep) => !ep.description || ep.description === ep.title);
+
+        if (hasShorts || hasMissingYouTubeDescriptions) {
+          if (p.sourceType === 'youtube') {
+            podcastsNeedingRefresh.push(p);
+          }
+        }
+
+        if (hasShorts) {
+          hasChanges = true;
+          const filteredEpisodes = p.episodes.filter(
+            (ep) => !ep.audioUrl?.includes('/shorts/') && !/#shorts?\b/i.test(ep.title)
+          );
+          return {
+            ...p,
+            episodes: filteredEpisodes,
+            episodesCount: filteredEpisodes.length,
+          };
+        }
+        return p;
+      });
+
+    if (hasChanges || cleaned.length !== podcasts.length) {
       useStore.setState({ podcasts: cleaned });
+      if (selectedPodcast) {
+        const matching = cleaned.find((p) => p.id === selectedPodcast.id || p.feedUrl === selectedPodcast.feedUrl);
+        if (matching) setSelectedPodcast(matching);
+      }
     }
-  }, [podcasts]);
+
+    if (podcastsNeedingRefresh.length > 0) {
+      podcastsNeedingRefresh.forEach((p) => {
+        handleRefreshPodcastFeed(p);
+      });
+    }
+  }, []);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
@@ -384,9 +421,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     setPlaybackRate(speeds[nextIndex]);
   };
 
-  // All recent episodes from all subscribed podcasts
+  // All recent episodes from all subscribed podcasts (excluding any shorts)
   const allEpisodes = podcasts
     .flatMap((p) => p.episodes)
+    .filter((ep) => !ep.audioUrl?.includes('/shorts/') && !/#shorts?\b/i.test(ep.title))
     .sort((a, b) => {
       const dateA = new Date(a.publishedAt).getTime();
       const dateB = new Date(b.publishedAt).getTime();
@@ -403,21 +441,25 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       (p.category && p.category.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  const filteredEpisodes = (selectedPodcast ? selectedPodcast.episodes : allEpisodes).filter(
-    (ep) =>
-      ep.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ep.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ep.podcastTitle.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredEpisodes = (selectedPodcast ? selectedPodcast.episodes : allEpisodes)
+    .filter((ep) => !ep.audioUrl?.includes('/shorts/') && !/#shorts?\b/i.test(ep.title))
+    .filter(
+      (ep) =>
+        ep.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        ep.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        ep.podcastTitle.toLowerCase().includes(searchQuery.toLowerCase())
+    );
 
-  const handleCopySource = async (e: React.MouseEvent, feedUrl: string, title?: string) => {
+  const handleCopySource = async (e: React.MouseEvent, podcastOrFeed: Podcast | string, title?: string) => {
     e.stopPropagation();
+    const sourceUrl = getFriendlyPodcastSourceUrl(podcastOrFeed);
+    const key = typeof podcastOrFeed === 'string' ? podcastOrFeed : podcastOrFeed.feedUrl;
     try {
       if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(feedUrl);
+        await navigator.clipboard.writeText(sourceUrl);
       } else {
         const textarea = document.createElement('textarea');
-        textarea.value = feedUrl;
+        textarea.value = sourceUrl;
         textarea.style.position = 'fixed';
         textarea.style.opacity = '0';
         document.body.appendChild(textarea);
@@ -426,10 +468,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         document.execCommand('copy');
         document.body.removeChild(textarea);
       }
-      setCopiedFeedUrl(feedUrl);
+      setCopiedFeedUrl(key);
       setToastMessage(title ? `„${title}“-ს წყაროს ბმული დაკოპირდა` : 'წყაროს ბმული დაკოპირდა');
       setTimeout(() => {
-        setCopiedFeedUrl((prev) => (prev === feedUrl ? null : prev));
+        setCopiedFeedUrl((prev) => (prev === key ? null : prev));
       }, 2000);
       setTimeout(() => {
         setToastMessage(null);
@@ -832,13 +874,13 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
             <div className="flex items-center gap-2 shrink-0">
               <button
-                onClick={(e) => handleCopySource(e, selectedPodcast.feedUrl, selectedPodcast.title)}
+                onClick={(e) => handleCopySource(e, selectedPodcast, selectedPodcast.title)}
                 className={`p-2 rounded-xl border text-[11px] font-bold flex items-center justify-center transition-all ${
                   copiedFeedUrl === selectedPodcast.feedUrl
                     ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
                     : 'bg-[var(--bg-main)] hover:bg-[var(--border-color)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-orange-600'
                 }`}
-                title="წყაროს ბმულის კოპირება (RSS / YouTube)"
+                title="წყაროს ბმულის კოპირება (YouTube / ვებსაიტი)"
               >
                 {copiedFeedUrl === selectedPodcast.feedUrl ? (
                   <Check size={14} className="text-emerald-500" />
@@ -846,6 +888,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   <Copy size={14} />
                 )}
               </button>
+
+              <a
+                href={getFriendlyPodcastSourceUrl(selectedPodcast)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="p-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 text-[11px] font-bold flex items-center justify-center transition-all"
+                title="წყაროზე გადასვლა ბრაუზერში (YouTube / ვებსაიტი)"
+              >
+                <ExternalLink size={14} />
+              </a>
 
               <button
                 onClick={() => handleRefreshPodcastFeed(selectedPodcast)}
@@ -970,32 +1023,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0 flex-wrap w-full sm:w-auto pt-1 sm:pt-0">
-                <button
-                  onClick={(e) => handleCopySource(e, selectedPodcast.feedUrl, selectedPodcast.title)}
-                  className={`flex-1 sm:flex-initial py-2 px-3 sm:px-3.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                    copiedFeedUrl === selectedPodcast.feedUrl
-                      ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
-                      : 'bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-main)] hover:text-orange-600 border-[var(--border-color)]'
-                  }`}
-                  title="წყაროს ბმულის კოპირება (RSS / YouTube)"
-                >
-                  {copiedFeedUrl === selectedPodcast.feedUrl ? (
-                    <>
-                      <Check size={14} className="text-emerald-500" />
-                      <span>წყარო კოპირებულია</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} />
-                      <span>წყაროს კოპირება</span>
-                    </>
-                  )}
-                </button>
-
+              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto pt-1 sm:pt-0">
                 <button
                   onClick={() => setPodcastToDelete(selectedPodcast)}
-                  className="py-2 px-3 sm:px-3.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                  className="w-full sm:w-auto py-2 px-3 sm:px-3.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
                   title="გამოწერის გაუქმება"
                 >
                   <Trash2 size={14} />
@@ -1191,16 +1222,16 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         <p className="text-xs text-[var(--text-muted)] truncate">{podcast.author}</p>
                       </div>
 
-                      {/* Header Actions: Copy Source & Unsubscribe */}
+                      {/* Header Actions: Copy Source, Open Web & Unsubscribe */}
                       <div className="absolute top-4 right-4 flex items-center gap-1.5 z-10">
                         <button
-                          onClick={(e) => handleCopySource(e, podcast.feedUrl, podcast.title)}
+                          onClick={(e) => handleCopySource(e, podcast, podcast.title)}
                           className={`p-1.5 rounded-xl border transition-all ${
                             copiedFeedUrl === podcast.feedUrl
                               ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
                               : 'bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 border-[var(--border-color)] opacity-80 hover:opacity-100'
                           }`}
-                          title="წყაროს ბმულის კოპირება (RSS / YouTube)"
+                          title="წყაროს ბმულის კოპირება (YouTube / ვებსაიტი)"
                         >
                           {copiedFeedUrl === podcast.feedUrl ? (
                             <Check size={14} className="text-emerald-500" />
@@ -1208,6 +1239,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                             <Copy size={14} />
                           )}
                         </button>
+
+                        <a
+                          href={getFriendlyPodcastSourceUrl(podcast)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="p-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 opacity-80 hover:opacity-100 transition-all flex items-center justify-center"
+                          title="წყაროზე გადასვლა ბრაუზერში (YouTube / ვებსაიტი)"
+                        >
+                          <ExternalLink size={14} />
+                        </a>
 
                         <button
                           onClick={(e) => {
