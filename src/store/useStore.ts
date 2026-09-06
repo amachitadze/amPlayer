@@ -264,6 +264,41 @@ interface AppState {
   t: () => typeof ka;
 }
 
+function mergePodcastEpisodes(existingEpisodes: PodcastEpisode[] = [], incomingEpisodes: PodcastEpisode[] = []): PodcastEpisode[] {
+  if (!existingEpisodes || existingEpisodes.length === 0) return incomingEpisodes;
+  if (!incomingEpisodes || incomingEpisodes.length === 0) return existingEpisodes;
+
+  const map = new Map<string, PodcastEpisode>();
+
+  // Add older episodes first to preserve history
+  for (const ep of existingEpisodes) {
+    const key = ep.youtubeVideoId || ep.audioUrl || ep.id;
+    map.set(key, ep);
+  }
+
+  // Update or insert incoming episodes from feed/API
+  for (const newEp of incomingEpisodes) {
+    const key = newEp.youtubeVideoId || newEp.audioUrl || newEp.id;
+    const oldEp = map.get(key);
+    if (oldEp) {
+      map.set(key, {
+        ...oldEp,
+        ...newEp,
+        description:
+          newEp.description && newEp.description.trim() && newEp.description !== newEp.title
+            ? newEp.description
+            : oldEp.description,
+        duration: newEp.duration > 0 ? newEp.duration : oldEp.duration,
+        durationFormatted: newEp.durationFormatted || oldEp.durationFormatted,
+      });
+    } else {
+      map.set(key, newEp);
+    }
+  }
+
+  return Array.from(map.values());
+}
+
 /**
  * Zustand Store - მართავს აპლიკაციის გლობალურ მდგომარეობას
  */
@@ -419,6 +454,48 @@ export const useStore = create<AppState>()(
       // Podcast methods
       addPodcast: (podcast) => set((state) => {
         if (!podcast || typeof podcast !== 'object' || !podcast.id) return state;
+        const incomingEpisodes = Array.isArray(podcast.episodes) ? podcast.episodes.map(ep => ({
+          id: String(ep.id),
+          podcastId: String(ep.podcastId || podcast.id),
+          podcastTitle: String(ep.podcastTitle || podcast.title || ''),
+          podcastArtwork: String(ep.podcastArtwork || podcast.artwork || ''),
+          title: String(ep.title || ''),
+          description: String(ep.description || ''),
+          audioUrl: String(ep.audioUrl || ''),
+          publishedAt: String(ep.publishedAt || ''),
+          duration: typeof ep.duration === 'number' ? ep.duration : 0,
+          durationFormatted: ep.durationFormatted ? String(ep.durationFormatted) : undefined,
+          episodeNumber: typeof ep.episodeNumber === 'number' ? ep.episodeNumber : undefined,
+          seasonNumber: typeof ep.seasonNumber === 'number' ? ep.seasonNumber : undefined,
+          sourceType: (ep.sourceType === 'youtube' ? 'youtube' : ep.sourceType === 'direct' ? 'direct' : 'rss') as 'youtube' | 'rss' | 'direct',
+          youtubeVideoId: ep.youtubeVideoId ? String(ep.youtubeVideoId) : undefined,
+        })) : [];
+
+        const existingIndex = state.podcasts.findIndex(
+          p => p.id === podcast.id || (podcast.feedUrl && p.feedUrl && p.feedUrl === podcast.feedUrl)
+        );
+
+        if (existingIndex >= 0) {
+          const existing = state.podcasts[existingIndex];
+          const mergedEpisodes = mergePodcastEpisodes(existing.episodes, incomingEpisodes);
+          const updatedPodcast: Podcast = {
+            id: String(podcast.id),
+            title: String(podcast.title || existing.title || 'პოდკასტი'),
+            author: String(podcast.author || existing.author || ''),
+            description: String(podcast.description || existing.description || ''),
+            artwork: String(podcast.artwork || existing.artwork || ''),
+            feedUrl: String(podcast.feedUrl || existing.feedUrl || ''),
+            category: String(podcast.category || existing.category || 'ზოგადი'),
+            episodesCount: mergedEpisodes.length,
+            lastUpdated: typeof podcast.lastUpdated === 'number' ? podcast.lastUpdated : Date.now(),
+            sourceType: (podcast.sourceType === 'youtube' || existing.sourceType === 'youtube' ? 'youtube' : 'rss') as 'youtube' | 'rss',
+            episodes: mergedEpisodes,
+          };
+          const updatedList = [...state.podcasts];
+          updatedList[existingIndex] = updatedPodcast;
+          return { podcasts: updatedList };
+        }
+
         const cleanPodcast: Podcast = {
           id: String(podcast.id),
           title: String(podcast.title || 'პოდკასტი'),
@@ -427,33 +504,11 @@ export const useStore = create<AppState>()(
           artwork: String(podcast.artwork || ''),
           feedUrl: String(podcast.feedUrl || ''),
           category: String(podcast.category || 'ზოგადი'),
-          episodesCount: Number(podcast.episodesCount || (podcast.episodes ? podcast.episodes.length : 0)),
+          episodesCount: incomingEpisodes.length,
           lastUpdated: typeof podcast.lastUpdated === 'number' ? podcast.lastUpdated : Date.now(),
-          sourceType: podcast.sourceType === 'youtube' ? 'youtube' : 'rss',
-          episodes: Array.isArray(podcast.episodes) ? podcast.episodes.map(ep => ({
-            id: String(ep.id),
-            podcastId: String(ep.podcastId || podcast.id),
-            podcastTitle: String(ep.podcastTitle || podcast.title || ''),
-            podcastArtwork: String(ep.podcastArtwork || podcast.artwork || ''),
-            title: String(ep.title || ''),
-            description: String(ep.description || ''),
-            audioUrl: String(ep.audioUrl || ''),
-            publishedAt: String(ep.publishedAt || ''),
-            duration: typeof ep.duration === 'number' ? ep.duration : 0,
-            durationFormatted: ep.durationFormatted ? String(ep.durationFormatted) : undefined,
-            episodeNumber: typeof ep.episodeNumber === 'number' ? ep.episodeNumber : undefined,
-            seasonNumber: typeof ep.seasonNumber === 'number' ? ep.seasonNumber : undefined,
-            sourceType: ep.sourceType === 'youtube' ? 'youtube' : 'rss',
-            youtubeVideoId: ep.youtubeVideoId ? String(ep.youtubeVideoId) : undefined,
-          })) : []
+          sourceType: (podcast.sourceType === 'youtube' ? 'youtube' : 'rss') as 'youtube' | 'rss',
+          episodes: incomingEpisodes,
         };
-
-        const existingIndex = state.podcasts.findIndex(p => p.id === cleanPodcast.id || (cleanPodcast.feedUrl && p.feedUrl === cleanPodcast.feedUrl));
-        if (existingIndex >= 0) {
-          const updated = [...state.podcasts];
-          updated[existingIndex] = cleanPodcast;
-          return { podcasts: updated };
-        }
         return { podcasts: [cleanPodcast, ...state.podcasts] };
       }),
 
@@ -464,36 +519,44 @@ export const useStore = create<AppState>()(
 
       updatePodcast: (podcast) => set((state) => {
         if (!podcast || typeof podcast !== 'object' || !podcast.id) return state;
+        const existing = state.podcasts.find(
+          p => p.id === podcast.id || (podcast.feedUrl && p.feedUrl && p.feedUrl === podcast.feedUrl)
+        );
+
+        const incomingEpisodes = Array.isArray(podcast.episodes) ? podcast.episodes.map(ep => ({
+          id: String(ep.id),
+          podcastId: String(ep.podcastId || podcast.id),
+          podcastTitle: String(ep.podcastTitle || podcast.title || ''),
+          podcastArtwork: String(ep.podcastArtwork || podcast.artwork || ''),
+          title: String(ep.title || ''),
+          description: String(ep.description || ''),
+          audioUrl: String(ep.audioUrl || ''),
+          publishedAt: String(ep.publishedAt || ''),
+          duration: typeof ep.duration === 'number' ? ep.duration : 0,
+          durationFormatted: ep.durationFormatted ? String(ep.durationFormatted) : undefined,
+          episodeNumber: typeof ep.episodeNumber === 'number' ? ep.episodeNumber : undefined,
+          seasonNumber: typeof ep.seasonNumber === 'number' ? ep.seasonNumber : undefined,
+          sourceType: (ep.sourceType === 'youtube' ? 'youtube' : ep.sourceType === 'direct' ? 'direct' : 'rss') as 'youtube' | 'rss' | 'direct',
+          youtubeVideoId: ep.youtubeVideoId ? String(ep.youtubeVideoId) : undefined,
+        })) : [];
+
+        const mergedEpisodes = mergePodcastEpisodes(existing?.episodes || [], incomingEpisodes);
+
         const cleanPodcast: Podcast = {
           id: String(podcast.id),
-          title: String(podcast.title || 'პოდკასტი'),
-          author: String(podcast.author || ''),
-          description: String(podcast.description || ''),
-          artwork: String(podcast.artwork || ''),
-          feedUrl: String(podcast.feedUrl || ''),
-          category: String(podcast.category || 'ზოგადი'),
-          episodesCount: Number(podcast.episodesCount || (podcast.episodes ? podcast.episodes.length : 0)),
+          title: String(podcast.title || existing?.title || 'პოდკასტი'),
+          author: String(podcast.author || existing?.author || ''),
+          description: String(podcast.description || existing?.description || ''),
+          artwork: String(podcast.artwork || existing?.artwork || ''),
+          feedUrl: String(podcast.feedUrl || existing?.feedUrl || ''),
+          category: String(podcast.category || existing?.category || 'ზოგადი'),
+          episodesCount: mergedEpisodes.length,
           lastUpdated: typeof podcast.lastUpdated === 'number' ? podcast.lastUpdated : Date.now(),
-          sourceType: podcast.sourceType === 'youtube' ? 'youtube' : 'rss',
-          episodes: Array.isArray(podcast.episodes) ? podcast.episodes.map(ep => ({
-            id: String(ep.id),
-            podcastId: String(ep.podcastId || podcast.id),
-            podcastTitle: String(ep.podcastTitle || podcast.title || ''),
-            podcastArtwork: String(ep.podcastArtwork || podcast.artwork || ''),
-            title: String(ep.title || ''),
-            description: String(ep.description || ''),
-            audioUrl: String(ep.audioUrl || ''),
-            publishedAt: String(ep.publishedAt || ''),
-            duration: typeof ep.duration === 'number' ? ep.duration : 0,
-            durationFormatted: ep.durationFormatted ? String(ep.durationFormatted) : undefined,
-            episodeNumber: typeof ep.episodeNumber === 'number' ? ep.episodeNumber : undefined,
-            seasonNumber: typeof ep.seasonNumber === 'number' ? ep.seasonNumber : undefined,
-            sourceType: ep.sourceType === 'youtube' ? 'youtube' : 'rss',
-            youtubeVideoId: ep.youtubeVideoId ? String(ep.youtubeVideoId) : undefined,
-          })) : []
+          sourceType: podcast.sourceType === 'youtube' || existing?.sourceType === 'youtube' ? 'youtube' : 'rss',
+          episodes: mergedEpisodes,
         };
         return {
-          podcasts: state.podcasts.map(p => p.id === cleanPodcast.id ? cleanPodcast : p),
+          podcasts: state.podcasts.map(p => (p.id === cleanPodcast.id || (cleanPodcast.feedUrl && p.feedUrl === cleanPodcast.feedUrl)) ? cleanPodcast : p),
         };
       }),
 

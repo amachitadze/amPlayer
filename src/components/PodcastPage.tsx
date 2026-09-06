@@ -61,7 +61,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   // Auto-clean any legacy mock podcasts containing SoundHelix dummy audio and filter out YouTube Shorts
   useEffect(() => {
     let hasChanges = false;
-    const podcastsNeedingRefresh: Podcast[] = [];
 
     const cleaned = podcasts
       .filter((p) => !p.episodes.some((ep) => ep.audioUrl && ep.audioUrl.includes('soundhelix.com')))
@@ -69,15 +68,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         const hasShorts = p.episodes.some(
           (ep) => ep.audioUrl?.includes('/shorts/') || /#shorts?\b/i.test(ep.title)
         );
-        const hasMissingYouTubeDescriptions =
-          p.sourceType === 'youtube' &&
-          p.episodes.some((ep) => !ep.description || ep.description === ep.title);
-
-        if (hasShorts || hasMissingYouTubeDescriptions) {
-          if (p.sourceType === 'youtube') {
-            podcastsNeedingRefresh.push(p);
-          }
-        }
 
         if (hasShorts) {
           hasChanges = true;
@@ -99,12 +89,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         const matching = cleaned.find((p) => p.id === selectedPodcast.id || p.feedUrl === selectedPodcast.feedUrl);
         if (matching) setSelectedPodcast(matching);
       }
-    }
-
-    if (podcastsNeedingRefresh.length > 0) {
-      podcastsNeedingRefresh.forEach((p) => {
-        handleRefreshPodcastFeed(p);
-      });
     }
   }, []);
 
