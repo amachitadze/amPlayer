@@ -9,6 +9,7 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
   const [url, setUrl] = useState(initialUrl);
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState<'playlist' | 'track' | 'folder'>('playlist');
+  const [selectedCustomPlaylist, setSelectedCustomPlaylist] = useState<string>('my_collection');
   const [isProcessing, setIsProcessing] = useState(false);
   const { 
     addPlaylist, addLocalPlaylist, 
@@ -84,17 +85,29 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
       }
     } else {
       if (videoId) {
-        const myCollection = playlists.find(p => p.type === 'custom' && p.title === 'ჩემი კრებული');
-        if (myCollection) {
-          addTrackToCustomPlaylist(myCollection.id, videoId);
-        } else {
+        if (selectedCustomPlaylist === '__new__') {
+          const newName = title.trim() || 'ახალი კრებული';
+          const newCustomId = `custom_${Date.now()}`;
           addPlaylist({
-            id: `custom_${Date.now()}`,
-            title: 'ჩემი კრებული',
+            id: newCustomId,
+            title: newName,
             addedAt: Date.now(),
             type: 'custom',
             tracks: [videoId]
           });
+        } else {
+          const target = playlists.find(p => p.type === 'custom' && (p.id === selectedCustomPlaylist || p.title === 'ჩემი კრებული'));
+          if (target) {
+            addTrackToCustomPlaylist(target.id, videoId);
+          } else {
+            addPlaylist({
+              id: `custom_${Date.now()}`,
+              title: title.trim() || 'ჩემი კრებული',
+              addedAt: Date.now(),
+              type: 'custom',
+              tracks: [videoId]
+            });
+          }
         }
         setUrl('');
         setTitle('');
@@ -227,9 +240,36 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
             )}
 
             {!isLocal && mode === 'track' && (
-              <p className="text-[10px] text-primary-600 bg-primary-500/5 p-3 rounded-lg border border-primary-500/10">
-                * სიმღერა დაემატება თქვენს ინდივიდუალურ კრებულში.
-              </p>
+              <div className="space-y-2">
+                <label className="block text-[10px] font-bold text-[var(--text-muted)] ml-1 uppercase tracking-widest">
+                  აირჩიეთ კრებული
+                </label>
+                <select
+                  value={selectedCustomPlaylist}
+                  onChange={(e) => setSelectedCustomPlaylist(e.target.value)}
+                  className="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl py-3 px-3 text-[var(--text-main)] text-xs focus:outline-none focus:border-primary-500"
+                >
+                  <option value="my_collection">ჩემი კრებული (ნაგულისხმევი)</option>
+                  {playlists.filter(p => p.type === 'custom').map(pl => (
+                    <option key={pl.id} value={pl.id}>
+                      {pl.title} ({pl.tracks?.length || 0} სიმღერა)
+                    </option>
+                  ))}
+                  <option value="__new__">+ ახალი კრებულის შექმნა...</option>
+                </select>
+                {selectedCustomPlaylist === '__new__' && (
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="ახალი კრებულის სახელი..."
+                    className="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl py-3 px-3 text-[var(--text-main)] text-xs focus:outline-none focus:border-primary-500 mt-2"
+                  />
+                )}
+                <p className="text-[10px] text-primary-600 bg-primary-500/5 p-2.5 rounded-lg border border-primary-500/10">
+                  * სიმღერა დაემატება თქვენს არჩეულ ინდივიდუალურ კრებულში.
+                </p>
+              </div>
             )}
 
             {!isLocal && (

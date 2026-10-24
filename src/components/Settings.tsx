@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { useStore, Language, Playlist, Theme } from '../store/useStore';
 import { useUIStore } from '../store/useUIStore';
-import { X, Globe, Download, Upload, Trash2, Palette, Smartphone, Disc, ChevronRight, Info, RotateCcw, ExternalLink, ShieldCheck } from 'lucide-react';
+import { 
+  X, Globe, Download, Upload, Trash2, Palette, Smartphone, Disc, 
+  ChevronRight, Info, RotateCcw, ExternalLink, ShieldCheck,
+  Youtube, LogOut, RefreshCw, Loader2, Check
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { exportData } from '../lib/utils';
 import { STORAGE_KEY } from '../config';
@@ -17,6 +21,9 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
     playlists, setPlaylists, 
     autoPlayLast, setAutoPlayLast,
     setCurrentPlaylist, setCurrentVideoId,
+    youtubeAuth, setYouTubeAuth, logoutYouTube,
+    userRemotePlaylists, setUserRemotePlaylists,
+    googleClientId, setGoogleClientId,
     t 
   } = useStore();
   const { deferredPrompt, isInstalled } = useUIStore();

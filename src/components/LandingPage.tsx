@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  FolderHeart, Globe, Info, X, CheckCircle2, ArrowRight, Podcast as PodcastIcon, Radio, Zap
+  FolderHeart, Globe, Info, X, CheckCircle2, ArrowRight, Podcast as PodcastIcon, Radio, Zap, Search
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useStore } from '../store/useStore';
@@ -79,6 +79,41 @@ export const LandingPage: React.FC = () => {
           <p className="text-[var(--text-muted)] text-xs sm:text-sm max-w-xs sm:max-w-sm mx-auto text-center font-medium leading-relaxed opacity-85">
             {LANDING_PAGE_CONFIG.subtitle}
           </p>
+        </motion.div>
+
+        {/* Quick YouTube Search & Explore Entry */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.02 }}
+          className="w-full mb-2 sm:mb-3"
+        >
+          <div
+            onClick={() => setAppMode('youtube_search')}
+            className="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-2xl sm:rounded-3xl bg-[var(--surface)] border border-red-500/25 hover:border-red-500/60 shadow-sm transition-all duration-200 cursor-pointer group active:scale-[0.985] bg-red-500/[0.03]"
+          >
+            <div className="flex items-center space-x-3 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-red-600 flex items-center justify-center text-white shrink-0 group-hover:scale-105 transition-transform shadow-md shadow-red-600/20">
+                <Search size={19} strokeWidth={2.2} />
+              </div>
+              <div className="text-left min-w-0">
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs sm:text-sm font-bold text-[var(--text-main)] group-hover:text-red-500 transition-colors truncate">
+                    YouTube ძიება & აღმოჩენა
+                  </span>
+                  <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/20 shrink-0">
+                    ძიება
+                  </span>
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-[var(--text-muted)] truncate opacity-80 mt-0.5">
+                  მოძებნეთ და დაამატეთ ახალი მუსიკა და პოდკასტები
+                </p>
+              </div>
+            </div>
+            <div className="w-7 h-7 rounded-full bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:text-red-500 group-hover:bg-red-500/10 flex items-center justify-center transition-all shrink-0 ml-2">
+              <ArrowRight size={15} />
+            </div>
+          </div>
         </motion.div>
 
         {/* Bento Grid — Perfectly Forming a Unified Cohesive Rectangle */}

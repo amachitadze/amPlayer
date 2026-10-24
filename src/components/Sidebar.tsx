@@ -14,6 +14,7 @@ import {
   FolderHeart,
   Clock,
   Timer,
+  Youtube,
 } from "lucide-react";
 import {
   motion,
@@ -194,6 +195,9 @@ export const Sidebar = ({
     t,
     sleepTimerEndTime,
     setSleepTimer,
+    youtubeAuth,
+    setYoutubeVideoId,
+    setIsPlaying,
   } = useStore();
   const translations = t();
 
@@ -318,6 +322,24 @@ export const Sidebar = ({
         </div>
 
         <div className="p-[14px] flex-1 overflow-y-auto space-y-4 no-scrollbar">
+          {youtubeAuth.isAuthenticated && (
+            <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] flex items-center justify-between">
+              <div className="flex items-center space-x-2.5 min-w-0">
+                {youtubeAuth.user?.avatar ? (
+                  <img src={youtubeAuth.user.avatar} className="w-6 h-6 rounded-full shrink-0 border border-[var(--border-color)]" alt="" />
+                ) : (
+                  <Youtube size={16} className="text-red-500 shrink-0" />
+                )}
+                <span className="text-xs font-bold text-[var(--text-main)] truncate block">
+                  {youtubeAuth.user?.name || "YouTube"}
+                </span>
+              </div>
+              <span className="text-[10px] text-emerald-500 font-bold px-1.5 py-0.5 bg-emerald-500/10 rounded-md shrink-0">
+                დაკავშირებულია
+              </span>
+            </div>
+          )}
+
           <button
             onClick={() => {
               onOpenAdd();

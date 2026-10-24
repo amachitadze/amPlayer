@@ -5,7 +5,7 @@ import {
   Volume2, VolumeX, Heart, Info, Clock, Calendar, RefreshCw, 
   Trash2, Moon, Rss, BookOpen, 
   ListMusic, Check, ChevronRight, AlertCircle, Headphones, Timer, ArrowLeft,
-  Video, VideoOff, CheckCircle, ExternalLink, Copy, Link2, Car
+  Video, VideoOff, CheckCircle, ExternalLink, Copy, Link2, Car, Youtube
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import YouTube from 'react-youtube';
@@ -365,6 +365,23 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         setShowVideoPreview(true);
       }
     }
+  };
+
+  const handlePlaySearchVideoInPodcast = (videoId: string, title: string) => {
+    const customEp: PodcastEpisode = {
+      id: `yt_ep_${videoId}`,
+      podcastId: 'yt_search_feed',
+      podcastTitle: 'YouTube',
+      podcastArtwork: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      title,
+      description: 'YouTube-ზე მოძიებული ვიდეო',
+      audioUrl: `https://www.youtube.com/watch?v=${videoId}`,
+      publishedAt: new Date().toISOString(),
+      duration: 0,
+      sourceType: 'youtube',
+      youtubeVideoId: videoId,
+    };
+    handlePlayEpisode(customEp);
   };
 
   const handleRefreshPodcastFeed = async (podcast: Podcast) => {
@@ -793,8 +810,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                     <Car size={22} />
                   </button>
                   <button
+                    onClick={() => setAppMode('youtube_search')}
+                    className="p-2 rounded-xl transition-all hover:bg-[var(--bg-main)] text-red-500 hover:text-red-600 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                    title="YouTube ძიება"
+                  >
+                    <Youtube size={22} />
+                  </button>
+                  <button
                     onClick={() => setIsSearchExpanded(true)}
-                    className="p-2.5 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)] opacity-40 hover:opacity-100"
+                    className="p-2.5 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)] opacity-40 hover:opacity-100 min-h-[44px] min-w-[44px] flex items-center justify-center"
                     title="ძიება"
                   >
                     <Search size={22} />
@@ -807,7 +831,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 initial={{ opacity: 0, x: 50 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 50 }}
-                className="flex-1 flex items-center gap-4"
+                className="flex-1 flex items-center gap-2 sm:gap-4"
               >
                 <div className="flex-1 relative">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={18} />
@@ -821,11 +845,20 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   />
                 </div>
                 <button
+                  type="button"
+                  onClick={() => setAppMode('youtube_search')}
+                  className="h-11 px-3.5 bg-red-600 hover:bg-red-700 text-white rounded-2xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 shrink-0"
+                  title="YouTube-ზე ძიება"
+                >
+                  <Youtube size={16} />
+                  <span className="hidden sm:inline">YouTube</span>
+                </button>
+                <button
                   onClick={() => {
                     setIsSearchExpanded(false);
                     setSearchQuery('');
                   }}
-                  className="p-3 bg-[var(--bg-main)] hover:bg-red-500/10 hover:text-red-500 rounded-2xl text-[var(--text-muted)] transition-all"
+                  className="p-3 bg-[var(--bg-main)] hover:bg-red-500/10 hover:text-red-500 rounded-2xl text-[var(--text-muted)] transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
                   title="ძიების დახურვა"
                 >
                   <X size={22} />
@@ -969,13 +1002,16 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
             </div>
 
             {/* Quick Add Button */}
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="py-2 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-orange-600/20 transition-all shrink-0"
-            >
-              <Plus size={16} />
-              <span>ახალი პოდკასტის დამატება</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setIsAddModalOpen(true)}
+                className="py-2 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-orange-600/20 transition-all shrink-0 min-h-[38px]"
+              >
+                <Plus size={16} />
+                <span className="hidden sm:inline">ახალი პოდკასტის დამატება</span>
+                <span className="sm:hidden">დამატება</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

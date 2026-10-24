@@ -8,6 +8,7 @@ import { LandingPage } from './components/LandingPage';
 import { RadioPage } from './components/RadioPage';
 import { WorldRadioPage } from './components/WorldRadioPage';
 import { PodcastPage } from './components/PodcastPage';
+import { YouTubeExplorerPage } from './components/YouTubeExplorerPage';
 import { useStore } from './store/useStore';
 
 /**
@@ -113,6 +114,14 @@ export default function App() {
     return (
       <div className="h-screen w-full overflow-hidden">
         <PodcastPage onBack={() => setAppMode('selection')} />
+      </div>
+    );
+  }
+
+  if (appMode === 'youtube_search') {
+    return (
+      <div className="h-screen w-full overflow-hidden">
+        <YouTubeExplorerPage onBack={() => setAppMode('selection')} />
       </div>
     );
   }

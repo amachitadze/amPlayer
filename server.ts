@@ -7,6 +7,8 @@ import resolveHandler from './api/podcast/resolve';
 import feedHandler from './api/podcast/feed';
 import videoDescriptionHandler from './api/podcast/video-description';
 
+import searchYouTubeHandler from './api/youtube/search';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -28,6 +30,11 @@ app.get('/api/health', (_req: Request, res: Response) => {
 app.all('/api/podcast/resolve', (req: Request, res: Response) => resolveHandler(req, res));
 app.all('/api/podcast/feed', (req: Request, res: Response) => feedHandler(req, res));
 app.all('/api/podcast/video-description', (req: Request, res: Response) => videoDescriptionHandler(req, res));
+
+/**
+ * YouTube Search Endpoint
+ */
+app.all('/api/youtube/search', (req: Request, res: Response) => searchYouTubeHandler(req, res));
 
 async function startServer() {
   // Vite middleware in development

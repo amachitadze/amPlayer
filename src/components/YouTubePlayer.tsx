@@ -4,7 +4,8 @@ import YouTube, { YouTubeProps } from 'react-youtube';
 import { useStore, safeJsonStringify } from '../store/useStore';
 import { 
   Play, Pause, SkipBack, SkipForward, Shuffle, 
-  Menu, Eye, EyeOff, Heart, ListMusic, ChevronDown, X, Clock, Timer, Music, Trash2, Car
+  Menu, Eye, EyeOff, Heart, ListMusic, ChevronDown, X, Clock, Timer, Music, Trash2, Car,
+  Search, Youtube
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { VinylRecord, DEFAULT_VINYL_IMAGES } from './VinylRecord';
@@ -24,6 +25,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     autoPlayLast,
     sleepTimerEndTime, setSleepTimer,
     isCarModeOpen, setCarModeOpen,
+    setAppMode,
     t 
   } = useStore();
 
@@ -93,6 +95,29 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const [duration, setDuration] = useState(0);
   const [prevVideoTitle, setPrevVideoTitle] = useState('');
   const [visibleItems, setVisibleItems] = useState(100);
+
+  const handlePlaySearchResult = (videoId: string, title: string) => {
+    try {
+      const rawCached = localStorage.getItem('avma_titles_cache');
+      const titlesMap = rawCached ? JSON.parse(rawCached) : {};
+      titlesMap[videoId] = title;
+      localStorage.setItem('avma_titles_cache', safeJsonStringify(titlesMap));
+    } catch {}
+
+    setTrackTitlesMap((prev) => ({ ...prev, [videoId]: title }));
+    setPlaylistItems((prev) => [videoId, ...prev.filter((id) => id !== videoId)]);
+    setCurrentIndex(0);
+    setCurrentVideoId(videoId);
+    setIsPlaying(true);
+
+    if (playerRef.current && typeof playerRef.current.loadVideoById === 'function') {
+      try {
+        playerRef.current.loadVideoById(videoId);
+      } catch (e) {
+        console.warn('loadVideoById error:', e);
+      }
+    }
+  };
 
   // Cache
   useEffect(() => {
@@ -501,6 +526,13 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           </motion.div>
           <h2 className="text-2xl font-black text-[var(--text-main)] tracking-tight">{translations.common.appName}</h2>
           <p className="text-[var(--text-muted)] text-sm leading-relaxed">{currentPlaylistId === 'favorites' ? ((translations.common as any).emptyFavorites || 'Your favorites list is empty.') : translations.common.noPlaylists}</p>
+          <button
+            onClick={() => setAppMode('youtube_search')}
+            className="mt-4 px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center space-x-2 mx-auto min-h-[44px]"
+          >
+            <Search size={16} />
+            <span>YouTube-ზე ძიება და დამატება</span>
+          </button>
         </div>
       </div>
     );
@@ -514,6 +546,13 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]"><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
           <div className="flex items-center space-x-1.5 pr-2">
+            <button
+              onClick={() => setAppMode('youtube_search')}
+              className="p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-red-500 hover:text-red-600 min-h-[44px] min-w-[44px] flex items-center justify-center"
+              title="YouTube ძიება"
+            >
+              <Search size={22} />
+            </button>
             <button 
               onClick={() => setCarModeOpen(true)}
               className="p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-70 hover:opacity-100"
@@ -534,6 +573,13 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
         <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 items-center justify-center pt-8">
           <div className="hidden lg:flex w-full items-center justify-end mb-8 shrink-0 gap-3">
+            <button 
+              onClick={() => setAppMode('youtube_search')}
+              className="flex items-center space-x-2.5 px-5 py-3 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/20 transition-all select-none group min-h-[44px]"
+            >
+              <Search size={18} />
+              <span>YouTube ძიება</span>
+            </button>
             <button 
               onClick={() => setCarModeOpen(true)}
               className="flex items-center space-x-3 px-6 py-3 rounded-xl font-bold text-sm bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-blue-500/30 transition-all select-none group"
