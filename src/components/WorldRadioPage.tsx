@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Logo } from './Logo';
 import { 
-  Search, Play, Pause, Heart, Volume2, ArrowLeft, Radio as RadioIcon, 
+  Search, Play, Pause, Heart, Volume2, VolumeX, ArrowLeft, Radio as RadioIcon, 
   Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer, Car, 
-  ChevronLeft, ChevronRight, Globe, Sparkles, Filter, Tag, Music, Layers
+  ChevronLeft, ChevronRight, ChevronDown, Globe, Sparkles, Filter, Tag, Music, Layers
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Hls from 'hls.js';
@@ -43,6 +43,26 @@ export const WorldRadioPage: React.FC<WorldRadioPageProps> = ({ onBack }) => {
   const setCarModeOpen = useStore((state) => state.setCarModeOpen);
 
   const [remainingTime, setRemainingTime] = useState<string | null>(null);
+  const [isDesktopStationsOpen, setIsDesktopStationsOpen] = useState(false);
+  const [isSleepMenuOpen, setIsSleepMenuOpen] = useState(false);
+  const [prevVolume, setPrevVolume] = useState(80);
+  const desktopStationsRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollStations = (direction: 'left' | 'right') => {
+    if (desktopStationsRef.current) {
+      const scrollAmount = direction === 'left' ? -350 : 350;
+      desktopStationsRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
+
+  const toggleMute = () => {
+    if (volume > 0) {
+      setPrevVolume(volume);
+      setVolume(0);
+    } else {
+      setVolume(prevVolume || 80);
+    }
+  };
   const [tunedFrequency, setTunedFrequency] = useState<number>(93.9);
 
   // Filter stations based on genre & active tab
@@ -658,7 +678,7 @@ export const WorldRadioPage: React.FC<WorldRadioPageProps> = ({ onBack }) => {
                 <div className="flex items-center space-x-1.5">
                   <button 
                     onClick={() => setCarModeOpen(true)}
-                    className="p-2 rounded-xl transition-all hover:bg-[var(--bg-main)] text-[var(--text-main)] opacity-70 hover:opacity-100"
+                    className="p-2 rounded-xl transition-all hover:bg-[var(--bg-main)] text-[var(--text-main)] opacity-70 hover:opacity-100 md:hidden"
                     title="Car Mode"
                   >
                     <Car size={22} />
@@ -956,7 +976,7 @@ export const WorldRadioPage: React.FC<WorldRadioPageProps> = ({ onBack }) => {
           })()}
         </div>
 
-        <div className="max-w-5xl mx-auto px-6 pt-3 pb-32">
+        <div className="max-w-5xl mx-auto px-6 pt-3 pb-32 md:pb-36">
 
           {/* Loading Spinner */}
           {isLoading && stations.length <= WORLD_RADIO_STATIONS.length ? (
@@ -1068,6 +1088,397 @@ export const WorldRadioPage: React.FC<WorldRadioPageProps> = ({ onBack }) => {
               )}
             </>
           )}
+        </div>
+      </div>
+
+      {/* Desktop & Tablet Bottom Pinned Console + Docked Stations Tray (md:) */}
+      <div className="hidden md:flex flex-col absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/95 backdrop-blur-2xl border-t border-[var(--border-color)] shadow-2xl">
+        {/* Docked Horizontal Stations Tray */}
+        <AnimatePresence initial={false}>
+          {isDesktopStationsOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.25, ease: 'easeInOut' }}
+              className="overflow-hidden border-b border-[var(--border-color)]/60 bg-[var(--bg-main)]/50"
+            >
+              <div className="px-6 py-2 flex items-center justify-between text-xs border-b border-[var(--border-color)]/30">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5">
+                    <Globe size={15} className="text-purple-500" />
+                    <span className="font-bold text-[var(--text-main)] text-xs">საერთაშორისო სადგურები</span>
+                    <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                      ({sortedStations.length})
+                    </span>
+                  </div>
+
+                  {/* Genre Quick Filter Buttons */}
+                  <div className="hidden xl:flex items-center gap-1.5 pl-3 border-l border-[var(--border-color)]/40 overflow-x-auto">
+                    {WORLD_GENRES.slice(0, 7).map((genre) => (
+                      <button
+                        key={genre.id}
+                        onClick={() => setSelectedGenre(genre.id)}
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-all shrink-0 ${
+                          selectedGenre === genre.id
+                            ? 'bg-purple-600 text-white shadow-sm'
+                            : 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-color)]/40'
+                        }`}
+                      >
+                        {genre.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => scrollStations('left')}
+                    className="p-1 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                    title="მარცხნივ გადახვევა"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button
+                    onClick={() => scrollStations('right')}
+                    className="p-1 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                    title="მარჯვნივ გადახვევა"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                  <button
+                    onClick={() => setIsDesktopStationsOpen(false)}
+                    className="ml-2 px-2 py-0.5 rounded-lg text-[10px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-colors flex items-center gap-1"
+                    title="დაკეცვა"
+                  >
+                    <span>დაკეცვა</span>
+                    <ChevronDown size={13} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Horizontal Scroll Track */}
+              <div
+                ref={desktopStationsRef}
+                className="flex items-center gap-2.5 overflow-x-auto px-6 py-2.5 scrollbar-thin scroll-smooth select-none"
+                style={{ scrollbarWidth: 'thin' }}
+              >
+                {sortedStations.map((station) => {
+                  const isCurrent = currentStation?.id === station.id;
+                  const stationFreq = getStationFrequency(station);
+
+                  return (
+                    <div
+                      key={`desktop-station-${station.id}`}
+                      onClick={() => handlePlayStation(station)}
+                      className={`relative w-64 h-14 shrink-0 rounded-xl flex items-center p-2 gap-2.5 cursor-pointer transition-all border group ${
+                        isCurrent
+                          ? 'bg-purple-500/10 border-purple-500/40 shadow-sm shadow-purple-500/10'
+                          : 'bg-[var(--surface)] hover:bg-[var(--card-hover)] border-[var(--border-color)]/60 hover:border-[var(--border-color)]'
+                      }`}
+                    >
+                      {/* Station Logo */}
+                      <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-[var(--bg-main)] relative border border-[var(--border-color)]/50 flex items-center justify-center p-1">
+                        <StationLogo
+                          logo={station.logo}
+                          name={station.name}
+                          isPlaying={isCurrent && isPlaying}
+                          size={36}
+                          className="border-none"
+                        />
+                        {isCurrent && (
+                          <div className="absolute inset-0 bg-purple-600/30 backdrop-blur-[1px] flex items-center justify-center rounded-lg">
+                            {isConnecting ? (
+                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            ) : isPlaying ? (
+                              <div className="flex gap-0.5 items-end h-3">
+                                <motion.div animate={{ height: [3, 10, 3] }} transition={{ repeat: Infinity, duration: 0.5 }} className="w-0.5 bg-white rounded-full" />
+                                <motion.div animate={{ height: [3, 12, 3] }} transition={{ repeat: Infinity, duration: 0.7, delay: 0.1 }} className="w-0.5 bg-white rounded-full" />
+                                <motion.div animate={{ height: [3, 8, 3] }} transition={{ repeat: Infinity, duration: 0.6, delay: 0.2 }} className="w-0.5 bg-white rounded-full" />
+                              </div>
+                            ) : (
+                              <Pause size={12} className="text-white" fill="currentColor" />
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Station Info */}
+                      <div className="flex-1 min-w-0 pr-1">
+                        <p className={`text-xs font-bold truncate leading-tight transition-colors ${isCurrent ? 'text-purple-500 font-extrabold' : 'text-[var(--text-main)] group-hover:text-purple-500'}`}>
+                          {station.name}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className="text-[10px] font-bold text-emerald-500 font-mono">
+                            FM {stationFreq.toFixed(1)}
+                          </span>
+                          <span className="text-[9px] text-[var(--text-muted)] truncate">
+                            {station.country}
+                          </span>
+                          {worldRadioFavorites.includes(station.id) && (
+                            <Heart size={10} className="text-red-500 fill-current shrink-0" />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Favorite button */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWorldRadioFavorite(station.id);
+                        }}
+                        className={`p-1.5 rounded-lg transition-colors shrink-0 ${
+                          worldRadioFavorites.includes(station.id)
+                            ? 'text-red-500 bg-red-500/10'
+                            : 'opacity-0 group-hover:opacity-100 text-[var(--text-muted)] hover:text-red-500'
+                        }`}
+                        title={worldRadioFavorites.includes(station.id) ? "ფავორიტებიდან ამოშლა" : "ფავორიტებში დამატება"}
+                      >
+                        <Heart size={14} fill={worldRadioFavorites.includes(station.id) ? "currentColor" : "none"} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Compact Media Console (76px Height) */}
+        <div className="h-20 px-6 flex items-center justify-between gap-6">
+          {/* Zone 1: Current Station Info (Left) */}
+          <div className="w-56 lg:w-72 flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
+            <button
+              onClick={() => setIsMenuOpen(true)}
+              className="p-2 text-[var(--text-main)] hover:bg-[var(--card-hover)] rounded-xl transition-all active:scale-90 lg:hidden shrink-0"
+              title="მენიუ"
+            >
+              <Menu size={20} />
+            </button>
+
+            <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-xl overflow-hidden shrink-0 border border-[var(--border-color)] bg-[var(--bg-main)] flex items-center justify-center p-1 relative">
+              {currentStation ? (
+                <StationLogo
+                  logo={currentStation.logo}
+                  name={currentStation.name}
+                  isPlaying={isPlaying}
+                  size={40}
+                  className="border-none"
+                />
+              ) : (
+                <Globe size={22} className="text-[var(--text-muted)]" />
+              )}
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <h4 className="text-xs font-bold text-[var(--text-main)] truncate leading-snug">
+                {currentStation ? currentStation.name : "აირჩიეთ რადიო"}
+              </h4>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                {currentStation ? (
+                  <>
+                    <span className="text-[10px] font-black text-emerald-500 font-mono">
+                      FM {getStationFrequency(currentStation).toFixed(1)}
+                    </span>
+                    <span className="text-[10px] text-[var(--text-muted)] truncate">
+                      · {currentStation.genreLabel || currentStation.country}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-[10px] text-[var(--text-muted)]">
+                    სადგური გამორთულია
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {currentStation && (
+              <button
+                onClick={() => toggleWorldRadioFavorite(currentStation.id)}
+                className={`p-2 rounded-xl transition-all shrink-0 ${
+                  worldRadioFavorites.includes(currentStation.id)
+                    ? 'text-red-500 hover:bg-red-500/10'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
+                }`}
+                title={worldRadioFavorites.includes(currentStation.id) ? "ფავორიტებიდან ამოშლა" : "ფავორიტებში დამატება"}
+              >
+                <Heart size={18} fill={worldRadioFavorites.includes(currentStation.id) ? "currentColor" : "none"} />
+              </button>
+            )}
+          </div>
+
+          {/* Zone 2: Central Controls & Live Frequency Readout (Center) */}
+          <div className="flex-1 max-w-xl flex flex-col items-center justify-center gap-1 min-w-0">
+            <div className="flex items-center gap-5">
+              <button
+                onClick={playPrevStation}
+                className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-transform hover:scale-110 active:scale-95 p-1"
+                title="წინა სადგური"
+              >
+                <ChevronLeft size={22} />
+              </button>
+
+              <button
+                onClick={() => {
+                  if (currentStation) {
+                    handlePlayStation(currentStation);
+                  } else if (sortedStations.length > 0) {
+                    handlePlayStation(sortedStations[0]);
+                  }
+                }}
+                className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-105 active:scale-95 bg-purple-600 text-white shadow-purple-500/30"
+                title={isPlaying ? "პაუზა" : "დაკვრა"}
+              >
+                {isConnecting ? (
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : isPlaying ? (
+                  <Pause size={18} fill="currentColor" />
+                ) : (
+                  <Play size={18} fill="currentColor" className="ml-0.5" />
+                )}
+              </button>
+
+              <button
+                onClick={playNextStation}
+                className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-transform hover:scale-110 active:scale-95 p-1"
+                title="შემდეგი სადგური"
+              >
+                <ChevronRight size={22} />
+              </button>
+            </div>
+
+            {/* Live Status indicator */}
+            <div className="flex items-center gap-2 text-[10px] font-bold text-[var(--text-muted)]">
+              {isConnecting ? (
+                <span className="text-purple-500 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 border border-purple-500 border-t-transparent rounded-full animate-spin" />
+                  მიერთება...
+                </span>
+              ) : isPlaying ? (
+                <span className="text-emerald-500 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-sm shadow-emerald-500/50" />
+                  LIVE · ეთერში
+                </span>
+              ) : errorStatus ? (
+                <span className="text-red-500">{errorStatus}</span>
+              ) : (
+                <span>დაპაუზებულია</span>
+              )}
+              <span className="text-[var(--border-color)]">|</span>
+              <span className="font-mono text-[var(--text-main)]">
+                {tunedFrequency.toFixed(1)} MHz
+              </span>
+            </div>
+          </div>
+
+          {/* Zone 3: Actions & Volume (Right) */}
+          <div className="w-56 lg:w-72 flex items-center justify-end gap-2.5 shrink-0">
+            {/* Auto-sleep Popover */}
+            <div className="relative">
+              <button
+                onClick={() => setIsSleepMenuOpen(!isSleepMenuOpen)}
+                className={`p-2 rounded-xl transition-all relative ${
+                  sleepTimerEndTime
+                    ? 'bg-purple-500/10 text-purple-500 shadow-sm'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
+                }`}
+                title="ავტო გათიშვა (ტაიმერი)"
+              >
+                <Clock size={18} />
+                {remainingTime && (
+                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-purple-500 rounded-full animate-pulse ring-2 ring-[var(--surface)]" />
+                )}
+              </button>
+
+              <AnimatePresence>
+                {isSleepMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                    className="absolute right-0 bottom-full mb-3 w-44 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl p-2 shadow-2xl z-50 backdrop-blur-xl"
+                  >
+                    <div className="px-2 py-1.5 text-[10px] font-black uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-color)] mb-1 flex items-center justify-between">
+                      <span>ავტო გათიშვა</span>
+                      {remainingTime && (
+                        <span className="text-purple-500 font-bold">{remainingTime}</span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-1 py-1">
+                      {[15, 30, 45, 60, 90, 120].map((mins) => {
+                        const isSelected = sleepTimerEndTime && Math.ceil((sleepTimerEndTime - Date.now()) / 60000) === mins;
+                        return (
+                          <button
+                            key={mins}
+                            onClick={() => {
+                              setSleepTimer(mins);
+                              setIsSleepMenuOpen(false);
+                            }}
+                            className={`px-2 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                              isSelected
+                                ? 'bg-purple-600 text-white shadow-sm'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
+                            }`}
+                          >
+                            {mins} წთ
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {sleepTimerEndTime && (
+                      <button
+                        onClick={() => {
+                          setSleepTimer(null);
+                          setIsSleepMenuOpen(false);
+                        }}
+                        className="w-full mt-1 px-2 py-1.5 rounded-lg text-xs font-bold text-red-500 hover:bg-red-500/10 transition-colors flex items-center justify-center gap-1 border-t border-[var(--border-color)]"
+                      >
+                        <X size={12} />
+                        <span>გაუქმება</span>
+                      </button>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Volume Slider */}
+            <div className="flex items-center gap-2 group">
+              <button
+                onClick={toggleMute}
+                className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                title={volume === 0 ? "ხმის ჩართვა" : "დადუმება"}
+              >
+                {volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
+              </button>
+              <div className="w-20 lg:w-24 relative flex items-center">
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={volume}
+                  onChange={(e) => setVolume(Number(e.target.value))}
+                  className="w-full h-1 bg-[var(--bg-main)] rounded-lg appearance-none cursor-pointer accent-purple-600"
+                />
+              </div>
+            </div>
+
+            {/* Docked Stations Drawer Toggle Button */}
+            <button
+              onClick={() => setIsDesktopStationsOpen(!isDesktopStationsOpen)}
+              className={`p-2 rounded-xl transition-all relative flex items-center gap-1.5 ${
+                isDesktopStationsOpen
+                  ? 'bg-purple-600 text-white shadow-md shadow-purple-500/20'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
+              }`}
+              title={isDesktopStationsOpen ? "სიის დაკეცვა" : "სადგურების სია"}
+            >
+              <Globe size={18} />
+              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isDesktopStationsOpen ? 'bg-white/20 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
+                {sortedStations.length}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 

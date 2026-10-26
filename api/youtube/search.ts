@@ -155,6 +155,95 @@ export async function searchYouTube(query: string, filter?: string): Promise<You
   return results;
 }
 
+export async function fetchChannelVideos(channelId: string, channelTitle?: string): Promise<YouTubeSearchResult[]> {
+  const results: YouTubeSearchResult[] = [];
+  const seenIds = new Set<string>();
+
+  // 1. Fetch from direct XML feed if channelId is valid UC... ID
+  const cleanCidMatch = channelId.match(/(UC[a-zA-Z0-9_-]{22})/i);
+  const cid = cleanCidMatch ? cleanCidMatch[1] : (channelId.startsWith('UC') ? channelId : null);
+
+  if (cid) {
+    try {
+      const feedRes = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${cid}`, {
+        headers: {
+          'User-Agent': BROWSER_USER_AGENT,
+          'Accept-Language': 'ka,en-US;q=0.9,en;q=0.8',
+        },
+      });
+
+      if (feedRes.ok) {
+        const xml = await feedRes.text();
+        const entries = xml.match(/<entry>[\s\S]*?<\/entry>/g) || [];
+
+        for (const entry of entries) {
+          const vidMatch = entry.match(/<yt:videoId>(.*?)<\/yt:videoId>/);
+          const titleMatch = entry.match(/<title>(.*?)<\/title>/);
+          const thumbMatch = entry.match(/<media:thumbnail[^>]+url="([^"]+)"/);
+          const authorMatch = entry.match(/<author>\s*<name>(.*?)<\/name>/);
+          const descMatch = entry.match(/<media:description>(.*?)<\/media:description>/);
+
+          const id = vidMatch?.[1];
+          if (!id || seenIds.has(id)) continue;
+          seenIds.add(id);
+
+          const rawTitle = titleMatch?.[1] || 'YouTube Video';
+          // Decode HTML entities
+          const title = rawTitle
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'");
+
+          const author = authorMatch?.[1] || channelTitle || 'YouTube';
+          const thumbnail = thumbMatch?.[1] || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+          const description = descMatch?.[1] || '';
+
+          results.push({
+            type: 'video',
+            id,
+            title,
+            channel: author,
+            channelId: cid,
+            thumbnail,
+            description,
+            url: `https://www.youtube.com/watch?v=${id}`,
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to fetch channel RSS feed:', e);
+    }
+  }
+
+  // 2. Supplement with YouTube search for the channel name or ID to get additional videos
+  const queryToSearch = channelTitle || channelId;
+  if (queryToSearch && results.length < 30) {
+    try {
+      const searchItems = await searchYouTube(queryToSearch, 'video');
+      for (const item of searchItems) {
+        if (!seenIds.has(item.id)) {
+          // If channel matches or starts with channel name, or we have few items, add it
+          if (
+            !channelTitle ||
+            item.channel?.toLowerCase().includes(channelTitle.toLowerCase()) ||
+            channelTitle.toLowerCase().includes(item.channel?.toLowerCase() || '') ||
+            results.length < 8
+          ) {
+            seenIds.add(item.id);
+            results.push(item);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to fetch supplementary channel videos from search:', e);
+    }
+  }
+
+  return results;
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -165,8 +254,27 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const query = req.method === 'POST' ? req.body?.query : req.query?.q;
-    const filter = req.method === 'POST' ? req.body?.filter : req.query?.filter;
+    const body = req.method === 'POST' ? req.body || {} : req.query || {};
+    const query = body.query || body.q;
+    const filter = body.filter;
+    const channelId = body.channelId;
+    const channelTitle = body.channelTitle;
+
+    // Check if channel content requested
+    if (channelId || filter === 'channel_videos') {
+      const targetCid = channelId || query;
+      if (!targetCid) {
+        return res.status(400).json({ success: false, error: 'Channel ID or query is required' });
+      }
+      const results = await fetchChannelVideos(targetCid, channelTitle);
+      return res.status(200).json({
+        success: true,
+        channelId: targetCid,
+        channelTitle,
+        count: results.length,
+        results,
+      });
+    }
 
     if (!query || typeof query !== 'string' || !query.trim()) {
       return res.status(400).json({ success: false, error: 'Query parameter is required' });

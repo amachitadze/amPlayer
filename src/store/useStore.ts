@@ -223,6 +223,11 @@ interface AppState {
   localTracks: string[]; // მასივი რომელიც ინახავს ლოკალურ ID-ებს (IndexedDB-სთვის)
   sleepTimerEndTime: number | null;
   isCarModeOpen: boolean;
+  isSidebarCollapsed: boolean;
+  setIsSidebarCollapsed: (collapsed: boolean) => void;
+  toggleSidebarCollapsed: () => void;
+  youtubeExplorerQuery: string | null;
+  setYoutubeExplorerQuery: (query: string | null) => void;
   
   // Vinyl customization state
   youtubeVinylDiskImage: string | null;
@@ -384,6 +389,11 @@ export const useStore = create<AppState>()(
       localTracks: [],
       sleepTimerEndTime: null,
       isCarModeOpen: false,
+      isSidebarCollapsed: false,
+      setIsSidebarCollapsed: (isSidebarCollapsed) => set({ isSidebarCollapsed }),
+      toggleSidebarCollapsed: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
+      youtubeExplorerQuery: null,
+      setYoutubeExplorerQuery: (youtubeExplorerQuery) => set({ youtubeExplorerQuery }),
 
       youtubeVinylDiskImage: null,
       localVinylDiskImage: null,
@@ -855,6 +865,7 @@ export const useStore = create<AppState>()(
         radioFavorites: state.radioFavorites,
         worldRadioFavorites: state.worldRadioFavorites,
         autoPlayLast: state.autoPlayLast,
+        isSidebarCollapsed: state.isSidebarCollapsed,
         appMode: state.appMode,
         localTracks: state.localTracks,
         isShuffled: state.isShuffled,

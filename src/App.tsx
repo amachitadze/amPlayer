@@ -121,7 +121,7 @@ export default function App() {
   if (appMode === 'youtube_search') {
     return (
       <div className="h-screen w-full overflow-hidden">
-        <YouTubeExplorerPage onBack={() => setAppMode('selection')} />
+        <YouTubeExplorerPage onBack={() => setAppMode('youtube')} />
       </div>
     );
   }

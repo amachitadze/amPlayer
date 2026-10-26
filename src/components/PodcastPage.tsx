@@ -57,6 +57,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedEpisodeForDetails, setSelectedEpisodeForDetails] = useState<PodcastEpisode | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSleepMenuOpen, setIsSleepMenuOpen] = useState(false);
+  const [volume, setVolume] = useState(100);
 
   // Auto-clean any legacy mock podcasts containing SoundHelix dummy audio and filter out YouTube Shorts
   useEffect(() => {
@@ -226,6 +228,18 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       audio.pause();
     }
   }, [currentEpisode, isPlaying]);
+
+  // Sync Audio / YouTube Volume
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = volume / 100;
+    }
+    if (ytPlayerRef.current && typeof ytPlayerRef.current.setVolume === 'function') {
+      try {
+        ytPlayerRef.current.setVolume(volume);
+      } catch (e) {}
+    }
+  }, [volume]);
 
   // Sync YouTube time tracking & duration
   useEffect(() => {
@@ -777,8 +791,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         </div>
       </motion.aside>
 
-      {/* TOP HEADER */}
-      <header className="flex flex-col border-b border-[var(--border-color)] bg-[var(--surface)] sticky top-0 z-20 shadow-sm transition-all duration-300">
+      {/* MOBILE HEADER (< md) */}
+      <header className="flex md:hidden flex-col border-b border-[var(--border-color)] bg-[var(--surface)] sticky top-0 z-20 shadow-sm transition-all duration-300">
         <div className="h-[60px] flex items-center justify-between px-4 relative">
           <AnimatePresence mode="wait">
             {!isSearchExpanded ? (
@@ -808,13 +822,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                     title="მანქანის რეჟიმი"
                   >
                     <Car size={22} />
-                  </button>
-                  <button
-                    onClick={() => setAppMode('youtube_search')}
-                    className="p-2 rounded-xl transition-all hover:bg-[var(--bg-main)] text-red-500 hover:text-red-600 min-h-[44px] min-w-[44px] flex items-center justify-center"
-                    title="YouTube ძიება"
-                  >
-                    <Youtube size={22} />
                   </button>
                   <button
                     onClick={() => setIsSearchExpanded(true)}
@@ -866,6 +873,75 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               </motion.div>
             )}
           </AnimatePresence>
+        </div>
+      </header>
+
+      {/* DESKTOP HEADER / TOOLBAR (>= md) */}
+      <header className="hidden md:flex items-center justify-between h-[64px] px-6 bg-[var(--surface)] border-b border-[var(--border-color)] sticky top-0 z-20 shadow-xs">
+        {/* Left: Back button to main, Logo, and Category indicator */}
+        <div className="flex items-center gap-3.5 min-w-0">
+          <button
+            onClick={onBack}
+            className="flex items-center gap-1.5 px-3 py-1.5 hover:bg-[var(--card-hover)] rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors border border-[var(--border-color)] shrink-0 text-xs font-bold"
+            title="მთავარ გვერდზე დაბრუნება"
+          >
+            <ArrowLeft size={16} />
+            <span>მთავარი</span>
+          </button>
+          <div className="h-5 w-px bg-[var(--border-color)]" />
+          <Logo className="h-[46px] shrink-0" />
+        </div>
+
+        {/* Center: Search input + YouTube button */}
+        <div className="flex-1 max-w-xl mx-6 flex items-center gap-2.5">
+          <div className="relative flex-1">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={16} />
+            <input
+              type="text"
+              placeholder="მოძებნე პოდკასტი ან ეპიზოდი..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-10 pl-10 pr-9 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500/50 transition-all placeholder:text-[var(--text-muted)]"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                title="გასუფთავება"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setAppMode('youtube_search')}
+            className="h-10 px-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
+            title="YouTube-ზე ძიება"
+          >
+            <Youtube size={15} />
+            <span className="hidden lg:inline">YouTube ძიება</span>
+          </button>
+        </div>
+
+        {/* Right: Add Podcast + Settings */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-orange-600/20 transition-all"
+            title="ახალი პოდკასტის დამატება (RSS ან YouTube)"
+          >
+            <Plus size={16} />
+            <span>ახალი პოდკასტი</span>
+          </button>
+
+          <button
+            onClick={() => setIsSettingsOpen(true)}
+            className="h-10 w-10 rounded-xl hover:bg-[var(--card-hover)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors"
+            title="პარამეტრები"
+          >
+            <SettingsIcon size={18} />
+          </button>
         </div>
       </header>
 
@@ -1723,41 +1799,67 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               </div>
             </div>
 
-            {/* DESKTOP / TABLET LAYOUT (>= md) */}
-            <div className="hidden md:flex items-center justify-between gap-4">
-              {/* Left: Podcast & Episode Info */}
-              <div 
-                onClick={() => setSelectedEpisodeForDetails(currentEpisode)}
-                className="flex items-center gap-3 max-w-xs xl:max-w-sm min-w-0 cursor-pointer group"
-              >
-                <img
-                  src={currentEpisode.podcastArtwork}
-                  alt={currentEpisode.podcastTitle}
-                  className="w-12 h-12 rounded-2xl object-cover shrink-0 bg-[var(--bg-main)] border border-[var(--border-color)] shadow-xs group-hover:scale-105 transition-transform"
-                />
-                <div className="min-w-0 flex-1">
-                  <span className="text-[10px] font-black text-orange-600 uppercase tracking-wider block truncate">
+            {/* DESKTOP / TABLET COMPACT 3-ZONE LAYOUT (>= md) */}
+            <div className="hidden md:flex items-center justify-between gap-6 py-1">
+              {/* Zone 1: Currently Playing Podcast & Episode Info (Left) */}
+              <div className="w-56 lg:w-72 flex items-center gap-3 shrink-0 min-w-0">
+                <div 
+                  onClick={() => setSelectedEpisodeForDetails(currentEpisode)}
+                  className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-[var(--border-color)] bg-black/30 relative cursor-pointer group"
+                  title="ეპიზოდის დეტალები"
+                >
+                  <img
+                    src={currentEpisode.podcastArtwork}
+                    alt={currentEpisode.podcastTitle}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                    <BookOpen size={16} className="text-white" />
+                  </div>
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <span className="text-[10px] font-black text-orange-600 uppercase tracking-wider block truncate leading-tight">
                     {currentEpisode.podcastTitle}
                   </span>
-                  <h4 className="text-xs sm:text-sm font-bold truncate">{currentEpisode.title}</h4>
+                  <h4 
+                    onClick={() => setSelectedEpisodeForDetails(currentEpisode)}
+                    className="text-xs font-bold text-[var(--text-main)] truncate leading-snug cursor-pointer hover:text-orange-500 transition-colors"
+                    title={currentEpisode.title}
+                  >
+                    {currentEpisode.title}
+                  </h4>
                   {playbackError ? (
-                    <span className="text-[11px] text-red-500 font-semibold flex items-center gap-1">
-                      <AlertCircle size={12} /> {playbackError}
+                    <span className="text-[10px] text-red-500 font-semibold flex items-center gap-1 truncate">
+                      <AlertCircle size={11} className="shrink-0" /> {playbackError}
                     </span>
                   ) : isBuffering ? (
-                    <span className="text-[11px] text-orange-500 animate-pulse">იტვირთება...</span>
+                    <span className="text-[10px] text-orange-500 animate-pulse font-medium">იტვირთება...</span>
                   ) : null}
                 </div>
+
+                {/* Favorite Heart Button */}
+                <button
+                  onClick={() => togglePodcastFavorite(currentEpisode.id)}
+                  className={`p-2 rounded-xl transition-all shrink-0 ${
+                    podcastFavorites.includes(currentEpisode.id)
+                      ? 'text-red-500 hover:bg-red-500/10'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
+                  }`}
+                  title={podcastFavorites.includes(currentEpisode.id) ? "რჩეულებიდან ამოშლა" : "რჩეულებში დამატება"}
+                >
+                  <Heart size={18} fill={podcastFavorites.includes(currentEpisode.id) ? "currentColor" : "none"} />
+                </button>
               </div>
 
-              {/* Center: Controls + Scrubber */}
-              <div className="flex flex-col items-center gap-1.5 flex-1 max-w-xl mx-auto">
-                {/* Playback Controls Row */}
-                <div className="flex items-center justify-center gap-2.5">
+              {/* Zone 2: Central Controls & Progress Scrubber (Center) */}
+              <div className="flex-1 max-w-2xl flex flex-col items-center justify-center gap-1 min-w-0">
+                {/* Control buttons */}
+                <div className="flex items-center gap-3">
                   {/* Playback Rate (Speed) */}
                   <button
                     onClick={cyclePlaybackRate}
-                    className="w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] font-bold text-[11px] text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
+                    className="px-2 py-0.5 rounded-lg bg-[var(--bg-main)] hover:bg-[var(--card-hover)] border border-[var(--border-color)] font-bold text-[11px] text-[var(--text-main)] transition-colors shrink-0"
                     title="დაკვრის სიჩქარე"
                   >
                     {playbackRate}x
@@ -1766,102 +1868,191 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   {/* Skip -10s */}
                   <button
                     onClick={() => handleSkip(-10)}
-                    className="w-8 h-8 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-main)] transition-colors relative flex items-center justify-center shrink-0"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-transform hover:scale-110 active:scale-95 relative flex items-center justify-center shrink-0"
                     title="10 წამით უკან"
                   >
-                    <RotateCcw size={17} />
-                    <span className="text-[7.5px] font-black absolute inset-0 flex items-center justify-center pt-0.5">
+                    <RotateCcw size={18} />
+                    <span className="text-[7px] font-black absolute inset-0 flex items-center justify-center pt-0.5">
                       10
                     </span>
                   </button>
 
-                  {/* Play / Pause Main */}
+                  {/* Play / Pause Main Button */}
                   <button
                     onClick={() => setIsPlaying(!isPlaying)}
-                    className="w-11 h-11 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white flex items-center justify-center shadow-md shadow-orange-600/30 transition-transform active:scale-95 shrink-0 mx-1"
+                    className="w-10 h-10 rounded-full bg-orange-600 hover:bg-orange-700 text-white flex items-center justify-center shadow-md shadow-orange-600/30 transition-transform hover:scale-105 active:scale-95 shrink-0 mx-1"
+                    title={isPlaying ? "დაპაუზება" : "დაკვრა"}
                   >
-                    {isPlaying ? <Pause size={20} className="fill-current" /> : <Play size={20} className="fill-current ml-0.5" />}
+                    {isPlaying ? <Pause size={18} className="fill-current" /> : <Play size={18} className="fill-current ml-0.5" />}
                   </button>
 
                   {/* Skip +30s */}
                   <button
                     onClick={() => handleSkip(30)}
-                    className="w-8 h-8 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-main)] transition-colors relative flex items-center justify-center shrink-0"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-transform hover:scale-110 active:scale-95 relative flex items-center justify-center shrink-0"
                     title="30 წამით წინ"
                   >
-                    <RotateCw size={17} />
-                    <span className="text-[7.5px] font-black absolute inset-0 flex items-center justify-center pt-0.5">
+                    <RotateCw size={18} />
+                    <span className="text-[7px] font-black absolute inset-0 flex items-center justify-center pt-0.5">
                       30
                     </span>
                   </button>
 
-                  {/* Video Toggle Button for YouTube Episodes */}
+                  {/* Video Toggle Button (for YouTube Episodes) */}
                   {currentEpisode.youtubeVideoId && (
                     <button
                       onClick={() => setShowVideoPreview(!showVideoPreview)}
-                      className={`w-8 h-8 rounded-xl border transition-colors flex items-center justify-center shrink-0 ${
+                      className={`p-1.5 rounded-lg border transition-all shrink-0 ${
                         showVideoPreview 
-                          ? 'bg-red-500/20 text-red-500 border-red-500/30' 
-                          : 'bg-[var(--bg-main)] hover:bg-[var(--border-color)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                          ? 'bg-red-500/20 text-red-500 border-red-500/30 shadow-xs' 
+                          : 'bg-[var(--bg-main)] hover:bg-[var(--card-hover)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                       }`}
                       title={showVideoPreview ? "ვიდეოს დამალვა" : "ვიდეოს ჩვენება"}
                     >
-                      <Video size={15} />
+                      <Video size={16} />
                     </button>
                   )}
-
-                  {/* Episode Notes / Modal (Book) */}
-                  <button
-                    onClick={() => setSelectedEpisodeForDetails(currentEpisode)}
-                    className="w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
-                    title="ეპიზოდის დეტალები"
-                  >
-                    <BookOpen size={15} />
-                  </button>
-
-                  {/* Favorite (Heart) */}
-                  <button
-                    onClick={() => togglePodcastFavorite(currentEpisode.id)}
-                    className={`w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] flex items-center justify-center transition-colors shrink-0 ${
-                      podcastFavorites.includes(currentEpisode.id) ? 'text-red-500' : 'text-[var(--text-muted)]'
-                    }`}
-                    title="ფავორიტებში შენახვა"
-                  >
-                    <Heart size={15} className={podcastFavorites.includes(currentEpisode.id) ? 'fill-current text-red-500' : ''} />
-                  </button>
                 </div>
 
-                {/* Progress Scrubber */}
-                <div className="w-full flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)]">
-                  <span>{formatTime(currentTime)}</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={duration || getEpisodeDuration(currentEpisode) || 100}
-                    value={currentTime}
-                    onChange={handleSeek}
-                    className="flex-1 h-1.5 bg-[var(--bg-main)] rounded-lg appearance-none cursor-pointer accent-orange-600"
-                  />
-                  <span>{formatTime(duration || getEpisodeDuration(currentEpisode))}</span>
+                {/* Scrubber timeline */}
+                <div className="w-full flex items-center gap-2.5 text-[11px] font-mono text-[var(--text-muted)]">
+                  <span className="w-10 text-right select-none">{formatTime(currentTime)}</span>
+                  <div className="relative flex-1 h-1.5 bg-[var(--bg-main)] rounded-full overflow-hidden group cursor-pointer">
+                    <motion.div
+                      className="absolute top-0 left-0 h-full bg-orange-600 rounded-full"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, ((currentTime) / (duration || getEpisodeDuration(currentEpisode) || 1)) * 100))}%`,
+                        boxShadow: '0 0 8px rgba(234,88,12,0.4)'
+                      }}
+                    />
+                    <input
+                      type="range"
+                      min={0}
+                      max={duration || getEpisodeDuration(currentEpisode) || 100}
+                      value={currentTime}
+                      onChange={handleSeek}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    />
+                  </div>
+                  <span className="w-10 text-left select-none">{formatTime(duration || getEpisodeDuration(currentEpisode))}</span>
                 </div>
               </div>
 
-              {/* Right: Timer / Close Actions */}
-              <div className="w-36 flex items-center justify-end gap-2 shrink-0">
-                {remainingTime && (
-                  <span className="text-[10px] font-bold text-orange-500 bg-orange-500/10 px-2 py-1 rounded-full flex items-center gap-1 shrink-0">
-                    <Timer size={11} /> {remainingTime}
+              {/* Zone 3: Actions, Sleep Timer, Volume & Dismiss (Right) */}
+              <div className="w-56 lg:w-72 flex items-center justify-end gap-2 shrink-0">
+                {/* Auto-sleep menu popover */}
+                <div className="relative">
+                  <button
+                    onClick={() => setIsSleepMenuOpen(!isSleepMenuOpen)}
+                    className={`p-2 rounded-xl transition-all relative ${
+                      sleepTimerEndTime
+                        ? 'bg-orange-500/10 text-orange-600 shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
+                    }`}
+                    title="ავტო გათიშვა (Sleep Timer)"
+                  >
+                    <Clock size={17} />
+                    {remainingTime && (
+                      <span className="absolute -top-1 -right-1 w-2 h-2 bg-orange-500 rounded-full animate-pulse" />
+                    )}
+                  </button>
+
+                  <AnimatePresence>
+                    {isSleepMenuOpen && (
+                      <>
+                        <div
+                          onClick={() => setIsSleepMenuOpen(false)}
+                          className="fixed inset-0 z-[100]"
+                        />
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                          className="absolute right-0 bottom-full mb-3 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden"
+                        >
+                          <div className="px-3 py-2 border-b border-[var(--border-color)] mb-1">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                              ავტო გათიშვა
+                            </span>
+                            {remainingTime && (
+                              <p className="text-orange-600 text-xs font-bold mt-1">{remainingTime} დარჩა</p>
+                            )}
+                          </div>
+                          <div className="space-y-1">
+                            {[15, 30, 45, 60, 90, 120].map((mins) => (
+                              <button
+                                key={mins}
+                                onClick={() => { setSleepTimer(mins); setIsSleepMenuOpen(false); }}
+                                className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group text-left"
+                              >
+                                <span className="text-xs font-bold text-[var(--text-main)]">{mins} წუთი</span>
+                                <Timer size={14} className="text-[var(--text-muted)] group-hover:text-orange-500 transition-colors" />
+                              </button>
+                            ))}
+                            {sleepTimerEndTime && (
+                              <button
+                                onClick={() => { setSleepTimer(null); setIsSleepMenuOpen(false); }}
+                                className="w-full flex items-center justify-between px-3 py-2 hover:bg-red-500/10 text-red-500 rounded-xl transition-colors mt-2"
+                              >
+                                <span className="text-xs font-bold">გაუქმება</span>
+                                <X size={14} />
+                              </button>
+                            )}
+                          </div>
+                        </motion.div>
+                      </>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Episode Details Notes Modal Button */}
+                <button
+                  onClick={() => setSelectedEpisodeForDetails(currentEpisode)}
+                  className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-all"
+                  title="ეპიზოდის დეტალები და აღწერა"
+                >
+                  <BookOpen size={17} />
+                </button>
+
+                {/* Volume Slider Control */}
+                <div className="flex items-center gap-2 pl-1 border-l border-[var(--border-color)]/60">
+                  <button
+                    onClick={() => setVolume(volume > 0 ? 0 : 80)}
+                    className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg transition-colors"
+                    title={volume === 0 ? "ხმის ჩართვა" : "დადუმება"}
+                  >
+                    {volume === 0 ? <VolumeX size={17} /> : <Volume2 size={17} />}
+                  </button>
+                  <div className="relative w-16 lg:w-20 h-1.5 bg-[var(--bg-main)] rounded-full overflow-hidden group">
+                    <div
+                      className="absolute top-0 left-0 h-full bg-orange-600 rounded-full"
+                      style={{ width: `${volume}%` }}
+                    />
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={volume}
+                      onChange={(e) => setVolume(Number(e.target.value))}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      title={`ხმა: ${volume}%`}
+                    />
+                  </div>
+                  <span className="text-[10px] font-mono text-[var(--text-muted)] w-6 text-right select-none hidden lg:inline-block">
+                    {volume}%
                   </span>
-                )}
+                </div>
+
+                {/* Dismiss Player Button */}
                 <button
                   onClick={() => {
                     setIsPlaying(false);
                     setCurrentEpisode(null);
                   }}
-                  className="w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
-                  title="პლეიერის დახურვა"
+                  className="p-2 rounded-xl text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors ml-1"
+                  title="ფლეიერის დახურვა"
                 >
-                  <X size={15} />
+                  <X size={16} />
                 </button>
               </div>
             </div>

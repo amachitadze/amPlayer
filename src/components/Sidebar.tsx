@@ -15,6 +15,9 @@ import {
   Clock,
   Timer,
   Youtube,
+  Search,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import {
   motion,
@@ -35,6 +38,7 @@ interface PlaylistItemProps {
   onClose: () => void;
   startPress: (id: string, e: React.MouseEvent | React.TouchEvent) => void;
   cancelPress: () => void;
+  isCollapsed?: boolean;
 }
 
 const PlaylistItem: React.FC<PlaylistItemProps> = ({
@@ -49,6 +53,7 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
   onClose,
   startPress,
   cancelPress,
+  isCollapsed = false,
 }) => {
   const dragControls = useDragControls();
 
@@ -58,15 +63,16 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
       value={playlist}
       dragControls={dragControls}
       dragListener={false}
-      className={`group relative flex items-center p-[14px] rounded-xl transition-all ${
+      className={`group relative flex items-center ${isCollapsed ? 'justify-center p-2' : 'p-[14px]'} rounded-xl transition-all ${
         currentPlaylistId === playlist.id
           ? (isLocal ? "bg-emerald-600" : "bg-black") +
             " text-white shadow-xl scale-[1.02] z-10"
           : "hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-transparent"
       }`}
+      title={playlist.title}
     >
       <div
-        className="flex-1 flex items-center min-w-0 cursor-pointer select-none"
+        className={`flex-1 flex items-center ${isCollapsed ? 'justify-center' : 'min-w-0'} cursor-pointer select-none`}
         onClick={(e) => {
           if (editingPlaylistId === playlist.id) {
             e.stopPropagation();
@@ -83,7 +89,7 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
         onMouseLeave={cancelPress}
         onContextMenu={(e) => {
           e.preventDefault();
-          setEditingPlaylistId(playlist.id);
+          if (!isCollapsed) setEditingPlaylistId(playlist.id);
         }}
       >
         <div
@@ -118,52 +124,56 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
             />
           )}
         </div>
-        <span className="ml-3 font-bold text-sm truncate pr-2">
-          {playlist.title}
-        </span>
+        {!isCollapsed && (
+          <span className="ml-3 font-bold text-sm truncate pr-2">
+            {playlist.title}
+          </span>
+        )}
       </div>
 
-      <div className="flex items-center space-x-1 shrink-0">
-        {editingPlaylistId === playlist.id && (
-          <motion.div
-            initial={{ opacity: 0, width: 0, x: 10 }}
-            animate={{ opacity: 1, width: "auto", x: 0 }}
-            exit={{ opacity: 0, width: 0 }}
-            className="flex items-center overflow-hidden mr-1"
+      {!isCollapsed && (
+        <div className="flex items-center space-x-1 shrink-0">
+          {editingPlaylistId === playlist.id && (
+            <motion.div
+              initial={{ opacity: 0, width: 0, x: 10 }}
+              animate={{ opacity: 1, width: "auto", x: 0 }}
+              exit={{ opacity: 0, width: 0 }}
+              className="flex items-center overflow-hidden mr-1"
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleRename(playlist.id, playlist.title);
+                  setEditingPlaylistId(null);
+                }}
+                className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? "hover:bg-white/20 text-white/80 hover:text-white" : (isLocal ? "hover:bg-emerald-500 hover:text-white" : "hover:bg-primary-500 hover:text-black") + " text-[var(--text-muted)]"}`}
+              >
+                <Edit2 size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleRemove(playlist.id);
+                  setEditingPlaylistId(null);
+                }}
+                className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? "hover:bg-white/20 text-white/80 hover:text-white" : "hover:bg-red-500 text-[var(--text-muted)] hover:text-white"}`}
+              >
+                <Trash2 size={16} />
+              </button>
+            </motion.div>
+          )}
+          <div
+            onPointerDown={(e) => dragControls.start(e)}
+            className="p-1 cursor-grab active:cursor-grabbing text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors touch-none select-none"
           >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleRename(playlist.id, playlist.title);
-                setEditingPlaylistId(null);
-              }}
-              className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? "hover:bg-white/20 text-white/80 hover:text-white" : (isLocal ? "hover:bg-emerald-500 hover:text-white" : "hover:bg-primary-500 hover:text-black") + " text-[var(--text-muted)]"}`}
-            >
-              <Edit2 size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleRemove(playlist.id);
-                setEditingPlaylistId(null);
-              }}
-              className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? "hover:bg-white/20 text-white/80 hover:text-white" : "hover:bg-red-500 text-[var(--text-muted)] hover:text-white"}`}
-            >
-              <Trash2 size={16} />
-            </button>
-          </motion.div>
-        )}
-        <div
-          onPointerDown={(e) => dragControls.start(e)}
-          className="p-1 cursor-grab active:cursor-grabbing text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors touch-none select-none"
-        >
-          <GripVertical size={18} />
+            <GripVertical size={18} />
+          </div>
         </div>
-      </div>
+      )}
     </Reorder.Item>
   );
 };
@@ -192,6 +202,9 @@ export const Sidebar = ({
     setPlaylists,
     setLocalPlaylists,
     appMode,
+    setAppMode,
+    isSidebarCollapsed,
+    toggleSidebarCollapsed,
     t,
     sleepTimerEndTime,
     setSleepTimer,
@@ -309,20 +322,100 @@ export const Sidebar = ({
               : -320,
         }}
         transition={{ type: "spring", damping: 25, stiffness: 200 }}
-        className={`fixed lg:static inset-y-0 left-0 w-[320px] bg-[var(--surface)] border-r border-[var(--border-color)] flex flex-col z-[70] shadow-2xl lg:shadow-none lg:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+        className={`fixed lg:static inset-y-0 left-0 ${
+          isSidebarCollapsed ? "lg:w-[72px]" : "lg:w-[280px]"
+        } w-[320px] bg-[var(--surface)] border-r border-[var(--border-color)] flex flex-col z-[70] shadow-2xl lg:shadow-none lg:translate-x-0 transition-[width] duration-300 ${
+          isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
       >
-        <div className="h-[60px] relative flex items-center border-b border-[var(--border-color)] px-2">
-          <Logo className="h-[55px]" />
-          <button
-            onClick={onClose}
-            className="absolute right-[14px] top-1/2 -translate-y-1/2 p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors lg:hidden text-[var(--text-main)]"
-          >
-            <X size={20} />
-          </button>
+        <div className="h-[60px] relative flex items-center border-b border-[var(--border-color)] px-2 justify-between">
+          {!isSidebarCollapsed ? (
+            <>
+              <Logo className="h-[50px]" />
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={toggleSidebarCollapsed}
+                  className="hidden lg:flex p-2 hover:bg-[var(--card-hover)] rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                  title="მენიუს დაკეცვა"
+                >
+                  <PanelLeftClose size={18} />
+                </button>
+                <button
+                  onClick={onClose}
+                  className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors lg:hidden text-[var(--text-main)]"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="w-full flex items-center justify-center">
+              <button
+                onClick={toggleSidebarCollapsed}
+                className="p-2 hover:bg-[var(--card-hover)] rounded-xl text-[var(--text-muted)] hover:text-primary-500 transition-colors"
+                title="მენიუს გაშლა"
+              >
+                <PanelLeftOpen size={20} />
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="p-[14px] flex-1 overflow-y-auto space-y-4 no-scrollbar">
-          {youtubeAuth.isAuthenticated && (
+        <div className="p-3 flex-1 overflow-y-auto space-y-3 no-scrollbar">
+          {/* YouTube ძიება Button */}
+          <button
+            onClick={() => {
+              setAppMode("youtube_search");
+              if (window.innerWidth < 1024) onClose();
+            }}
+            className={`w-full flex items-center ${
+              isSidebarCollapsed ? "justify-center p-2.5 h-[48px]" : "p-3 h-[50px]"
+            } rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/20 transition-all cursor-pointer group select-none`}
+            title="YouTube ძიება"
+          >
+            <div className="p-1.5 rounded-lg bg-black/20 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
+              <Search size={18} className="shrink-0" />
+            </div>
+            {!isSidebarCollapsed && (
+              <span className="ml-3 font-bold text-sm tracking-tight truncate">
+                YouTube ძიება
+              </span>
+            )}
+          </button>
+
+          {/* დამატება Button */}
+          <button
+            onClick={() => {
+              onOpenAdd();
+              if (window.innerWidth < 1024) onClose();
+            }}
+            className={`w-full flex items-center ${
+              isSidebarCollapsed ? "justify-center p-2.5 h-[48px]" : "p-3 h-[50px]"
+            } rounded-xl border-2 border-dashed transition-all cursor-pointer group ${
+              isLocal
+                ? "border-emerald-500/30 text-emerald-600 hover:border-emerald-500 hover:bg-emerald-50/10"
+                : "border-[var(--border-color)] text-[var(--text-muted)] hover:border-primary-500 hover:text-[var(--text-main)] hover:bg-primary-50/30"
+            }`}
+            title={isLocal ? "Folder-ის დამატება" : translations.common.add}
+          >
+            <div
+              className={`p-1.5 rounded-lg transition-all ${
+                isLocal
+                  ? "bg-emerald-500 group-hover:scale-110 text-white"
+                  : "bg-[var(--bg-main)] group-hover:bg-primary-500 group-hover:text-black"
+              }`}
+            >
+              <Plus size={18} className="shrink-0" />
+            </div>
+            {!isSidebarCollapsed && (
+              <span className="ml-3 font-bold text-sm tracking-tight truncate">
+                {isLocal ? "Folder-ის დამატება" : translations.common.add}
+              </span>
+            )}
+          </button>
+
+          {/* YouTube User Auth info if logged in */}
+          {youtubeAuth.isAuthenticated && !isSidebarCollapsed && (
             <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] flex items-center justify-between">
               <div className="flex items-center space-x-2.5 min-w-0">
                 {youtubeAuth.user?.avatar ? (
@@ -340,41 +433,24 @@ export const Sidebar = ({
             </div>
           )}
 
-          <button
-            onClick={() => {
-              onOpenAdd();
-              if (window.innerWidth < 1024) onClose();
-            }}
-            className={`w-full flex items-center p-[14px] h-[60px] rounded-xl border-2 border-dashed transition-all cursor-pointer group ${
-              isLocal
-                ? "border-emerald-500/30 text-emerald-600 hover:border-emerald-500 hover:bg-emerald-50/10"
-                : "border-[var(--border-color)] text-[var(--text-muted)] hover:border-primary-500 hover:text-[var(--text-main)] hover:bg-primary-50/30"
-            }`}
-          >
-            <div
-              className={`p-2 rounded-xl transition-all ${isLocal ? "bg-emerald-500 group-hover:scale-110 text-white" : "bg-[var(--bg-main)] group-hover:bg-primary-500 group-hover:text-black"}`}
-            >
-              <Plus size={20} className="shrink-0" />
-            </div>
-            <span className="ml-4 font-bold text-sm tracking-tight">
-              {isLocal ? "Folder-ის დამატება" : translations.common.add}
-            </span>
-          </button>
-
           <div className="space-y-1">
-            <div className="px-2 h-[24px] py-[3px] uppercase tracking-[0.2em] mb-1 flex items-center justify-between">
-              <span className="text-[10px] font-black text-[var(--text-muted)]">
-                {isLocal
-                  ? "ლოკალური საქაღალდეები"
-                  : translations.common.playlists}
-              </span>
-            </div>
+            {!isSidebarCollapsed && (
+              <div className="px-2 h-[24px] py-[3px] uppercase tracking-[0.2em] mb-1 flex items-center justify-between">
+                <span className="text-[10px] font-black text-[var(--text-muted)]">
+                  {isLocal
+                    ? "ლოკალური საქაღალდეები"
+                    : translations.common.playlists}
+                </span>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               {!isLocal && (
                 <motion.div
                   layout
-                  className={`group relative flex items-center p-[14px] rounded-xl cursor-pointer transition-all ${
+                  className={`group relative flex items-center ${
+                    isSidebarCollapsed ? "justify-center p-2.5" : "p-3"
+                  } rounded-xl cursor-pointer transition-all ${
                     currentPlaylistId === "favorites"
                       ? "bg-black text-white shadow-xl scale-[1.02] z-10"
                       : "hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-transparent"
@@ -383,9 +459,14 @@ export const Sidebar = ({
                     setCurrentPlaylist("favorites");
                     if (window.innerWidth < 1024) onClose();
                   }}
+                  title={translations.common.favorites}
                 >
                   <div
-                    className={`p-2 rounded-xl shrink-0 ${currentPlaylistId === "favorites" ? "bg-white/10" : "bg-[var(--bg-main)]"}`}
+                    className={`p-1.5 rounded-lg shrink-0 ${
+                      currentPlaylistId === "favorites"
+                        ? "bg-white/10"
+                        : "bg-[var(--bg-main)]"
+                    }`}
                   >
                     <Heart
                       size={18}
@@ -401,9 +482,11 @@ export const Sidebar = ({
                       }
                     />
                   </div>
-                  <span className="ml-3 font-bold text-sm truncate flex-1">
-                    {translations.common.favorites}
-                  </span>
+                  {!isSidebarCollapsed && (
+                    <span className="ml-3 font-bold text-sm truncate flex-1">
+                      {translations.common.favorites}
+                    </span>
+                  )}
                 </motion.div>
               )}
 
@@ -427,6 +510,7 @@ export const Sidebar = ({
                     onClose={onClose}
                     startPress={startPress}
                     cancelPress={cancelPress}
+                    isCollapsed={isSidebarCollapsed}
                   />
                 ))}
               </Reorder.Group>
@@ -440,12 +524,17 @@ export const Sidebar = ({
               onOpenSettings();
               if (window.innerWidth < 1024) onClose();
             }}
-            className="w-full h-full flex items-center px-[14px] text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-all font-bold text-sm"
+            className={`w-full h-full flex items-center ${
+              isSidebarCollapsed ? "justify-center p-2" : "px-[14px]"
+            } text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-all font-bold text-sm`}
+            title={translations.common.settings}
           >
-            <div className="bg-[var(--bg-main)] p-2 rounded-xl mr-3">
+            <div className="bg-[var(--bg-main)] p-2 rounded-xl">
               <SettingsIcon size={18} className="text-[var(--text-muted)]" />
             </div>
-            <span>{translations.common.settings}</span>
+            {!isSidebarCollapsed && (
+              <span className="ml-3">{translations.common.settings}</span>
+            )}
           </button>
         </div>
       </motion.aside>
