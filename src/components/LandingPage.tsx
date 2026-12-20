@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore';
 import { buildLandingConfig,LandingCategory } from '../data/landingCategories';
 import { useT,getTranslations } from '../locales';
 import { ui } from '../styles/ui';
+import { entryMode } from '../lib/constants';
 
 export const LandingPage: React.FC = () => {
   const tr = useT();
@@ -51,7 +52,6 @@ export const LandingPage: React.FC = () => {
   const youtubeCat = categories.find(c => c.id === 'youtube') || categories[0];
   const gridCards = categories.filter(c => c.id !== 'youtube');
   const radioCat = categories.find(c => c.id === 'radio') || categories[1];
-  const worldRadioCat = categories.find(c => c.id === 'world_radio') || categories[2];
   const podcastCat = categories.find(c => c.id === 'podcast') || categories[3];
   const localCat = categories.find(c => c.id === 'local') || categories[4];
 
@@ -148,10 +148,10 @@ export const LandingPage: React.FC = () => {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.06 * (index + 1) }}
-              className="col-span-1"
+              className={category.id === 'radio' ? 'col-span-2' : 'col-span-1'}
             >
               <div
-                onClick={() => setAppMode(category.id)}
+                onClick={() => setAppMode(entryMode(category.id))}
                 className={`w-full h-full min-h-[120px] sm:min-h-[135px] group relative p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-[var(--surface)] ${category.bgTint} border ${category.borderColor} ${category.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
               >
                 {/* Card Top: Icon + Status Pill + Info Button */}
@@ -328,15 +328,15 @@ export const LandingPage: React.FC = () => {
             </div>
           </motion.div>
 
-          {/* 3. ქართული რადიო — (col-span-1 row-span-1) */}
+          {/* 3. რადიო (ქართული + მსოფლიო ტაბებით) — (col-span-2 row-span-1) */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.08 }}
-            className="col-span-1 row-span-1"
+            className="col-span-2 row-span-1"
           >
             <div
-              onClick={() => setAppMode(radioCat.id)}
+              onClick={() => setAppMode(entryMode(radioCat.id))}
               className={`w-full h-full min-h-[135px] group relative p-4 rounded-3xl bg-[var(--surface)] ${radioCat.bgTint} border ${radioCat.borderColor} ${radioCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
             >
               {/* Card Top: Icon + Status Pill + Info Button */}
@@ -369,52 +369,6 @@ export const LandingPage: React.FC = () => {
                 </h3>
                 <p className={ui.subtext}>
                   {radioCat.subtitle}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* 4. საერთაშორისო რადიო — (col-span-1 row-span-1) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="col-span-1 row-span-1"
-          >
-            <div
-              onClick={() => setAppMode(worldRadioCat.id)}
-              className={`w-full h-full min-h-[135px] group relative p-4 rounded-3xl bg-[var(--surface)] ${worldRadioCat.bgTint} border ${worldRadioCat.borderColor} ${worldRadioCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
-            >
-              {/* Card Top: Icon + Status Pill + Info Button */}
-              <div className={ui.rowBetweenStart}>
-                <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${worldRadioCat.iconBgColor} flex items-center justify-center shrink-0`}>
-                  {renderIcon(worldRadioCat.iconType)}
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className={`inline-flex items-center px-1.5 lg:px-2 py-0.5 rounded-md text-[9px] lg:text-[10px] font-black uppercase tracking-wider ${worldRadioCat.badgeBg} ${worldRadioCat.badgeText} border`}>
-                    {worldRadioCat.statusBadge}
-                  </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedCategory(worldRadioCat);
-                    }}
-                    title={tr.common.information}
-                    className={ui.roundIconBtn}
-                  >
-                    <Info size={13} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Bottom: Title & Subtitle */}
-              <div className="mt-3">
-                <h3 className="text-xs lg:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors">
-                  {worldRadioCat.title}
-                </h3>
-                <p className={ui.subtext}>
-                  {worldRadioCat.subtitle}
                 </p>
               </div>
             </div>

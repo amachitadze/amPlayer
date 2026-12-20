@@ -139,7 +139,7 @@ const safePersistStorage = {
  * ტიპების განსაზღვრა
  */
 export type { Language };
-export type Theme = 'light' | 'dark' | 'retro' | 'cyberpunk';
+export type Theme = 'light' | 'warm' | 'peach' | 'sage' | 'dark' | 'retro' | 'cyberpunk';
 export type AppMode = 'selection' | 'youtube' | 'radio' | 'local' | 'world_radio' | 'podcast' | 'youtube_search';
 
 export interface Playlist {

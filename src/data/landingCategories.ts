@@ -66,8 +66,8 @@ export const buildLandingConfig = (tr: Translations): LandingPageConfig => ({
     },
     {
       id: 'radio',
-      title: tr.common.georgianRadio,
-      subtitle: tr.landingCategories.liveFmBroadcasts,
+      title: tr.common.radio,
+      subtitle: `${tr.radio.tabGeorgian} & ${tr.radio.tabWorld}`,
       badge: tr.landingCategories.fmStations,
       statusBadge: 'LIVE FM',
       iconType: 'radio',
@@ -78,40 +78,18 @@ export const buildLandingConfig = (tr: Translations): LandingPageConfig => ({
       bgTint: 'bg-blue-500/[0.03] dark:bg-blue-500/[0.04]',
       badgeBg: 'bg-blue-500/10 border-blue-500/25',
       badgeText: 'text-blue-500 dark:text-blue-400',
-      modalTitle: tr.common.georgianRadio,
+      modalTitle: tr.common.radio,
       modalSubtitle: tr.landingCategories.liveFmBroadcasts,
       modalDescription: tr.landingCategories.liveBroadcastsAll,
       modalFeatures: [
         tr.landingCategories.authenticAnalogFm,
+        tr.landingCategories.spanishSpainHits,
+        tr.landingCategories.latinAmericanReggaeton,
+        tr.landingCategories.globalFmTuner,
         tr.landingCategories.allPopularGeorgian,
         tr.landingCategories.carModeSafe,
         tr.landingCategories.favoriteRadiosList,
         tr.landingCategories.autoSleepTimer2
-      ]
-    },
-    {
-      id: 'world_radio',
-      title: tr.common.internationalRadio,
-      subtitle: tr.landingCategories.spanishLatinWorld,
-      badge: tr.landingCategories.globalBroadcast,
-      statusBadge: 'GLOBAL LIVE',
-      iconType: 'world_radio',
-      iconBgColor: 'bg-purple-600',
-      accentColor: 'text-purple-500',
-      borderColor: 'border-purple-500/25 dark:border-purple-500/30',
-      hoverBorderColor: 'hover:border-purple-500/60',
-      bgTint: 'bg-purple-500/[0.03] dark:bg-purple-500/[0.04]',
-      badgeBg: 'bg-purple-500/10 border-purple-500/25',
-      badgeText: 'text-purple-500 dark:text-purple-400',
-      modalTitle: tr.common.internationalRadio,
-      modalSubtitle: tr.landingCategories.spanishLatinWorldGenres,
-      modalDescription: tr.landingCategories.diverseCollectionWorld,
-      modalFeatures: [
-        tr.landingCategories.spanishSpainHits,
-        tr.landingCategories.latinAmericanReggaeton,
-        'Jazz & Blues, Deep House, Rock Classics, Lo-Fi, Retro',
-        tr.landingCategories.globalFmTuner,
-        tr.landingCategories.carModeFavorite
       ]
     },
     {

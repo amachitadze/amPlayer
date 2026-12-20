@@ -20,6 +20,7 @@ import { CarMode } from './CarMode';
 import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
 import { useT,getTranslations,fmt } from '../locales';
 import { ui } from '../styles/ui';
+import { formatEpisodeDate, parseEpisodeDate } from '../lib/dates';
 
 interface PodcastPageProps {
   onBack: () => void;
@@ -425,8 +426,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     .flatMap((p) => p.episodes)
     .filter((ep) => !ep.audioUrl?.includes('/shorts/') && !/#shorts?\b/i.test(ep.title))
     .sort((a, b) => {
-      const dateA = new Date(a.publishedAt).getTime();
-      const dateB = new Date(b.publishedAt).getTime();
+      const dateA = parseEpisodeDate(a.publishedAt);
+      const dateB = parseEpisodeDate(b.publishedAt);
       return (isNaN(dateB) ? 0 : dateB) - (isNaN(dateA) ? 0 : dateA);
     });
 
@@ -934,20 +935,13 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         {selectedPodcast ? (
           /* In-Podcast Header Bar */
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <button
-                onClick={() => setSelectedPodcast(null)}
-                className="w-8 h-8 rounded-xl bg-orange-500/10 hover:bg-orange-500/20 text-orange-600 flex items-center justify-center transition-all shrink-0"
-                title={tr.podcast.goBack}
-              >
-                <ArrowLeft size={16} />
-              </button>
-              <div className="h-4 w-px bg-[var(--border-color)] shrink-0" />
-              <div className="min-w-0">
-                <h2 className="text-xs sm:text-sm font-bold truncate leading-tight">{selectedPodcast.title}</h2>
-                <p className="text-[10px] text-[var(--text-muted)] truncate">{selectedPodcast.author}</p>
-              </div>
-            </div>
+            <button
+              onClick={() => setSelectedPodcast(null)}
+              className="w-9 h-9 rounded-xl bg-orange-500/10 hover:bg-orange-500/20 text-orange-600 flex items-center justify-center transition-all shrink-0"
+              title={tr.podcast.goBack}
+            >
+              <ArrowLeft size={18} />
+            </button>
 
             <div className="flex items-center gap-2 shrink-0">
               <button
@@ -988,81 +982,51 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
               <button
                 onClick={() => setPodcastToDelete(selectedPodcast)}
-                className="py-1.5 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 text-xs font-bold transition-colors flex items-center gap-1.5"
+                className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 transition-colors flex items-center justify-center"
                 title={tr.podcast.unsubscribe}
               >
                 <Trash2 size={14} />
-                <span className="hidden sm:inline">{tr.podcast.unsubscribe}</span>
               </button>
             </div>
           </div>
         ) : (
           /* Segmented Tab Controller + Quick Add Button */
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            {/* Segmented Pill Navigation */}
-            <div className="flex items-center p-1 bg-[var(--bg-main)] rounded-2xl border border-[var(--border-color)] overflow-x-auto no-scrollbar gap-1">
-              <button
-                onClick={() => {
-                  setActiveTab('my_podcasts');
-                  setSearchQuery('');
-                }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
-                  activeTab === 'my_podcasts'
-                    ? 'bg-orange-600 text-white shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                }`}
-              >
-                <Headphones size={14} />
-                <span>{tr.podcast.myPodcasts}</span>
-                {podcasts.length > 0 && (
-                  <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
-                    activeTab === 'my_podcasts' ? 'bg-white/20 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
-                  }`}>
-                    {podcasts.length}
-                  </span>
-                )}
-              </button>
-
-              <button
-                onClick={() => {
-                  setActiveTab('latest_episodes');
-                  setSearchQuery('');
-                }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
-                  activeTab === 'latest_episodes'
-                    ? 'bg-orange-600 text-white shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                }`}
-              >
-                <ListMusic size={14} />
-                <span>{tr.podcast.newEpisodes}</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setActiveTab('favorites');
-                  setSearchQuery('');
-                }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
-                  activeTab === 'favorites'
-                    ? 'bg-orange-600 text-white shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                }`}
-              >
-                <Heart size={14} className={favoriteEpisodes.length > 0 ? 'text-red-500 fill-current' : ''} />
-                <span>{tr.common.favorites}</span>
-                {favoriteEpisodes.length > 0 && (
-                  <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
-                    activeTab === 'favorites' ? 'bg-white/20 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
-                  }`}>
-                    {favoriteEpisodes.length}
-                  </span>
-                )}
-              </button>
+            {/* ტაბები: სამი თანაბარი ღილაკი, იკონი + მოკლე სახელი */}
+            <div className="grid grid-cols-3 sm:flex items-center p-1 bg-[var(--bg-main)] rounded-2xl border border-[var(--border-color)] gap-1">
+              {([
+                { id: 'my_podcasts', label: tr.podcast.myPodcasts, Icon: Headphones, count: podcasts.length },
+                { id: 'latest_episodes', label: tr.podcast.newEpisodes, Icon: ListMusic, count: 0 },
+                { id: 'favorites', label: tr.common.favorites, Icon: Heart, count: favoriteEpisodes.length },
+              ] as const).map(({ id, label, Icon, count }) => {
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => {
+                      setActiveTab(id);
+                      setSearchQuery('');
+                    }}
+                    className={`relative min-w-0 px-2 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 ${
+                      active ? 'bg-orange-600 text-white shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    <Icon size={16} className={id === 'favorites' && count > 0 && !active ? 'text-red-500 fill-current' : ''} />
+                    <span className="truncate max-w-full">{label}</span>
+                    {count > 0 && (
+                      <span className={`absolute top-0.5 right-1.5 sm:static text-[10px] font-black px-1.5 rounded-full ${
+                        active ? 'bg-white/20 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
+                      }`}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Quick Add Button */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* დამატების ღილაკი (დიდ ეკრანზე); ტელეფონზე მცურავი ღილაკია ქვემოთ */}
+            <div className="hidden sm:flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setIsAddModalOpen(true)}
                 className="py-2 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-orange-600/20 transition-all shrink-0 min-h-[38px]"
@@ -1101,17 +1065,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                     {selectedPodcast.description}
                   </p>
                 </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto pt-1 sm:pt-0">
-                <button
-                  onClick={() => setPodcastToDelete(selectedPodcast)}
-                  className="w-full sm:w-auto py-2 px-3 sm:px-3.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
-                  title={tr.podcast.unsubscribe}
-                >
-                  <Trash2 size={14} />
-                  <span>{tr.podcast.unsubscribe}</span>
-                </button>
               </div>
             </div>
 
@@ -1173,7 +1126,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                           {episode.publishedAt && (
                             <span className={ui.inlineShrink}>
                               <Calendar size={11} />
-                              <span>{episode.publishedAt}</span>
+                              <span>{formatEpisodeDate(episode.publishedAt)}</span>
                             </span>
                           )}
                           {epDuration > 0 && (
@@ -1279,83 +1232,29 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {filteredPodcasts.map((podcast) => (
-                  <div
+                  <button
                     key={podcast.id}
                     onClick={() => setSelectedPodcast(podcast)}
-                    className="relative p-4 sm:p-5 rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] hover:border-orange-500/50 cursor-pointer transition-all flex flex-col justify-between gap-4 group hover:scale-[1.01] shadow-xs"
+                    className="group text-left min-w-0 rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] hover:border-orange-500/50 p-2.5 sm:p-3 transition-all active:scale-[0.98] shadow-xs"
                   >
-                    <div className="flex items-start gap-3.5">
+                    <div className="relative aspect-square rounded-2xl overflow-hidden bg-[var(--bg-main)]">
                       <img
                         src={podcast.artwork}
                         alt={podcast.title}
-                        className="w-16 h-16 rounded-2xl object-cover shrink-0 bg-[var(--bg-main)] border border-[var(--border-color)] shadow-xs"
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
-                      <div className="min-w-0 flex-1 space-y-0.5 pr-16">
-                        <span className="text-[10px] font-bold text-orange-600 uppercase tracking-wider block">
-                          {podcast.category || getTranslations().common.podcast}
-                        </span>
-                        <h3 className="text-sm font-bold truncate group-hover:text-orange-500 transition-colors">
-                          {podcast.title}
-                        </h3>
-                        <p className="text-xs text-[var(--text-muted)] truncate">{podcast.author}</p>
-                      </div>
-
-                      {/* Header Actions: Copy Source, Open Web & Unsubscribe */}
-                      <div className="absolute top-4 right-4 flex items-center gap-1.5 z-10">
-                        <button
-                          onClick={(e) => handleCopySource(e, podcast, podcast.title)}
-                          className={`p-1.5 rounded-xl border transition-all ${
-                            copiedFeedUrl === podcast.feedUrl
-                              ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
-                              : 'bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 border-[var(--border-color)] opacity-80 hover:opacity-100'
-                          }`}
-                          title={getTranslations().podcast.copySourceLink}
-                        >
-                          {copiedFeedUrl === podcast.feedUrl ? (
-                            <Check size={14} className="text-emerald-500" />
-                          ) : (
-                            <Copy size={14} />
-                          )}
-                        </button>
-
-                        <a
-                          href={getFriendlyPodcastSourceUrl(podcast)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="p-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 opacity-80 hover:opacity-100 transition-all flex items-center justify-center"
-                          title={getTranslations().podcast.openSourceBrowser}
-                        >
-                          <ExternalLink size={14} />
-                        </a>
-
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPodcastToDelete(podcast);
-                          }}
-                          className="p-1.5 rounded-xl bg-[var(--bg-main)] hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-500 border border-[var(--border-color)] transition-colors opacity-70 hover:opacity-100"
-                          title={getTranslations().podcast.unsubscribe}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                      <span className="absolute bottom-1.5 right-1.5 text-[10px] font-black px-2 py-0.5 rounded-full bg-black/55 text-white backdrop-blur-sm">
+                        {fmt(getTranslations().podcast.episodes2, { v0: podcast.episodesCount || podcast.episodes.length })}
+                      </span>
                     </div>
-
-                    <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed opacity-75">
-                      {podcast.description}
-                    </p>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)] text-xs text-[var(--text-muted)]">
-                      <span className="font-semibold">{fmt(getTranslations().podcast.episodes2, { v0: podcast.episodesCount || podcast.episodes.length })}</span>
-                      <div className="flex items-center gap-1 text-orange-600 font-bold group-hover:translate-x-1 transition-transform">
-                        <span>{getTranslations().common.episodes}</span>
-                        <ChevronRight size={15} />
-                      </div>
+                    <div className="pt-2.5 px-0.5 min-w-0">
+                      <h3 className="text-sm font-bold truncate group-hover:text-orange-500 transition-colors">{podcast.title}</h3>
+                      <p className="text-xs text-[var(--text-muted)] truncate">{podcast.author}</p>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -1419,7 +1318,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                           {episode.publishedAt && (
                             <span className={ui.inlineShrink}>
                               <Calendar size={11} />
-                              <span>{episode.publishedAt}</span>
+                              <span>{formatEpisodeDate(episode.publishedAt)}</span>
                             </span>
                           )}
                           {epDuration > 0 && (
@@ -1550,7 +1449,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                           {episode.publishedAt && (
                             <span className={ui.inlineShrink}>
                               <Calendar size={11} />
-                              <span>{episode.publishedAt}</span>
+                              <span>{formatEpisodeDate(episode.publishedAt)}</span>
                             </span>
                           )}
                           {epDuration > 0 && (
@@ -1623,6 +1522,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           </div>
         )}
       </div>
+
+      {/* მცურავი დამატების ღილაკი (ტელეფონი) */}
+      {!selectedPodcast && activeTab === 'my_podcasts' && podcasts.length > 0 && (
+        <button
+          onClick={() => setIsAddModalOpen(true)}
+          title={tr.podcast.addNewPodcast}
+          className={`sm:hidden fixed right-4 z-30 w-14 h-14 rounded-2xl bg-orange-600 text-white shadow-lg shadow-orange-600/30 flex items-center justify-center active:scale-95 transition-all ${currentEpisode ? 'bottom-52' : 'bottom-6'}`}
+        >
+          <Plus size={24} />
+        </button>
+      )}
 
       {/* BOTTOM PERSISTENT PLAYER BAR */}
       {currentEpisode && (

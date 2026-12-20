@@ -8,7 +8,6 @@ import { LandingPage } from './components/LandingPage';
 import { useStore } from './store/useStore';
 
 const RadioPage = lazy(() => import('./components/RadioPage').then(m => ({ default: m.RadioPage })));
-const WorldRadioPage = lazy(() => import('./components/WorldRadioPage').then(m => ({ default: m.WorldRadioPage })));
 const PodcastPage = lazy(() => import('./components/PodcastPage').then(m => ({ default: m.PodcastPage })));
 const YouTubeExplorerPage = lazy(() => import('./components/YouTubeExplorerPage').then(m => ({ default: m.YouTubeExplorerPage })));
 
@@ -97,18 +96,11 @@ export default function App() {
     return <LandingPage />;
   }
 
-  if (appMode === 'radio') {
+  if (appMode === 'radio' || appMode === 'world_radio') {
+    // ერთი გვერდი ორი ტაბით; ტაბის გადართვისას კომპონენტი იგივე რჩება და დაკვრა არ წყდება
     return (
       <div className="h-screen w-full overflow-hidden">
         <Suspense fallback={<PageFallback />}><RadioPage onBack={() => setAppMode('selection')} /></Suspense>
-      </div>
-    );
-  }
-
-  if (appMode === 'world_radio') {
-    return (
-      <div className="h-screen w-full overflow-hidden">
-        <Suspense fallback={<PageFallback />}><WorldRadioPage onBack={() => setAppMode('selection')} /></Suspense>
       </div>
     );
   }

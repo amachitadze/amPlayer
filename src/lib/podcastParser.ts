@@ -700,7 +700,7 @@ function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
     if (pubText) {
       const d = new Date(pubText);
       if (!isNaN(d.getTime())) {
-        publishedAt = d.toLocaleDateString('ka-GE', { year: 'numeric', month: 'short', day: 'numeric' });
+        publishedAt = d.toISOString();
       }
     }
 
@@ -712,7 +712,7 @@ function parseYouTubeAtomFeed(xmlDoc: Document, feedUrl: string): Podcast {
       title: epTitle,
       description: epDesc || `YouTube პოდკასტი / ვიდეო: https://youtube.com/watch?v=${videoId}`,
       audioUrl: `https://www.youtube.com/watch?v=${videoId}`,
-      publishedAt: publishedAt || 'ახლახან',
+      publishedAt: publishedAt || new Date().toISOString(),
       duration: 0, // Duration will sync from YouTube player
       durationFormatted: 'YouTube',
       youtubeVideoId: videoId,
@@ -765,7 +765,7 @@ export async function parsePodcastFeed(inputUrl: string): Promise<Podcast> {
       title: cleanTitle,
       description: `პირდაპირი აუდიო ფაილი: ${trimmedUrl}`,
       audioUrl: trimmedUrl,
-      publishedAt: new Date().toLocaleDateString('ka-GE'),
+      publishedAt: new Date().toISOString(),
       duration: 0,
       durationFormatted: '',
       sourceType: 'direct',
@@ -855,7 +855,7 @@ export async function parsePodcastFeed(inputUrl: string): Promise<Podcast> {
           title: item.title || `ეპიზოდი #${items.length - idx}`,
           description: stripHtml(item.description || item.content || ''),
           audioUrl,
-          publishedAt: item.pubDate ? new Date(item.pubDate).toLocaleDateString('ka-GE') : '',
+          publishedAt: item.pubDate && !isNaN(new Date(item.pubDate).getTime()) ? new Date(item.pubDate).toISOString() : '',
           duration: durSec,
           durationFormatted: formatDuration(durSec),
           sourceType: 'rss',
