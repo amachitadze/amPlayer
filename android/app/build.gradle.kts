@@ -2,6 +2,12 @@ plugins {
     id("com.android.application")
 }
 
+// ვერსია ერთ ადგილას: public/android-update.json (ამავე ფაილს კითხულობს აპის განახლების ბანერი)
+fun updateJson(key: String): String {
+    val text = rootProject.file("../public/android-update.json").readText()
+    return Regex("\"$key\"\\s*:\\s*\"?([^\",}\\s]+)").find(text)!!.groupValues[1]
+}
+
 android {
     namespace = "ge.avma.play"
     compileSdk = 35
@@ -10,8 +16,8 @@ android {
         applicationId = "ge.avma.play"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = updateJson("versionCode").toInt()
+        versionName = updateJson("versionName")
     }
 
     // ხელმოწერა: CI-ში გასაგზავნი გარემოს ცვლადებიდან (AVMA_KEYSTORE...), ლოკალურად ~/.android/debug.keystore

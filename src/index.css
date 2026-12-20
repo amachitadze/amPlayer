@@ -5,7 +5,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="espresso"], [data-theme="espresso"] *));
 
 @theme {
-  --font-sans: "Inter", "Noto Sans Georgian", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Google Sans Flex", "Noto Sans Georgian", "Inter", ui-sans-serif, system-ui, sans-serif;
   --radius-xl: 12px;
   --radius-2xl: 12px;
   --radius-3xl: 12px;

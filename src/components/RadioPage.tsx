@@ -10,7 +10,7 @@ import Hls from 'hls.js';
 import { useStore } from '../store/useStore';
 import { WORLD_RADIO_STATIONS,WORLD_GENRES,WorldGenreId } from '../data/worldRadioStations';
 import { GEORGIAN_RADIO_STATIONS } from '../data/radioStations';
-import { GEORGIAN_NAME_HINT, rememberRadioTab } from '../lib/constants';
+import { GEORGIAN_NAME_HINT, rememberRadioTab, languageRadioGenre } from '../lib/constants';
 import { Settings } from './Settings';
 import { CarMode } from './CarMode';
 import { useT,getTranslations,fmt } from '../locales';
@@ -51,8 +51,12 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const stations = source === 'georgian' ? georgianItems : WORLD_ITEMS;
   const allStations = useMemo(() => [...georgianItems, ...WORLD_ITEMS], [georgianItems]);
   const SourceIcon = source === 'world' ? Globe : RadioIcon;
-  const [selectedGenre, setSelectedGenre] = useState<string>('all');
-  const [activeTab, setActiveTab] = useState<'all' | 'favorites'>('all');
+  const [selectedGenre, setSelectedGenre] = useState<string>(() => (appMode === 'world_radio' ? languageRadioGenre() : 'all'));
+  // სია ყოველთვის ფავორიტებით იხსნება (თუ ჯერ არაფერი გაქვთ შენახული, ყველა სადგური ჩანს)
+  const [activeTab, setActiveTab] = useState<'all' | 'favorites'>(() => {
+    const st = useStore.getState();
+    return (st.radioFavorites?.length || 0) + (st.worldRadioFavorites?.length || 0) > 0 ? 'favorites' : 'all';
+  });
   const [isLoading, setIsLoading] = useState(false);
   const [currentStation, setCurrentStation] = useState<RadioItem | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);

@@ -286,6 +286,7 @@ export const ka = {
     sleepTimer2: 'ავტო გათიშვა (Sleep Timer)',
     episodeDetailsDescription: 'ეპიზოდის დეტალები და აღწერა',
     closePlayer2: 'პლეერის დახურვა',
+    continueListening: 'განაგრძეთ მოსმენა',
   },
   radio: {
     playbackFailed: 'ვერ მოხერხდა დაკვრა',
@@ -512,6 +513,12 @@ export const ka = {
   podcastDefaults: {
     title: 'პოდკასტი',
     category: 'ზოგადი',
+  },
+  update: {
+    available: 'ხელმისაწვდომია ახალი ვერსია',
+    version: 'ვერსია {v0}',
+    download: 'გადმოწერა',
+    later: 'მოგვიანებით',
   },
 };
 

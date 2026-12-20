@@ -290,6 +290,7 @@ export const en: DeepPartial<Translations> = {
     sleepTimer2: 'Sleep timer',
     episodeDetailsDescription: 'Episode details and description',
     closePlayer2: 'Close player',
+    continueListening: 'Continue listening',
   },
   radio: {
     playbackFailed: 'Playback failed',
@@ -516,6 +517,12 @@ export const en: DeepPartial<Translations> = {
   podcastDefaults: {
     title: 'Podcast',
     category: 'General',
+  },
+  update: {
+    available: 'A new version is available',
+    version: 'Version {v0}',
+    download: 'Download',
+    later: 'Later',
   },
 };
 

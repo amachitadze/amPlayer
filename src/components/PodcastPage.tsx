@@ -1045,26 +1045,38 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         {/* VIEW 1: SINGLE PODCAST DETAILS & EPISODES */}
         {selectedPodcast && (
           <div className="space-y-4 sm:space-y-6 max-w-5xl mx-auto w-full min-w-0">
-            {/* Podcast Banner Card */}
-            <div className="p-4 sm:p-6 rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-5 shadow-xs w-full min-w-0 overflow-hidden">
-              <div className="flex items-center gap-3.5 sm:gap-4 flex-1 min-w-0 w-full">
+            {/* პოდკასტის ჰერო: ბუნდოვანი ფონი ყდიდან, დიდი ყდა, მთავარი ღილაკი */}
+            <div className="relative overflow-hidden rounded-[28px] border border-[var(--border-color)] bg-[var(--surface)] w-full min-w-0">
+              <img src={selectedPodcast.artwork} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-150 blur-3xl opacity-40 dark:opacity-25" />
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[var(--surface)]/40 to-[var(--surface)]" />
+              <div className="relative p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6">
                 <img
                   src={selectedPodcast.artwork}
                   alt={selectedPodcast.title}
-                  className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl object-cover shrink-0 bg-[var(--bg-main)] border border-[var(--border-color)] shadow-xs"
+                  className="w-32 h-32 sm:w-40 sm:h-40 rounded-3xl object-cover shrink-0 shadow-2xl shadow-black/25 ring-1 ring-black/5 bg-[var(--bg-main)]"
                 />
-                <div className={ui.textStack}>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-orange-600 uppercase tracking-wider block truncate">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <span className="inline-block text-[11px] font-bold text-orange-700 bg-orange-500/15 px-2.5 py-0.5 rounded-full">
                     {selectedPodcast.category || tr.common.podcast}
                   </span>
-                  <h2 className="text-base sm:text-xl font-bold leading-snug break-words line-clamp-2">{selectedPodcast.title}</h2>
-                  <p className="text-xs sm:text-sm text-[var(--text-muted)] font-medium truncate">
-                    {selectedPodcast.author}
-                  </p>
-                  <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed opacity-80 pt-0.5 break-words">
-                    {selectedPodcast.description}
-                  </p>
+                  <h2 className="text-xl sm:text-3xl font-black leading-tight break-words line-clamp-3">{selectedPodcast.title}</h2>
+                  <p className="text-sm font-semibold text-[var(--text-muted)] truncate">{selectedPodcast.author}</p>
+                  {selectedPodcast.description && (
+                    <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed break-words">{selectedPodcast.description}</p>
+                  )}
                 </div>
+              </div>
+              <div className="relative px-4 sm:px-6 pb-4 sm:pb-6">
+                <button
+                  onClick={() => {
+                    const first = filteredEpisodes[0] || selectedPodcast.episodes[0];
+                    if (first) handlePlayEpisode(first);
+                  }}
+                  className="w-full sm:w-auto sm:min-w-56 h-12 px-6 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.98] text-white font-bold flex items-center justify-center gap-2.5 shadow-lg shadow-orange-600/25 transition-all"
+                >
+                  <Play size={20} fill="currentColor" />
+                  <span className="text-sm">{tr.player.play}</span>
+                </button>
               </div>
             </div>
 
@@ -1232,30 +1244,112 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                {filteredPodcasts.map((podcast) => (
-                  <button
-                    key={podcast.id}
-                    onClick={() => setSelectedPodcast(podcast)}
-                    className="group text-left min-w-0 rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] hover:border-orange-500/50 p-2.5 sm:p-3 transition-all active:scale-[0.98] shadow-xs"
-                  >
-                    <div className="relative aspect-square rounded-2xl overflow-hidden bg-[var(--bg-main)]">
-                      <img
-                        src={podcast.artwork}
-                        alt={podcast.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                      <span className="absolute bottom-1.5 right-1.5 text-[10px] font-black px-2 py-0.5 rounded-full bg-black/55 text-white backdrop-blur-sm">
-                        {fmt(getTranslations().podcast.episodes2, { v0: podcast.episodesCount || podcast.episodes.length })}
-                      </span>
+              <div className="space-y-7 sm:space-y-9">
+                {searchQuery.trim() === '' && (() => {
+                  const heroEp =
+                    currentEpisode ||
+                    allEpisodes.find((e) => { const p = getEpisodeProgressPercent(e); return p > 1 && p < 97; }) ||
+                    allEpisodes[0];
+                  if (!heroEp) return null;
+                  const heroPct = getEpisodeProgressPercent(heroEp);
+                  const heroDur = getEpisodeDuration(heroEp);
+                  const heroLeft = heroDur > 0 ? Math.max(0, heroDur - getEpisodeProgress(heroEp)) : 0;
+                  const heroPlaying = currentEpisode?.id === heroEp.id && isPlaying;
+                  return (
+                    <section
+                      className="relative overflow-hidden rounded-[28px] text-white shadow-xl shadow-black/10"
+                      aria-label={heroPct > 1 ? tr.podcast.continueListening : tr.podcast.newEpisodes}
+                    >
+                      <img src={heroEp.podcastArtwork} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-150 blur-2xl" />
+                      <div className="absolute inset-0 bg-gradient-to-br from-black/55 via-black/60 to-orange-950/80" />
+                      <div className="relative p-4 sm:p-6 flex items-center gap-4 sm:gap-6">
+                        <img src={heroEp.podcastArtwork} alt="" className="w-24 h-24 sm:w-36 sm:h-36 rounded-2xl object-cover shrink-0 shadow-2xl ring-1 ring-white/20" />
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-orange-300 flex items-center gap-1.5">
+                            <Headphones size={13} />
+                            {heroPct > 1 ? tr.podcast.continueListening : tr.podcast.newEpisodes}
+                          </p>
+                          <h3 className="text-base sm:text-2xl font-black leading-tight line-clamp-2 break-words">{heroEp.title}</h3>
+                          <p className="text-xs sm:text-sm text-white/70 truncate">{heroEp.podcastTitle}</p>
+                        </div>
+                      </div>
+                      <div className="relative px-4 sm:px-6 pb-4 sm:pb-6 flex items-center gap-3">
+                        <button
+                          onClick={() => handlePlayEpisode(heroEp)}
+                          aria-label={heroPlaying ? tr.player.pause : tr.player.play}
+                          className="w-12 h-12 shrink-0 rounded-full bg-white text-orange-700 flex items-center justify-center shadow-lg active:scale-95 transition-transform"
+                        >
+                          {heroPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" className="ml-0.5" />}
+                        </button>
+                        <div className="flex-1 min-w-0">
+                          <div className="h-1.5 rounded-full bg-white/25 overflow-hidden">
+                            <div className="h-full rounded-full bg-orange-400" style={{ width: heroPct + '%' }} />
+                          </div>
+                          <p className="mt-1.5 text-[11px] text-white/70 flex justify-between">
+                            <span>{formatEpisodeDate(heroEp.publishedAt)}</span>
+                            {heroLeft > 0 && <span>{formatTime(heroLeft)}</span>}
+                          </p>
+                        </div>
+                      </div>
+                    </section>
+                  );
+                })()}
+
+                {searchQuery.trim() === '' && allEpisodes.length > 0 && (
+                  <section className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-base sm:text-lg font-black">{tr.podcast.newEpisodes}</h2>
+                      <button onClick={() => setActiveTab('latest_episodes')} aria-label={tr.podcast.allLatestEpisodes} className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface)]">
+                        <ChevronRight size={20} />
+                      </button>
                     </div>
-                    <div className="pt-2.5 px-0.5 min-w-0">
-                      <h3 className="text-sm font-bold truncate group-hover:text-orange-500 transition-colors">{podcast.title}</h3>
-                      <p className="text-xs text-[var(--text-muted)] truncate">{podcast.author}</p>
+                    <div className="-mx-3 sm:-mx-6 px-3 sm:px-6 scroll-pl-3 sm:scroll-pl-6 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">
+                      {allEpisodes.slice(0, 10).map((ep) => {
+                        const cur = currentEpisode?.id === ep.id;
+                        const pct = getEpisodeProgressPercent(ep);
+                        return (
+                          <button
+                            key={ep.id}
+                            onClick={() => handlePlayEpisode(ep)}
+                            className="group snap-start shrink-0 w-36 sm:w-44 text-left"
+                          >
+                            <div className={`relative aspect-square rounded-2xl overflow-hidden bg-[var(--bg-main)] ring-2 transition-all ${cur ? 'ring-orange-500' : 'ring-transparent'}`}>
+                              <img src={ep.podcastArtwork} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                              <span className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-orange-600 text-white flex items-center justify-center shadow-lg">
+                                {cur && isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
+                              </span>
+                              {pct > 1 && <span className="absolute inset-x-0 bottom-0 h-1 bg-black/30"><span className="block h-full bg-orange-400" style={{ width: pct + '%' }} /></span>}
+                            </div>
+                            <p className="mt-2 text-[13px] font-bold leading-snug line-clamp-2">{ep.title}</p>
+                            <p className="mt-0.5 text-[11px] text-[var(--text-muted)] truncate">{ep.podcastTitle} · {formatEpisodeDate(ep.publishedAt)}</p>
+                          </button>
+                        );
+                      })}
                     </div>
-                  </button>
-                ))}
+                  </section>
+                )}
+
+                <section className="space-y-3">
+                  <h2 className="text-base sm:text-lg font-black flex items-center gap-2">
+                    {tr.podcast.myPodcasts}
+                    <span className={ui.pill}>{filteredPodcasts.length}</span>
+                  </h2>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-x-3 gap-y-5">
+                    {filteredPodcasts.map((podcast) => (
+                      <button
+                        key={podcast.id}
+                        onClick={() => setSelectedPodcast(podcast)}
+                        className="group text-left min-w-0 active:scale-[0.97] transition-transform"
+                      >
+                        <div className="relative aspect-square rounded-[22px] overflow-hidden bg-[var(--bg-main)] shadow-md shadow-black/10 ring-1 ring-black/5">
+                          <img src={podcast.artwork} alt={podcast.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                        </div>
+                        <h3 className="mt-2 text-[13px] font-bold leading-snug line-clamp-2 group-hover:text-orange-600 transition-colors">{podcast.title}</h3>
+                        <p className="text-[11px] text-[var(--text-muted)] truncate">{fmt(tr.podcast.episodes2, { v0: podcast.episodesCount || podcast.episodes.length })}</p>
+                      </button>
+                    ))}
+                  </div>
+                </section>
               </div>
             )}
           </div>
