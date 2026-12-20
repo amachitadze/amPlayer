@@ -5,6 +5,8 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
+    branches: [fixes-test]
+    paths: ['android/**', '.github/workflows/android-apk.yml']
     tags: ['android-v*']
 
 jobs:
