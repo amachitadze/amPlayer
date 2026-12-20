@@ -154,6 +154,9 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                           className="w-full bg-[var(--surface)] text-[var(--text-main)] border border-[var(--border-color)] rounded-xl p-2.5 font-bold text-xs focus:outline-none focus:border-primary-500 cursor-pointer"
                         >
                           <option value="light">{translations.common.themes.light}</option>
+                          <option value="warm">{translations.common.themes.warm}</option>
+                          <option value="peach">{translations.common.themes.peach}</option>
+                          <option value="sage">{translations.common.themes.sage}</option>
                           <option value="dark">{translations.common.themes.dark}</option>
                           <option value="retro">{translations.common.themes.retro}</option>
                           <option value="cyberpunk">{translations.common.themes.cyberpunk}</option>

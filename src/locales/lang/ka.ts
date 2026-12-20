@@ -21,6 +21,9 @@ export const ka = {
     autoPlay: 'ავტო-ჩართვა ჩატვირთვისას',
     themes: {
       light: 'სადა თეთრი',
+      warm: 'თბილი კრემი',
+      peach: 'ატმისფერი',
+      sage: 'სალბისფერი',
       dark: 'მუქი',
       retro: 'რეტრო',
       cyberpunk: 'კიბერპანკი',

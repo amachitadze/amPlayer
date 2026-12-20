@@ -25,6 +25,9 @@ export const en: DeepPartial<Translations> = {
     autoPlay: 'Auto-play on load',
     themes: {
       light: 'Clean white',
+      warm: 'Warm cream',
+      peach: 'Peach',
+      sage: 'Sage',
       dark: 'Dark',
       retro: 'Retro',
       cyberpunk: 'Cyberpunk',

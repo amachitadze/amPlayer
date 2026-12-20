@@ -6,6 +6,7 @@ import { formatTime } from '../lib/podcastParser';
 import { useStore } from '../store/useStore';
 import { useT,getTranslations } from '../locales';
 import { ui } from '../styles/ui';
+import { formatEpisodeDate } from '../lib/dates';
 
 interface PodcastEpisodeDetailsModalProps {
   episode: PodcastEpisode | null;
@@ -189,7 +190,7 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
             {episode.publishedAt && (
               <div className="flex items-center gap-1">
                 <Calendar size={13} />
-                <span>{episode.publishedAt}</span>
+                <span>{formatEpisodeDate(episode.publishedAt)}</span>
               </div>
             )}
             {effectiveDuration > 0 && (

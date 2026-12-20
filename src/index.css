@@ -15,6 +15,19 @@
 }
 
 :root {
+  --primary-50: #FFF8E1;
+  --primary-500: #fdc202;
+  --bg-main: #FAFAF7;
+  --surface: #FFFFFF;
+  --text-main: #26211C;
+  --text-muted: #7B7268;
+  --border-color: #EDEAE3;
+  --card-bg: #FFFFFF;
+  --card-hover: #F5F3EE;
+}
+
+/* თბილი კრემი */
+[data-theme='warm'] {
   --primary-50: #FFF4D6;
   --primary-500: #fdc202;
   --bg-main: #FAF6EF;
@@ -24,6 +37,32 @@
   --border-color: #EFE6D8;
   --card-bg: #FFFDF9;
   --card-hover: #F5EEE2;
+}
+
+/* ატმისფერი */
+[data-theme='peach'] {
+  --primary-50: #FFEFE2;
+  --primary-500: #fdc202;
+  --bg-main: #FFF5EF;
+  --surface: #FFFCFA;
+  --text-main: #2E2420;
+  --text-muted: #8F7B6F;
+  --border-color: #F4E4DA;
+  --card-bg: #FFFCFA;
+  --card-hover: #FCEBE1;
+}
+
+/* სალბისფერი */
+[data-theme='sage'] {
+  --primary-50: #EEF6E3;
+  --primary-500: #fdc202;
+  --bg-main: #F4F8F2;
+  --surface: #FCFEFB;
+  --text-main: #232A22;
+  --text-muted: #6F7D6C;
+  --border-color: #E1EADD;
+  --card-bg: #FCFEFB;
+  --card-hover: #EAF1E6;
 }
 
 [data-theme='dark'] {
