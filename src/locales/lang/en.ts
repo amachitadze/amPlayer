@@ -29,6 +29,7 @@ export const en: DeepPartial<Translations> = {
       peach: 'Peach',
       sage: 'Sage',
       dark: 'Dark',
+      espresso: 'Espresso',
       retro: 'Retro',
       cyberpunk: 'Cyberpunk',
     },

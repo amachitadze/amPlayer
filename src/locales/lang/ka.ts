@@ -25,6 +25,7 @@ export const ka = {
       peach: 'ატმისფერი',
       sage: 'სალბისფერი',
       dark: 'მუქი',
+      espresso: 'ესპრესო',
       retro: 'რეტრო',
       cyberpunk: 'კიბერპანკი',
     },

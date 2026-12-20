@@ -1840,6 +1840,7 @@ const StationLogo: React.FC<{
   );
 };
 
+/** კომპაქტური სადგურის სტრიქონი: ლოგო 44px, ერთი სტრიქონი სახელი + ქვესათაური, გული; დაკვრის ღილაკი მხოლოდ მიმდინარეზე */
 const RadioCard: React.FC<{
   station: RadioItem;
   currentStationId?: string;
@@ -1850,29 +1851,35 @@ const RadioCard: React.FC<{
   onFavorite: () => void;
 }> = ({ station, currentStationId, isPlaying, isConnecting, isFavorite, onPlay, onFavorite }) => {
   const isCurrent = currentStationId === station.id;
+  const sub = station.genre ? station.description : '';
 
   return (
-    <motion.div 
+    <motion.div
       layout
-      className={`group p-4 rounded-2xl border transition-all hover:shadow-md cursor-pointer flex items-center gap-4 ${isCurrent ? 'bg-blue-500/10 border-blue-500/40 shadow-blue-500/5' : 'bg-[var(--surface)] border-[var(--border-color)]'}`}
       onClick={onPlay}
+      className={`group relative flex items-center gap-3 pl-2.5 pr-1.5 py-2 rounded-xl cursor-pointer transition-colors active:scale-[0.99] ${
+        isCurrent
+          ? 'bg-blue-500/10 ring-1 ring-blue-500/30'
+          : 'bg-[var(--surface)] hover:bg-[var(--card-hover)] border border-[var(--border-color)]'
+      }`}
     >
       <div className="relative shrink-0">
-        <StationLogo 
-          logo={station.logo} 
-          name={station.name} 
-          isPlaying={isCurrent && isPlaying} 
-          size={64}
+        <StationLogo
+          logo={station.logo}
+          name={station.name}
+          isPlaying={isCurrent && isPlaying}
+          size={44}
+          className="rounded-lg"
         />
         {isCurrent && (isPlaying || isConnecting) && (
-          <div className="absolute inset-0 bg-blue-600/30 flex items-center justify-center backdrop-blur-[1px] rounded-xl">
+          <div className="absolute inset-0 bg-blue-600/40 flex items-center justify-center rounded-lg">
             {isConnecting ? (
-               <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
             ) : (
-              <div className="flex gap-1 items-end h-6">
-                <motion.div animate={{ height: [4, 16, 4] }} transition={{ repeat: Infinity, duration: 0.5 }} className="w-1 bg-white rounded-full" />
-                <motion.div animate={{ height: [4, 20, 4] }} transition={{ repeat: Infinity, duration: 0.7, delay: 0.1 }} className="w-1 bg-white rounded-full" />
-                <motion.div animate={{ height: [4, 14, 4] }} transition={{ repeat: Infinity, duration: 0.6, delay: 0.2 }} className="w-1 bg-white rounded-full" />
+              <div className="flex gap-0.5 items-end h-4">
+                <motion.div animate={{ height: [3, 12, 3] }} transition={{ repeat: Infinity, duration: 0.5 }} className="w-0.5 bg-white rounded-full" />
+                <motion.div animate={{ height: [3, 14, 3] }} transition={{ repeat: Infinity, duration: 0.7, delay: 0.1 }} className="w-0.5 bg-white rounded-full" />
+                <motion.div animate={{ height: [3, 10, 3] }} transition={{ repeat: Infinity, duration: 0.6, delay: 0.2 }} className="w-0.5 bg-white rounded-full" />
               </div>
             )}
           </div>
@@ -1880,37 +1887,39 @@ const RadioCard: React.FC<{
       </div>
 
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          <h3 className="font-bold text-[var(--text-main)] truncate text-base leading-tight">{station.name}</h3>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md shrink-0">
-            {genreOf(station)}
-          </span>
-          {station.genre && <p className="text-[var(--text-muted)] text-xs truncate">{station.description}</p>}
-        </div>
+        <h3 className={`truncate text-sm leading-tight font-semibold ${isCurrent ? 'text-blue-600 dark:text-blue-400' : 'text-[var(--text-main)]'}`}>
+          {station.name}
+        </h3>
+        <p className="mt-0.5 truncate text-[11px] leading-tight text-[var(--text-muted)]">
+          <span className="font-semibold">{genreOf(station)}</span>
+          {sub && <span> · {sub}</span>}
+        </p>
       </div>
 
-      <div className="flex flex-col items-center gap-2 shrink-0">
-        <button 
-          onClick={(e) => {
-            e.stopPropagation();
-            onFavorite();
-          }}
-          className={`p-2 rounded-full transition-colors ${isFavorite ? 'text-red-500 bg-red-500/10' : 'text-[var(--text-muted)] hover:bg-[var(--bg-main)]'}`}
-        >
-          <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
-        </button>
-        <div className={`p-2.5 rounded-full ${isCurrent ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30' : 'bg-[var(--bg-main)] text-[var(--text-muted)] opacity-0 group-hover:opacity-100 flex items-center justify-center'}`}>
-          {isCurrent && isConnecting ? (
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onFavorite();
+        }}
+        aria-label={isFavorite ? getTranslations().common.removeFavorites : getTranslations().common.addFavorites}
+        className={`w-9 h-9 shrink-0 flex items-center justify-center rounded-full transition-colors ${
+          isFavorite ? 'text-red-500' : 'text-[var(--text-muted)] hover:text-red-500'
+        }`}
+      >
+        <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
+      </button>
+
+      {isCurrent && (
+        <div className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-blue-600 text-white shadow-md shadow-blue-600/25">
+          {isConnecting ? (
             <div className={ui.spinner} />
-          ) : isCurrent && isPlaying ? (
-            <Pause size={20} fill="currentColor" />
+          ) : isPlaying ? (
+            <Pause size={16} fill="currentColor" />
           ) : (
-            <Play size={20} fill="currentColor" className="ml-0.5" />
+            <Play size={16} fill="currentColor" className="ml-0.5" />
           )}
         </div>
-      </div>
+      )}
     </motion.div>
   );
 };

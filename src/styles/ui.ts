@@ -30,7 +30,7 @@ export const ui = {
   searchIcon: 'absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]',
   sectionBand: 'overflow-hidden border-b border-[var(--border-color)]/60 bg-[var(--bg-main)]/50',
   menuHeading: 'px-3 py-2 border-b border-[var(--border-color)] mb-1',
-  cardGrid: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4',
+  cardGrid: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1.5 md:gap-2',
   spinner: 'w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin',
   clickOverlayTop: 'absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10',
   rowBetweenStart: 'flex items-start justify-between gap-1.5 w-full',
