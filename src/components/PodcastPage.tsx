@@ -61,6 +61,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedEpisodeForDetails, setSelectedEpisodeForDetails] = useState<PodcastEpisode | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [bodyScrolled, setBodyScrolled] = useState(false);
   const [isSleepMenuOpen, setIsSleepMenuOpen] = useState(false);
   const [volume, setVolume] = useState(100);
 
@@ -430,6 +431,9 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       const dateB = parseEpisodeDate(b.publishedAt);
       return (isNaN(dateB) ? 0 : dateB) - (isNaN(dateA) ? 0 : dateA);
     });
+
+  // მთავარი გვერდი: პლეერი ტელეფონზე დიდ ბარათშია, ამიტომ ქვედა პლეერი იმალება
+  const homeView = !selectedPodcast && activeTab === 'my_podcasts' && searchQuery.trim() === '' && podcasts.length > 0;
 
   const favoriteEpisodes = allEpisodes.filter((ep) => podcastFavorites.includes(ep.id));
 
@@ -931,7 +935,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       </header>
 
       {/* SUB-HEADER */}
-      <div className="bg-[var(--surface)] border-b border-[var(--border-color)] px-4 py-2.5 sm:px-6 shrink-0 z-10">
+      <div className={`bg-[var(--surface)] border-b border-[var(--border-color)] px-4 py-2.5 sm:px-6 shrink-0 z-10 ${selectedPodcast ? '' : 'max-sm:hidden'}`}>
         {selectedPodcast ? (
           /* In-Podcast Header Bar */
           <div className="flex items-center justify-between gap-3">
@@ -1041,7 +1045,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       </div>
 
       {/* MAIN BODY SCROLL AREA */}
-      <div className={`flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 w-full max-w-full min-w-0 ${currentEpisode ? 'pb-48 sm:pb-36' : 'pb-10'}`}>
+      <div onScroll={(e) => { const sc = e.currentTarget.scrollTop > 50; setBodyScrolled((p) => (p === sc ? p : sc)); }} className={`flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 w-full max-w-full min-w-0 ${currentEpisode ? 'pb-48 sm:pb-36' : 'pb-10'}`}>
         {/* VIEW 1: SINGLE PODCAST DETAILS & EPISODES */}
         {selectedPodcast && (
           <div className="space-y-4 sm:space-y-6 max-w-5xl mx-auto w-full min-w-0">
@@ -1254,43 +1258,127 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   const heroPct = getEpisodeProgressPercent(heroEp);
                   const heroDur = getEpisodeDuration(heroEp);
                   const heroLeft = heroDur > 0 ? Math.max(0, heroDur - getEpisodeProgress(heroEp)) : 0;
-                  const heroPlaying = currentEpisode?.id === heroEp.id && isPlaying;
+                  const isCur = currentEpisode?.id === heroEp.id;
+                  const heroPlaying = isCur && isPlaying;
+                  const compact = bodyScrolled;
+                  const total = duration || getEpisodeDuration(heroEp) || 100;
+                  const glass = 'bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors shrink-0';
                   return (
                     <section
-                      className="relative overflow-hidden rounded-[28px] text-white shadow-xl shadow-black/10"
+                      className="sticky top-0 z-10 overflow-hidden rounded-[28px] bg-stone-900 text-white shadow-xl shadow-black/15"
                       aria-label={heroPct > 1 ? tr.podcast.continueListening : tr.podcast.newEpisodes}
                     >
                       <img src={heroEp.podcastArtwork} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-150 blur-2xl" />
                       <div className="absolute inset-0 bg-gradient-to-br from-black/55 via-black/60 to-orange-950/80" />
-                      <div className="relative p-4 sm:p-6 flex items-center gap-4 sm:gap-6">
-                        <img src={heroEp.podcastArtwork} alt="" className="w-24 h-24 sm:w-36 sm:h-36 rounded-2xl object-cover shrink-0 shadow-2xl ring-1 ring-white/20" />
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-orange-300 flex items-center gap-1.5">
-                            <Headphones size={13} />
-                            {heroPct > 1 ? tr.podcast.continueListening : tr.podcast.newEpisodes}
-                          </p>
-                          <h3 className="text-base sm:text-2xl font-black leading-tight line-clamp-2 break-words">{heroEp.title}</h3>
-                          <p className="text-xs sm:text-sm text-white/70 truncate">{heroEp.podcastTitle}</p>
-                        </div>
-                      </div>
-                      <div className="relative px-4 sm:px-6 pb-4 sm:pb-6 flex items-center gap-3">
-                        <button
-                          onClick={() => handlePlayEpisode(heroEp)}
-                          aria-label={heroPlaying ? tr.player.pause : tr.player.play}
-                          className="w-12 h-12 shrink-0 rounded-full bg-white text-orange-700 flex items-center justify-center shadow-lg active:scale-95 transition-transform"
+
+                      <div className={`relative flex items-center gap-3 sm:gap-6 transition-all ${compact ? 'p-2.5' : 'p-4 sm:p-6'}`}>
+                        <img
+                          src={heroEp.podcastArtwork}
+                          alt=""
+                          className={`object-cover shrink-0 shadow-2xl ring-1 ring-white/20 transition-all ${compact ? 'w-12 h-12 rounded-xl' : 'w-24 h-24 sm:w-36 sm:h-36 rounded-2xl'}`}
+                        />
+                        <div
+                          className={`min-w-0 flex-1 ${isCur ? 'cursor-pointer' : ''}`}
+                          onClick={() => isCur && setSelectedEpisodeForDetails(currentEpisode)}
                         >
-                          {heroPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" className="ml-0.5" />}
-                        </button>
-                        <div className="flex-1 min-w-0">
-                          <div className="h-1.5 rounded-full bg-white/25 overflow-hidden">
-                            <div className="h-full rounded-full bg-orange-400" style={{ width: heroPct + '%' }} />
-                          </div>
-                          <p className="mt-1.5 text-[11px] text-white/70 flex justify-between">
-                            <span>{formatEpisodeDate(heroEp.publishedAt)}</span>
-                            {heroLeft > 0 && <span>{formatTime(heroLeft)}</span>}
-                          </p>
+                          {!compact && (
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-orange-300 flex items-center gap-1.5 mb-1">
+                              <Headphones size={13} />
+                              {heroPct > 1 ? tr.podcast.continueListening : tr.podcast.newEpisodes}
+                            </p>
+                          )}
+                          <h3 className={compact ? 'text-sm font-bold leading-tight line-clamp-1' : 'text-base sm:text-2xl font-black leading-tight line-clamp-2 break-words'}>{heroEp.title}</h3>
+                          <p className={`text-white/70 truncate ${compact ? 'text-[11px]' : 'text-xs sm:text-sm mt-1'}`}>{heroEp.podcastTitle}</p>
+                          {isCur && playbackError && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-300 flex items-center gap-1"><AlertCircle size={12} className="shrink-0" /> <span className="truncate">{playbackError}</span></p>
+                          )}
+                          {isCur && !playbackError && isBuffering && <p className="mt-1 text-[11px] text-orange-300 animate-pulse">{tr.common.loading}</p>}
                         </div>
+                        {compact && (
+                          <button
+                            onClick={() => handlePlayEpisode(heroEp)}
+                            aria-label={heroPlaying ? tr.player.pause : tr.player.play}
+                            className="w-10 h-10 rounded-full bg-white text-orange-700 flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+                          >
+                            {heroPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
+                          </button>
+                        )}
                       </div>
+
+                      {/* ტელეფონზე სრული პლეერი ბარათშია */}
+                      {isCur && (
+                        <div className={`md:hidden relative px-4 space-y-3 ${compact ? 'pb-2.5 -mt-1' : 'pb-4'}`}>
+                          {!compact && (
+                            <div className="flex items-center justify-between">
+                              <button onClick={cyclePlaybackRate} title={tr.podcast.playbackSpeed} className={`${glass} w-9 h-9 rounded-xl text-[11px] font-black`}>{playbackRate}x</button>
+                              <button onClick={() => handleSkip(-10)} title={tr.podcast.back10Seconds} className={`${glass} w-9 h-9 rounded-xl relative`}>
+                                <RotateCcw size={18} />
+                                <span className="absolute inset-0 flex items-center justify-center text-[7px] font-black pt-0.5">10</span>
+                              </button>
+                              <button
+                                onClick={() => setIsPlaying(!isPlaying)}
+                                aria-label={isPlaying ? tr.player.pause : tr.player.play}
+                                className="w-14 h-14 rounded-full bg-white text-orange-700 flex items-center justify-center shadow-lg active:scale-95 transition-transform shrink-0"
+                              >
+                                {isPlaying ? <Pause size={26} fill="currentColor" /> : <Play size={26} fill="currentColor" className="ml-0.5" />}
+                              </button>
+                              <button onClick={() => handleSkip(30)} title={tr.podcast.forward30Seconds} className={`${glass} w-9 h-9 rounded-xl relative`}>
+                                <RotateCw size={18} />
+                                <span className="absolute inset-0 flex items-center justify-center text-[7px] font-black pt-0.5">30</span>
+                              </button>
+                              <button onClick={() => togglePodcastFavorite(heroEp.id)} title={tr.podcast.saveFavorites2} className={`${glass} w-9 h-9 rounded-xl`}>
+                                <Heart size={17} className={podcastFavorites.includes(heroEp.id) ? 'fill-current text-red-400' : ''} />
+                              </button>
+                              {heroEp.youtubeVideoId ? (
+                                <button onClick={() => setShowVideoPreview(!showVideoPreview)} title={showVideoPreview ? tr.common.hideVideo : tr.podcast.showVideo} className={`${glass} w-9 h-9 rounded-xl ${showVideoPreview ? 'bg-red-500/40' : ''}`}>
+                                  <Video size={17} />
+                                </button>
+                              ) : (
+                                <button onClick={() => setSelectedEpisodeForDetails(heroEp)} title={tr.podcast.episodeDetails} className={`${glass} w-9 h-9 rounded-xl`}>
+                                  <BookOpen size={17} />
+                                </button>
+                              )}
+                              <button onClick={() => { setIsPlaying(false); setCurrentEpisode(null); }} title={tr.podcast.closePlayer} className={`${glass} w-9 h-9 rounded-xl`}>
+                                <X size={17} />
+                              </button>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2 text-[10px] font-mono text-white/70">
+                            <span className="w-9 text-right">{formatTime(currentTime)}</span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={total}
+                              value={currentTime}
+                              onChange={handleSeek}
+                              className="flex-1 h-1.5 appearance-none rounded-lg bg-white/25 cursor-pointer accent-orange-400"
+                            />
+                            <span className="w-9">{formatTime(total)}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ბარათის ქვედა რიგი: არჩეული/დიდ ეკრანზე ყველა შემთხვევაში */}
+                      {!compact && (
+                        <div className={`relative px-4 sm:px-6 pb-4 sm:pb-6 flex items-center gap-3 ${isCur ? 'max-md:hidden' : ''}`}>
+                          <button
+                            onClick={() => handlePlayEpisode(heroEp)}
+                            aria-label={heroPlaying ? tr.player.pause : tr.player.play}
+                            className="w-12 h-12 shrink-0 rounded-full bg-white text-orange-700 flex items-center justify-center shadow-lg active:scale-95 transition-transform"
+                          >
+                            {heroPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" className="ml-0.5" />}
+                          </button>
+                          <div className="flex-1 min-w-0">
+                            <div className="h-1.5 rounded-full bg-white/25 overflow-hidden">
+                              <div className="h-full rounded-full bg-orange-400" style={{ width: heroPct + '%' }} />
+                            </div>
+                            <p className="mt-1.5 text-[11px] text-white/70 flex justify-between">
+                              <span>{formatEpisodeDate(heroEp.publishedAt)}</span>
+                              {heroLeft > 0 && <span>{formatTime(heroLeft)}</span>}
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </section>
                   );
                 })()}
@@ -1622,7 +1710,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         <button
           onClick={() => setIsAddModalOpen(true)}
           title={tr.podcast.addNewPodcast}
-          className={`sm:hidden fixed right-4 z-30 w-14 h-14 rounded-2xl bg-orange-600 text-white shadow-lg shadow-orange-600/30 flex items-center justify-center active:scale-95 transition-all ${currentEpisode ? 'bottom-52' : 'bottom-6'}`}
+          className={`sm:hidden fixed right-4 z-30 w-14 h-14 rounded-2xl bg-orange-600 text-white shadow-lg shadow-orange-600/30 flex items-center justify-center active:scale-95 transition-all bottom-20`}
         >
           <Plus size={24} />
         </button>
@@ -1630,7 +1718,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
       {/* BOTTOM PERSISTENT PLAYER BAR */}
       {currentEpisode && (
-        <div className="w-full bg-[var(--surface)] border-t border-[var(--border-color)] shadow-[0_-8px_30px_rgba(0,0,0,0.14)] shrink-0 z-40 relative select-none">
+        <div className={`w-full bg-[var(--surface)] border-t border-[var(--border-color)] shadow-[0_-8px_30px_rgba(0,0,0,0.14)] shrink-0 z-40 relative select-none ${homeView ? 'max-md:hidden' : ''}`}>
           {/* Top Interactive Progress Micro-Bar */}
           <div 
             onClick={(e) => {
@@ -2132,6 +2220,32 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
       />
+
+      {/* ქვედა ნავიგაცია (ტელეფონი) */}
+      <nav className="sm:hidden shrink-0 grid grid-cols-3 bg-[var(--surface)] border-t border-[var(--border-color)] relative z-40" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        {([
+          { id: 'my_podcasts', label: tr.podcast.myPodcasts, Icon: Headphones, count: 0 },
+          { id: 'latest_episodes', label: tr.podcast.newEpisodes, Icon: ListMusic, count: 0 },
+          { id: 'favorites', label: tr.common.favorites, Icon: Heart, count: favoriteEpisodes.length },
+        ] as const).map(({ id, label, Icon, count }) => {
+          const active = !selectedPodcast && activeTab === id;
+          return (
+            <button
+              key={id}
+              onClick={() => { setSelectedPodcast(null); setActiveTab(id); setSearchQuery(''); }}
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex flex-col items-center justify-center gap-0.5 pt-2.5 pb-2 text-[11px] font-bold transition-colors ${active ? 'text-orange-600' : 'text-[var(--text-muted)]'}`}
+            >
+              {active && <span className="absolute top-0 h-0.5 w-10 rounded-b-full bg-orange-600" />}
+              <span className="relative">
+                <Icon size={22} className={active && id === 'favorites' ? 'fill-current' : ''} />
+                {count > 0 && <span className="absolute -top-1 -right-3 min-w-4 h-4 px-1 rounded-full bg-orange-600 text-white text-[9px] font-black flex items-center justify-center">{count}</span>}
+              </span>
+              <span className="truncate max-w-full px-1">{label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* CAR MODE FULLSCREEN */}
       <CarMode

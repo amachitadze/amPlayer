@@ -1,13 +1,24 @@
 import { useEffect,useState } from 'react';
 import { motion,AnimatePresence } from 'motion/react';
-import { Download,X,Smartphone } from 'lucide-react';
+import { Download,X,Smartphone,Globe } from 'lucide-react';
 import { useUIStore } from '../store/useUIStore';
 import { useT } from '../locales';
+import { isNativeApp } from '../lib/nativeBridge';
 
 export const InstallPrompt = () => {
   const tr = useT();
   const { deferredPrompt, setDeferredPrompt, isInstalled, setIsInstalled } = useUIStore();
   const [isVisible, setIsVisible] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [apkUrl, setApkUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isNativeApp()) return;
+    fetch('/android-update.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j?.url) setApkUrl(j.url); })
+      .catch(() => { /* ოფლაინ: APK ბარათი არ ჩანს */ });
+  }, []);
 
   useEffect(() => {
     // Check if already installed
@@ -34,7 +45,7 @@ export const InstallPrompt = () => {
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
-    
+    setSheetOpen(false);
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     
@@ -44,10 +55,54 @@ export const InstallPrompt = () => {
     setDeferredPrompt(null);
   };
 
-  if (isInstalled || !isVisible) return null;
+  if (isNativeApp() || (isInstalled && !sheetOpen) || (!isVisible && !sheetOpen)) return null;
 
   return (
     <AnimatePresence>
+      {sheetOpen && (
+        <motion.div
+          key="sheet"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[300] bg-black/50 flex items-end sm:items-center justify-center p-3"
+          onClick={() => setSheetOpen(false)}
+        >
+          <motion.div
+            initial={{ y: 60 }}
+            animate={{ y: 0 }}
+            exit={{ y: 60 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-[var(--surface)] rounded-3xl p-4 space-y-3 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black">{tr.installPrompt.chooseType}</h3>
+              <button onClick={() => setSheetOpen(false)} className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-main)]"><X size={18} /></button>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border-color)] p-3.5 flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0"><Globe size={22} /></div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold">{tr.installPrompt.pwaTitle}</p>
+                <p className="text-[11px] text-[var(--text-muted)] leading-snug">{tr.installPrompt.pwaDesc}</p>
+              </div>
+              <button onClick={handleInstallClick} disabled={!deferredPrompt} className="px-3.5 py-2 rounded-xl bg-blue-600 disabled:opacity-40 text-white text-xs font-bold shrink-0">{tr.installPrompt.install}</button>
+            </div>
+
+            {apkUrl && (
+              <div className="rounded-2xl border border-[var(--border-color)] p-3.5 flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0"><Smartphone size={22} /></div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{tr.installPrompt.apkTitle}</p>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-snug">{tr.installPrompt.apkDesc}</p>
+                </div>
+                <a href={apkUrl} target="_blank" rel="noopener noreferrer" className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">{tr.installPrompt.download}</a>
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+      {isVisible && !isInstalled && (
       <motion.div
         initial={{ y: 100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -77,7 +132,7 @@ export const InstallPrompt = () => {
               </p>
               
               <button
-                onClick={handleInstallClick}
+                onClick={() => setSheetOpen(true)}
                 className="w-full bg-primary-500 hover:bg-primary-400 text-black py-2.5 rounded-xl font-bold text-xs flex items-center justify-center space-x-2 transition-all active:scale-95 shadow-lg shadow-primary-500/10"
               >
                 <Download size={14} />
@@ -87,6 +142,7 @@ export const InstallPrompt = () => {
           </div>
         </div>
       </motion.div>
+      )}
     </AnimatePresence>
   );
 };

@@ -186,6 +186,12 @@ export const en: DeepPartial<Translations> = {
     installAvmaPlay: 'Install avma play',
     useAppDevice: 'Use the app on your device faster and more comfortably.',
     install: 'Install',
+    chooseType: 'Choose how to install',
+    pwaTitle: 'Web app (PWA)',
+    pwaDesc: 'From the browser, on any device',
+    apkTitle: 'Android app (APK)',
+    apkDesc: 'Background playback, no browser needed',
+    download: 'Download',
   },
   landing: {
     youtubeSearchDiscovery: 'YouTube search & discovery',

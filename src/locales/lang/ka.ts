@@ -182,6 +182,12 @@ export const ka = {
     installAvmaPlay: 'დააინსტალირე avma play',
     useAppDevice: 'გამოიყენე აპლიკაცია თქვენს მოწყობილობაში უფრო სწრაფად და კომფორტულად.',
     install: 'ინსტალაცია',
+    chooseType: 'აირჩიეთ ინსტალაციის ტიპი',
+    pwaTitle: 'ვებ-აპი (PWA)',
+    pwaDesc: 'ბრაუზერიდან, ყველა მოწყობილობაზე',
+    apkTitle: 'Android აპლიკაცია (APK)',
+    apkDesc: 'ფონური დაკვრა ბრაუზერის გარეშე',
+    download: 'გადმოწერა',
   },
   landing: {
     youtubeSearchDiscovery: 'YouTube ძიება & აღმოჩენა',
