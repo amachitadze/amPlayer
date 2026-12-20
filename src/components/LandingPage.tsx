@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
-import { 
-  FolderHeart, Globe, Info, X, CheckCircle2, ArrowRight, Podcast as PodcastIcon, Radio, Zap, Search
+import React,{ useState } from 'react';
+import {
+FolderHeart,Globe,Info,X,CheckCircle2,ArrowRight,Podcast as PodcastIcon,Radio,Search
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion,AnimatePresence } from 'motion/react';
 import { useStore } from '../store/useStore';
-import { LANDING_PAGE_CONFIG, LandingCategory } from '../data/landingCategories';
+import { buildLandingConfig,LandingCategory } from '../data/landingCategories';
+import { useT,getTranslations } from '../locales';
+import { ui } from '../styles/ui';
 
 export const LandingPage: React.FC = () => {
+  const tr = useT();
   const setAppMode = useStore((state) => state.setAppMode);
   const [selectedCategory, setSelectedCategory] = useState<LandingCategory | null>(null);
 
@@ -17,7 +20,7 @@ export const LandingPage: React.FC = () => {
         return (
           <svg viewBox="0 0 24 24" className={iconSize} xmlns="http://www.w3.org/2000/svg">
             <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.517 3.545 12 3.545 12 3.545s-7.517 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.871.508 9.388.508 9.388.508s7.517 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837z" fill="#FFFFFF" />
-            <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#DC2626" />
+            <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#b6463a" />
           </svg>
         );
       case 'radio':
@@ -43,7 +46,8 @@ export const LandingPage: React.FC = () => {
     }
   };
 
-  const categories = LANDING_PAGE_CONFIG.categories;
+  const landingConfig = React.useMemo(() => buildLandingConfig(tr), [tr]);
+  const categories = landingConfig.categories;
   const youtubeCat = categories.find(c => c.id === 'youtube') || categories[0];
   const gridCards = categories.filter(c => c.id !== 'youtube');
   const radioCat = categories.find(c => c.id === 'radio') || categories[1];
@@ -68,7 +72,7 @@ export const LandingPage: React.FC = () => {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-color)] mb-3">
             <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0 animate-pulse" />
             <span className="text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)] tracking-wider uppercase">
-              {LANDING_PAGE_CONFIG.headerBadge}
+              {landingConfig.headerBadge}
             </span>
           </div>
           
@@ -83,7 +87,7 @@ export const LandingPage: React.FC = () => {
 
           {/* Subtitle */}
           <p className="text-[var(--text-muted)] text-xs sm:text-sm max-w-xs sm:max-w-sm mx-auto text-center font-medium leading-relaxed opacity-85">
-            {LANDING_PAGE_CONFIG.subtitle}
+            {landingConfig.subtitle}
           </p>
         </motion.div>
 
@@ -102,7 +106,7 @@ export const LandingPage: React.FC = () => {
               className={`w-full h-full min-h-[120px] sm:min-h-[135px] group relative p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-[var(--surface)] ${youtubeCat.bgTint} border ${youtubeCat.borderColor} ${youtubeCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
             >
               {/* Card Top: Icon + Status Badge + Info Button */}
-              <div className="flex items-start justify-between gap-1.5 w-full">
+              <div className={ui.rowBetweenStart}>
                 <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${youtubeCat.iconBgColor} flex items-center justify-center shrink-0`}>
                   {renderIcon(youtubeCat.iconType)}
                 </div>
@@ -117,7 +121,7 @@ export const LandingPage: React.FC = () => {
                       e.stopPropagation();
                       setSelectedCategory(youtubeCat);
                     }}
-                    title="ინფორმაცია"
+                    title={tr.common.information}
                     className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-red-500/50 flex items-center justify-center transition-colors shrink-0"
                   >
                     <Info size={13} />
@@ -151,7 +155,7 @@ export const LandingPage: React.FC = () => {
                 className={`w-full h-full min-h-[120px] sm:min-h-[135px] group relative p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-[var(--surface)] ${category.bgTint} border ${category.borderColor} ${category.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
               >
                 {/* Card Top: Icon + Status Pill + Info Button */}
-                <div className="flex items-start justify-between gap-1.5 w-full">
+                <div className={ui.rowBetweenStart}>
                   <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${category.iconBgColor} flex items-center justify-center shrink-0`}>
                     {renderIcon(category.iconType)}
                   </div>
@@ -165,7 +169,7 @@ export const LandingPage: React.FC = () => {
                         e.stopPropagation();
                         setSelectedCategory(category);
                       }}
-                      title="ინფორმაცია"
+                      title={getTranslations().common.information}
                       className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--text-muted)] flex items-center justify-center transition-colors shrink-0"
                     >
                       <Info size={13} />
@@ -196,7 +200,7 @@ export const LandingPage: React.FC = () => {
           className="mt-4 sm:mt-6 mb-1 text-center w-full flex justify-center px-4 shrink-0"
         >
           <span className="text-[var(--text-muted)] text-[11px] sm:text-xs font-medium tracking-wide opacity-75">
-            {LANDING_PAGE_CONFIG.footerText}
+            {landingConfig.footerText}
           </span>
         </motion.div>
 
@@ -217,7 +221,7 @@ export const LandingPage: React.FC = () => {
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-color)] mb-3">
             <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0 animate-pulse" />
             <span className="text-xs font-bold text-[var(--text-muted)] tracking-wider uppercase">
-              {LANDING_PAGE_CONFIG.headerBadge}
+              {landingConfig.headerBadge}
             </span>
           </div>
           
@@ -232,7 +236,7 @@ export const LandingPage: React.FC = () => {
 
           {/* Subtitle */}
           <p className="text-[var(--text-muted)] text-sm max-w-md mx-auto text-center font-medium leading-relaxed opacity-85">
-            {LANDING_PAGE_CONFIG.subtitle}
+            {landingConfig.subtitle}
           </p>
         </motion.div>
 
@@ -266,7 +270,7 @@ export const LandingPage: React.FC = () => {
                       e.stopPropagation();
                       setSelectedCategory(youtubeCat);
                     }}
-                    title="ინფორმაცია"
+                    title={tr.common.information}
                     className="w-7 h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-red-500/50 flex items-center justify-center transition-colors shrink-0"
                   >
                     <Info size={14} />
@@ -307,14 +311,14 @@ export const LandingPage: React.FC = () => {
                 <div className="text-left min-w-0">
                   <div className="flex items-center space-x-2">
                     <span className="text-xs sm:text-sm lg:text-base font-bold text-[var(--text-main)] group-hover:text-red-500 transition-colors truncate">
-                      YouTube ძიება & აღმოჩენა
+                      {tr.landing.youtubeSearchDiscovery}
                     </span>
                     <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/20 shrink-0">
-                      ძიება
+                      {tr.common.search}
                     </span>
                   </div>
                   <p className="text-[10px] sm:text-[11px] lg:text-xs text-[var(--text-muted)] truncate opacity-80 mt-1 font-normal">
-                    მოძებნეთ და დაამატეთ ახალი მუსიკა და პოდკასტები
+                    {tr.landing.findAddNew}
                   </p>
                 </div>
               </div>
@@ -336,7 +340,7 @@ export const LandingPage: React.FC = () => {
               className={`w-full h-full min-h-[135px] group relative p-4 rounded-3xl bg-[var(--surface)] ${radioCat.bgTint} border ${radioCat.borderColor} ${radioCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
             >
               {/* Card Top: Icon + Status Pill + Info Button */}
-              <div className="flex items-start justify-between gap-1.5 w-full">
+              <div className={ui.rowBetweenStart}>
                 <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${radioCat.iconBgColor} flex items-center justify-center shrink-0`}>
                   {renderIcon(radioCat.iconType)}
                 </div>
@@ -350,8 +354,8 @@ export const LandingPage: React.FC = () => {
                       e.stopPropagation();
                       setSelectedCategory(radioCat);
                     }}
-                    title="ინფორმაცია"
-                    className="w-6 h-6 lg:w-7 lg:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
+                    title={tr.common.information}
+                    className={ui.roundIconBtn}
                   >
                     <Info size={13} />
                   </button>
@@ -363,7 +367,7 @@ export const LandingPage: React.FC = () => {
                 <h3 className="text-xs lg:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
                   {radioCat.title}
                 </h3>
-                <p className="text-[10px] lg:text-[11px] text-[var(--text-muted)] opacity-80 truncate mt-0.5 font-normal">
+                <p className={ui.subtext}>
                   {radioCat.subtitle}
                 </p>
               </div>
@@ -382,7 +386,7 @@ export const LandingPage: React.FC = () => {
               className={`w-full h-full min-h-[135px] group relative p-4 rounded-3xl bg-[var(--surface)] ${worldRadioCat.bgTint} border ${worldRadioCat.borderColor} ${worldRadioCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
             >
               {/* Card Top: Icon + Status Pill + Info Button */}
-              <div className="flex items-start justify-between gap-1.5 w-full">
+              <div className={ui.rowBetweenStart}>
                 <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${worldRadioCat.iconBgColor} flex items-center justify-center shrink-0`}>
                   {renderIcon(worldRadioCat.iconType)}
                 </div>
@@ -396,8 +400,8 @@ export const LandingPage: React.FC = () => {
                       e.stopPropagation();
                       setSelectedCategory(worldRadioCat);
                     }}
-                    title="ინფორმაცია"
-                    className="w-6 h-6 lg:w-7 lg:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
+                    title={tr.common.information}
+                    className={ui.roundIconBtn}
                   >
                     <Info size={13} />
                   </button>
@@ -409,7 +413,7 @@ export const LandingPage: React.FC = () => {
                 <h3 className="text-xs lg:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors">
                   {worldRadioCat.title}
                 </h3>
-                <p className="text-[10px] lg:text-[11px] text-[var(--text-muted)] opacity-80 truncate mt-0.5 font-normal">
+                <p className={ui.subtext}>
                   {worldRadioCat.subtitle}
                 </p>
               </div>
@@ -428,7 +432,7 @@ export const LandingPage: React.FC = () => {
               className={`w-full h-full min-h-[135px] group relative p-4 lg:p-5 rounded-3xl bg-[var(--surface)] ${podcastCat.bgTint} border ${podcastCat.borderColor} ${podcastCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
             >
               {/* Card Top: Icon + Status Pill + Info Button */}
-              <div className="flex items-start justify-between gap-1.5 w-full">
+              <div className={ui.rowBetweenStart}>
                 <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${podcastCat.iconBgColor} flex items-center justify-center shrink-0`}>
                   {renderIcon(podcastCat.iconType)}
                 </div>
@@ -442,8 +446,8 @@ export const LandingPage: React.FC = () => {
                       e.stopPropagation();
                       setSelectedCategory(podcastCat);
                     }}
-                    title="ინფორმაცია"
-                    className="w-6 h-6 lg:w-7 lg:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
+                    title={tr.common.information}
+                    className={ui.roundIconBtn}
                   >
                     <Info size={13} />
                   </button>
@@ -455,7 +459,7 @@ export const LandingPage: React.FC = () => {
                 <h3 className="text-xs lg:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-orange-500 dark:group-hover:text-orange-400 transition-colors">
                   {podcastCat.title}
                 </h3>
-                <p className="text-[10px] lg:text-[11px] text-[var(--text-muted)] opacity-80 truncate mt-0.5 font-normal">
+                <p className={ui.subtext}>
                   {podcastCat.subtitle}
                 </p>
               </div>
@@ -474,7 +478,7 @@ export const LandingPage: React.FC = () => {
               className={`w-full h-full min-h-[135px] group relative p-4 lg:p-5 rounded-3xl bg-[var(--surface)] ${localCat.bgTint} border ${localCat.borderColor} ${localCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
             >
               {/* Card Top: Icon + Status Pill + Info Button */}
-              <div className="flex items-start justify-between gap-1.5 w-full">
+              <div className={ui.rowBetweenStart}>
                 <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${localCat.iconBgColor} flex items-center justify-center shrink-0`}>
                   {renderIcon(localCat.iconType)}
                 </div>
@@ -488,8 +492,8 @@ export const LandingPage: React.FC = () => {
                       e.stopPropagation();
                       setSelectedCategory(localCat);
                     }}
-                    title="ინფორმაცია"
-                    className="w-6 h-6 lg:w-7 lg:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
+                    title={tr.common.information}
+                    className={ui.roundIconBtn}
                   >
                     <Info size={13} />
                   </button>
@@ -501,7 +505,7 @@ export const LandingPage: React.FC = () => {
                 <h3 className="text-xs lg:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors">
                   {localCat.title}
                 </h3>
-                <p className="text-[10px] lg:text-[11px] text-[var(--text-muted)] opacity-80 truncate mt-0.5 font-normal">
+                <p className={ui.subtext}>
                   {localCat.subtitle}
                 </p>
               </div>
@@ -518,7 +522,7 @@ export const LandingPage: React.FC = () => {
           className="mt-6 mb-2 text-center w-full flex justify-center px-4 shrink-0"
         >
           <span className="text-[var(--text-muted)] text-xs font-medium tracking-wide opacity-75">
-            {LANDING_PAGE_CONFIG.footerText}
+            {landingConfig.footerText}
           </span>
         </motion.div>
 
@@ -527,7 +531,7 @@ export const LandingPage: React.FC = () => {
       {/* Category Info Modal Dialog */}
       <AnimatePresence>
         {selectedCategory && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className={ui.modalRoot}>
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -584,7 +588,7 @@ export const LandingPage: React.FC = () => {
               {/* Key Features List */}
               <div className="mb-5">
                 <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 px-1">
-                  ძირითადი შესაძლებლობები
+                  {tr.landing.keyFeatures}
                 </h4>
                 <div className="space-y-2">
                   {selectedCategory.modalFeatures.map((feature, idx) => (
@@ -602,7 +606,7 @@ export const LandingPage: React.FC = () => {
                   onClick={() => setSelectedCategory(null)}
                   className="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-center"
                 >
-                  დახურვა
+                  {tr.common.close}
                 </button>
                 <button
                   onClick={() => {
@@ -612,7 +616,7 @@ export const LandingPage: React.FC = () => {
                   }}
                   className="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm"
                 >
-                  <span>გადასვლა</span>
+                  <span>{tr.landing.open}</span>
                   <ArrowRight size={14} />
                 </button>
               </div>

@@ -1,0 +1,292 @@
+package ge.avma.play;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+import java.lang.ref.WeakReference;
+
+/**
+ * avma play-ის გარსი: ხსნის music.avma.ge-ს WebView-ში და ფონზე დაკვრას უზრუნველყოფს
+ * PlaybackService-ით (foreground service + შეტყობინება + ჩაკეტილი ეკრანის ღილაკები).
+ */
+public class MainActivity extends Activity {
+    static final String START_URL = "https://music.avma.ge/";
+    private static final String HOST = "music.avma.ge";
+    private static final int REQ_FILE = 1;
+    private static final int REQ_NOTIFICATIONS = 2;
+
+    private static WeakReference<MainActivity> instance = new WeakReference<>(null);
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private AvmaWebView web;
+    private FrameLayout root;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customViewCallback;
+    private ValueCallback<Uri[]> filePathCallback;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        instance = new WeakReference<>(this);
+
+        root = new FrameLayout(this);
+        setContentView(root);
+
+        web = new AvmaWebView(this);
+        root.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setupWebView(web);
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
+        }
+
+        if (savedInstanceState != null) {
+            web.restoreState(savedInstanceState);
+        } else {
+            web.loadUrl(urlFromIntent(getIntent()));
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && (Intent.ACTION_SEND.equals(intent.getAction())
+                || Intent.ACTION_VIEW.equals(intent.getAction()))) {
+            web.loadUrl(urlFromIntent(intent));
+        }
+    }
+
+    /** გაზიარებული ტექსტი / ბმული გადადის საიტზე ისევე, როგორც PWA-ს share_target-ში */
+    private String urlFromIntent(Intent intent) {
+        if (intent == null) return START_URL;
+        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (text != null && !text.isEmpty()) {
+                return START_URL + "?text=" + Uri.encode(text);
+            }
+        } else if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            Uri d = intent.getData();
+            if (HOST.equals(d.getHost()) && "https".equals(d.getScheme())) return d.toString();
+        }
+        return START_URL;
+    }
+
+    private void setupWebView(WebView w) {
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setSupportMultipleWindows(false);
+        // "; wv" მარკერის მოხსნა: YouTube ჩაშენებულ ფლეერს ჩვეულებრივ Chrome-ად ხედავს
+        String ua = s.getUserAgentString().replace("; wv", "");
+        s.setUserAgentString(ua + " AvmaPlayApp/1");
+
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(w, true);
+
+        w.addJavascriptInterface(new Bridge(), "AvmaNative");
+
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                String host = u.getHost() == null ? "" : u.getHost();
+                boolean https = "https".equals(u.getScheme());
+                // საკუთარი საიტი და YouTube-ის ფლეერი რჩება აპში, დანარჩენი იხსნება ბრაუზერში
+                if (https && (host.equals(HOST) || host.endsWith(".youtube.com")
+                        || host.equals("youtube.com") || host.endsWith(".youtube-nocookie.com")
+                        || host.endsWith(".google.com") || host.endsWith(".gstatic.com"))) {
+                    return false;
+                }
+                if (!request.isForMainFrame()) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (Exception ignored) { }
+                return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                injectVisibilitySpoof(view);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                injectVisibilitySpoof(view);
+            }
+        });
+
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (customView != null) { callback.onCustomViewHidden(); return; }
+                customView = view;
+                customViewCallback = callback;
+                root.addView(view, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                web.setVisibility(View.INVISIBLE);
+                getWindow().getDecorView().setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                if (customView == null) return;
+                root.removeView(customView);
+                customView = null;
+                web.setVisibility(View.VISIBLE);
+                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+                if (customViewCallback != null) customViewCallback.onCustomViewHidden();
+            }
+
+            // <input type="file"> (ლოკალური მუსიკის არჩევა)
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), REQ_FILE);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                request.deny(); // მიკროფონი/კამერა არ გვჭირდება
+            }
+        });
+    }
+
+    /** document.hidden/visibilityState მუდმივად "ხილულია" (ზედა დონის გვერდისთვის) */
+    private void injectVisibilitySpoof(WebView v) {
+        v.evaluateJavascript(
+                "(function(){try{if(window.__avmaVis)return;window.__avmaVis=1;"
+                        + "Object.defineProperty(document,'hidden',{get:function(){return false}});"
+                        + "Object.defineProperty(document,'visibilityState',{get:function(){return 'visible'}});"
+                        + "document.addEventListener('visibilitychange',function(e){e.stopImmediatePropagation()},true);"
+                        + "}catch(e){}})();", null);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_FILE) {
+            if (filePathCallback != null) {
+                filePathCallback.onReceiveValue(
+                        WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+                filePathCallback = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (customView != null) {
+            web.getWebChromeClient().onHideCustomView();
+        } else if (web.canGoBack()) {
+            web.goBack();
+        } else {
+            moveTaskToBack(true); // დახურვის ნაცვლად ფონში გადადის: მუსიკა გრძელდება
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        web.saveState(outState);
+    }
+
+    // ᲨᲔᲜᲘᲨᲕᲜᲐ: onPause/onStop-ში web.onPause() ს განზრახ არ ვუძახებთ — ის დაკვრას გააჩერებდა.
+
+    @Override
+    protected void onDestroy() {
+        if (instance.get() == this) instance = new WeakReference<>(null);
+        stopService(new Intent(this, PlaybackService.class));
+        if (web != null) {
+            root.removeView(web);
+            web.destroy();
+        }
+        super.onDestroy();
+    }
+
+    // ── სერვისიდან გვერდზე ბრძანების გადაცემა ───────────────────────────────
+    static void dispatch(final String action) {
+        MAIN.post(() -> {
+            MainActivity a = instance.get();
+            if (a == null || a.web == null) return;
+            a.web.evaluateJavascript(
+                    "window.__avmaNative&&window.__avmaNative.dispatch('" + action + "')", null);
+        });
+    }
+
+    // ── JS ხიდი (window.AvmaNative) ──────────────────────────────────────────
+    private final class Bridge {
+        @JavascriptInterface
+        public int getVersion() { return 1; }
+
+        @JavascriptInterface
+        public void updateMetadata(String title, String artist, String album, String artworkUrl) {
+            NowPlaying.set(title, artist, album, artworkUrl);
+            PlaybackService.refresh(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setPlaying(final boolean playing) {
+            NowPlaying.playing = playing;
+            PlaybackService.refresh(MainActivity.this);
+            if (playing) MAIN.post(MainActivity.this::askBatteryExemptionOnce);
+        }
+    }
+
+    /** ერთხელ სთხოვს ბატარეის ოპტიმიზაციის გამორთვას, რომ სისტემამ ფონური დაკვრა არ შეწყვიტოს */
+    private void askBatteryExemptionOnce() {
+        try {
+            SharedPreferences p = getSharedPreferences("avma", Context.MODE_PRIVATE);
+            if (p.getBoolean("batteryAsked", false)) return;
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+            p.edit().putBoolean("batteryAsked", true).apply();
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception ignored) { }
+    }
+}

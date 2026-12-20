@@ -1,20 +1,20 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  ArrowLeft, Search, X, Play, Pause, Plus, Music, 
-  ListMusic, Rss, Loader2, Sparkles, Volume2, 
-  ExternalLink, ChevronDown, ChevronUp, Radio
+import React,{ useState,useEffect,useRef } from 'react';
+import {
+ArrowLeft,Search,X,Play,Plus,ListMusic,Rss,Loader2,ExternalLink,ChevronDown,ChevronUp
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import YouTube, { YouTubeProps } from 'react-youtube';
+import YouTube,{ YouTubeProps } from 'react-youtube';
 import { YouTubeSearchResult } from '../types/youtubeSearch';
 import { YouTubeAddModal } from './YouTubeAddModal';
 import { useStore } from '../store/useStore';
+import { useT,getTranslations,fmt } from '../locales';
+import { ui } from '../styles/ui';
 
 interface YouTubeExplorerPageProps {
   onBack: () => void;
 }
 
 export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack }) => {
+  const tr = useT();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'video' | 'channel' | 'playlist'>('all');
   const [isLoading, setIsLoading] = useState(false);
@@ -33,7 +33,6 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedItemForModal, setSelectedItemForModal] = useState<YouTubeSearchResult | null>(null);
 
-  const t = useStore((state) => state.t);
   const setAppMode = useStore((state) => state.setAppMode);
   const youtubeExplorerQuery = useStore((state) => state.youtubeExplorerQuery);
   const setYoutubeExplorerQuery = useStore((state) => state.setYoutubeExplorerQuery);
@@ -51,7 +50,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
       handleSearch(youtubeExplorerQuery);
       setYoutubeExplorerQuery(null);
     } else {
-      handleSearch('ქართული მუსიკა 2024');
+      handleSearch(getTranslations().youtubeExplorer.georgianMusic2024);
     }
   }, []);
 
@@ -74,13 +73,13 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
 
       const data = await res.json();
       if (!data.success) {
-        throw new Error(data.error || 'არხის ვიდეოების ჩატვირთვა ვერ მოხერხდა');
+        throw new Error(data.error || getTranslations().youtubeExplorer.couldNotLoad);
       }
 
       setChannelVideos(data.results || []);
     } catch (err: any) {
       console.error('Error fetching channel videos:', err);
-      setChannelVideosError(err.message || 'არხის ვიდეოების ჩატვირთვა ვერ მოხერხდა');
+      setChannelVideosError(err.message || getTranslations().youtubeExplorer.couldNotLoad);
     } finally {
       setIsLoadingChannelVideos(false);
     }
@@ -109,13 +108,13 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
 
       const data = await res.json();
       if (!data.success) {
-        throw new Error(data.error || 'ძიების შესრულება ვერ მოხერხდა');
+        throw new Error(data.error || getTranslations().youtubeExplorer.searchFailed);
       }
 
       setResults(data.results || []);
     } catch (err: any) {
       console.error('YouTube search error:', err);
-      setErrorMessage(err.message || 'ძიებისას დაფიქსირდა შეცდომა');
+      setErrorMessage(err.message || getTranslations().youtubeExplorer.errorOccurredWhile);
     } finally {
       setIsLoading(false);
     }
@@ -125,7 +124,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
     setActiveFilter(filter);
     setSelectedChannel(null);
     if (searchQuery.trim() || hasSearched) {
-      handleSearch(searchQuery || 'ქართული მუსიკა', filter);
+      handleSearch(searchQuery || getTranslations().youtubeExplorer.georgianMusic, filter);
     }
   };
 
@@ -164,8 +163,8 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
   };
 
   const quickPills = [
-    { label: '🎵 ქართული ჰიტები', query: 'ქართული სიმღერები 2024' },
-    { label: '🎙️ ქართული პოდკასტი', query: 'ქართული პოდკასტი' },
+    { label: tr.youtubeExplorer.georgianHits, query: tr.youtubeExplorer.georgianSongs2024 },
+    { label: tr.youtubeExplorer.georgianPodcast, query: tr.youtubeExplorer.georgianPodcast2 },
     { label: '🎸 Acoustic & Live', query: 'Acoustic songs live' },
     { label: '☕ Lo-Fi & Chill', query: 'Lofi hip hop beats' },
     { label: '🔥 Deep House', query: 'Deep house vocal mix' },
@@ -180,7 +179,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
           <button
             onClick={onBack}
             className="w-10 h-10 rounded-2xl bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
-            title="საწყის გვერდზე დაბრუნება"
+            title={tr.youtubeExplorer.backStartPage}
           >
             <ArrowLeft size={20} />
           </button>
@@ -198,7 +197,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="მოძებნეთ მუსიკა, პოდკასტი ან ჩასვით YouTube ბმული..."
+                placeholder={tr.youtubeExplorer.searchMusicPodcasts}
                 className="w-full h-11 pl-11 pr-11 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] text-[var(--text-main)] text-sm focus:outline-none focus:border-red-500 transition-colors placeholder:text-[var(--text-muted)] placeholder:text-xs sm:placeholder:text-sm"
               />
               <div className="absolute left-3.5 text-[var(--text-muted)]">
@@ -221,17 +220,17 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
             onClick={() => handleSearch()}
             className="h-11 px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center space-x-1.5 shrink-0 transition-colors shadow-sm"
           >
-            <span>ძიება</span>
+            <span>{tr.common.search}</span>
           </button>
         </div>
 
         {/* Filter Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pt-2.5 pb-0.5 no-scrollbar max-w-4xl mx-auto w-full">
           {[
-            { id: 'all', label: 'ყველა' },
-            { id: 'video', label: 'მუსიკა & ვიდეო' },
-            { id: 'channel', label: 'არხები & პოდკასტები' },
-            { id: 'playlist', label: 'პლეილისტები' },
+            { id: 'all', label: tr.youtubeExplorer.all },
+            { id: 'video', label: tr.youtubeExplorer.musicVideo },
+            { id: 'channel', label: tr.youtubeExplorer.channelsPodcasts },
+            { id: 'playlist', label: tr.common.playlists },
           ].map((f) => (
             <button
               key={f.id}
@@ -279,14 +278,14 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                 <button
                   onClick={() => setIsPlayerCollapsed(!isPlayerCollapsed)}
                   className="p-1.5 text-white/70 hover:text-white rounded-lg transition-colors"
-                  title={isPlayerCollapsed ? 'გაშლა' : 'ჩაკეცვა'}
+                  title={isPlayerCollapsed ? tr.youtubeExplorer.expand : tr.youtubeExplorer.collapse}
                 >
                   {isPlayerCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
                 </button>
                 <button
                   onClick={() => setPlayingVideoId(null)}
                   className="p-1.5 text-white/70 hover:text-white rounded-lg transition-colors"
-                  title="დახურვა"
+                  title={tr.common.close}
                 >
                   <X size={18} />
                 </button>
@@ -313,7 +312,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-20 text-[var(--text-muted)] space-y-3">
             <Loader2 size={32} className="animate-spin text-red-600" />
-            <p className="text-xs font-medium">YouTube-ზე ძიება მიმდინარეობს...</p>
+            <p className="text-xs font-medium">{tr.youtubeExplorer.searchingYoutube}</p>
           </div>
         )}
 
@@ -333,7 +332,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
               className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] hover:text-red-500 transition-colors py-2 px-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-xs"
             >
               <ArrowLeft size={15} />
-              <span>ყველა შედეგზე დაბრუნება</span>
+              <span>{tr.youtubeExplorer.backAllResults}</span>
             </button>
 
             {/* Channel Banner Card */}
@@ -356,11 +355,11 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                       {selectedChannel.title}
                     </h3>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-600 font-bold uppercase">
-                      არხი
+                      {tr.youtubeExplorer.channel}
                     </span>
                   </div>
                   <p className="text-xs text-[var(--text-muted)] mt-1 line-clamp-2">
-                    {selectedChannel.videoCount || selectedChannel.description || 'YouTube არხის ვიდეოები'}
+                    {selectedChannel.videoCount || selectedChannel.description || tr.youtubeExplorer.youtubeChannelVideos}
                   </p>
                 </div>
               </div>
@@ -371,7 +370,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                   className="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-md transition-all active:scale-95"
                 >
                   <Plus size={16} strokeWidth={2.5} />
-                  <span>პოდკასტად იმპორტი</span>
+                  <span>{tr.youtubeExplorer.importPodcast}</span>
                 </button>
                 {selectedChannel.url && (
                   <a
@@ -379,7 +378,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                     target="_blank"
                     rel="noopener noreferrer"
                     className="p-2.5 rounded-2xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-red-500 transition-colors flex items-center justify-center"
-                    title="YouTube-ზე გახსნა"
+                    title={tr.youtubeExplorer.openYoutube}
                   >
                     <ExternalLink size={16} />
                   </a>
@@ -391,7 +390,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
             <div className="flex items-center justify-between pt-2 pb-1">
               <h4 className="text-xs sm:text-sm font-bold flex items-center gap-2 text-[var(--text-main)]">
                 <ListMusic size={16} className="text-red-500" />
-                <span>არხის ვიდეოები და ეპიზოდები</span>
+                <span>{tr.youtubeExplorer.channelVideosEpisodes}</span>
                 {channelVideos.length > 0 && (
                   <span className="text-[10px] font-bold text-[var(--text-muted)] bg-[var(--surface)] px-2 py-0.5 rounded-full border border-[var(--border-color)]">
                     {channelVideos.length}
@@ -404,7 +403,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
             {isLoadingChannelVideos && (
               <div className="flex flex-col items-center justify-center py-16 text-[var(--text-muted)] space-y-3">
                 <Loader2 size={30} className="animate-spin text-orange-500" />
-                <p className="text-xs font-medium">არხის ვიდეოები იტვირთება...</p>
+                <p className="text-xs font-medium">{tr.youtubeExplorer.loadingChannelVideos}</p>
               </div>
             )}
 
@@ -468,7 +467,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                             e.stopPropagation();
                             handleOpenAddModal(video);
                           }}
-                          title="კოლექციაში დამატება"
+                          title={getTranslations().common.addToCollection}
                           className="w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-red-600 hover:text-white border border-[var(--border-color)] text-[var(--text-muted)] flex items-center justify-center transition-all shrink-0 active:scale-90"
                         >
                           <Plus size={16} strokeWidth={2.5} />
@@ -482,8 +481,8 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
 
             {!isLoadingChannelVideos && channelVideos.length === 0 && !channelVideosError && (
               <div className="text-center py-16 text-[var(--text-muted)] space-y-2">
-                <p className="text-sm font-bold text-[var(--text-main)]">არხის ვიდეოები ვერ მოიძებნა</p>
-                <p className="text-xs">სცადეთ მოგვიანებით ან მოძებნეთ არხის სახელით</p>
+                <p className={ui.textMainSm}>{tr.youtubeExplorer.noChannelVideos}</p>
+                <p className="text-xs">{tr.youtubeExplorer.tryAgainLater}</p>
               </div>
             )}
           </div>
@@ -494,7 +493,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-1">
               <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
-                შედეგები ({results.length})
+                {fmt(tr.youtubeExplorer.results, { count: results.length })}
               </span>
             </div>
 
@@ -553,7 +552,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                             e.stopPropagation();
                             handleOpenAddModal(item);
                           }}
-                          title="კოლექციაში დამატება"
+                          title={getTranslations().common.addToCollection}
                           className="w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-red-600 hover:text-white border border-[var(--border-color)] text-[var(--text-muted)] flex items-center justify-center transition-all shrink-0 active:scale-90"
                         >
                           <Plus size={16} strokeWidth={2.5} />
@@ -572,7 +571,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                       <div
                         onClick={() => handleOpenChannel(item)}
                         className="flex items-center space-x-3 min-w-0 cursor-pointer flex-1"
-                        title="დააჭირეთ არხის ვიდეოების სანახავად"
+                        title={getTranslations().youtubeExplorer.tapSeeChannel}
                       >
                         {item.thumbnail ? (
                           <img
@@ -591,11 +590,11 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                               {item.title}
                             </h4>
                             <span className="text-[9px] px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-500 font-bold uppercase shrink-0">
-                              არხი / პოდკასტი
+                              {getTranslations().youtubeExplorer.channelPodcast}
                             </span>
                           </div>
                           <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
-                            {item.videoCount || item.description || 'YouTube არხი · დააჭირეთ ვიდეოების სანახავად'}
+                            {item.videoCount || item.description || getTranslations().youtubeExplorer.youtubeChannelTap}
                           </p>
                         </div>
                       </div>
@@ -604,19 +603,19 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                         <button
                           onClick={() => handleOpenChannel(item)}
                           className="px-3.5 py-2 rounded-xl bg-red-600/10 hover:bg-red-600 text-red-600 hover:text-white font-bold text-xs flex items-center space-x-1.5 border border-red-500/20 transition-all active:scale-95"
-                          title="არხის ვიდეოების დათვალიერება"
+                          title={getTranslations().youtubeExplorer.browseChannelVideos}
                         >
                           <Play size={13} className="fill-current" />
-                          <span>არხის დათვალიერება</span>
+                          <span>{getTranslations().youtubeExplorer.browseChannel}</span>
                         </button>
                         <button
                           onClick={() => handleOpenAddModal(item)}
                           className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all active:scale-95"
-                          title="პოდკასტად იმპორტი"
+                          title={getTranslations().youtubeExplorer.importPodcast}
                         >
                           <Plus size={15} strokeWidth={2.5} />
-                          <span className="hidden sm:inline">პოდკასტად იმპორტი</span>
-                          <span className="sm:hidden">იმპორტი</span>
+                          <span className="hidden sm:inline">{getTranslations().youtubeExplorer.importPodcast}</span>
+                          <span className="sm:hidden">{getTranslations().common.import}</span>
                         </button>
                       </div>
                     </div>
@@ -638,7 +637,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                             {item.title}
                           </h4>
                           <p className="text-[11px] text-[var(--text-muted)] truncate">
-                            {item.channel} {item.videoCount ? `· ${item.videoCount} ვიდეო` : ''}
+                            {item.channel} {item.videoCount ? fmt(getTranslations().youtubeExplorer.videos, { videoCount: item.videoCount }) : ''}
                           </p>
                         </div>
                       </div>
@@ -648,7 +647,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                         className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center space-x-1.5 shrink-0 shadow-md transition-all active:scale-95"
                       >
                         <Plus size={14} strokeWidth={2.5} />
-                        <span>დამატება</span>
+                        <span>{getTranslations().common.add}</span>
                       </button>
                     </div>
                   );
@@ -663,8 +662,8 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
         {/* Empty state when no search results */}
         {!isLoading && hasSearched && results.length === 0 && !errorMessage && (
           <div className="text-center py-16 text-[var(--text-muted)] space-y-2">
-            <p className="text-sm font-bold text-[var(--text-main)]">შედეგები ვერ მოიძებნა</p>
-            <p className="text-xs">სცადეთ სხვა საძიებო სიტყვა ან ჩასვით პირდაპირი ბმული</p>
+            <p className={ui.textMainSm}>{tr.youtubeExplorer.noResultsFound}</p>
+            <p className="text-xs">{tr.youtubeExplorer.tryAnotherSearch}</p>
           </div>
         )}
       </main>
@@ -674,7 +673,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
         {playingVideoId && (
           <div className="mb-2 text-center truncate max-w-sm px-2">
             <span className="text-[11px] text-white/80 font-medium">
-              მიმდინარე: <strong className="text-white">{playingVideoTitle}</strong>
+              {tr.youtubeExplorer.current} <strong className="text-white">{playingVideoTitle}</strong>
             </span>
           </div>
         )}
@@ -685,7 +684,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
           className="w-full max-w-sm flex items-center justify-center space-x-2.5 py-3 px-6 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-xl shadow-red-600/30 active:scale-[0.98] transition-all cursor-pointer"
         >
           <Plus size={18} strokeWidth={2.5} />
-          <span>დამატება კოლექციაში</span>
+          <span>{tr.youtubeExplorer.addCollection}</span>
         </button>
       </footer>
 

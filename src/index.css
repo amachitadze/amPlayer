@@ -1,5 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Georgian:wght@300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
+@import "./styles/palette.css";
+
+/* dark: ვარიანტები აპის თემას მიჰყვება (data-theme), და არა მოწყობილობის პარამეტრს */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
   --font-sans: "Inter", "Noto Sans Georgian", ui-sans-serif, system-ui, sans-serif;
@@ -12,27 +15,27 @@
 }
 
 :root {
-  --primary-50: #FFF9E6;
+  --primary-50: #FFF4D6;
   --primary-500: #fdc202;
-  --bg-main: #F9FAFB;
-  --surface: #FFFFFF;
-  --text-main: #111827;
-  --text-muted: #6B7280;
-  --border-color: #F3F4F6;
-  --card-bg: #FFFFFF;
-  --card-hover: #F9FAFB;
+  --bg-main: #FAF6EF;
+  --surface: #FFFDF9;
+  --text-main: #2B2420;
+  --text-muted: #8A7B6E;
+  --border-color: #EFE6D8;
+  --card-bg: #FFFDF9;
+  --card-hover: #F5EEE2;
 }
 
 [data-theme='dark'] {
-  --primary-50: #1E1B00;
+  --primary-50: #2A2200;
   --primary-500: #fdc202;
-  --bg-main: #0F172A;
-  --surface: #1E293B;
-  --text-main: #F8FAFC;
-  --text-muted: #94A3B8;
-  --border-color: #334155;
-  --card-bg: #1E293B;
-  --card-hover: #334155;
+  --bg-main: #1A1613;
+  --surface: #25201B;
+  --text-main: #F5EDE3;
+  --text-muted: #A8998A;
+  --border-color: #3A322A;
+  --card-bg: #25201B;
+  --card-hover: #332B24;
 }
 
 [data-theme='retro'] {
@@ -83,11 +86,11 @@
     background: transparent;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #e5e7eb;
+    background: #E3D8C6;
     border-radius: 12px;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #d1d5db;
+    background: #CDBFA8;
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 4px;

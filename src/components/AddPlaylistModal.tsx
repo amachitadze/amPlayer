@@ -1,9 +1,12 @@
-import { useStore, Playlist } from '../store/useStore';
-import { Plus, X, Link as LinkIcon, Music, FolderHeart } from 'lucide-react';
-import { extractPlaylistId, extractVideoId } from '../lib/utils';
-import { motion, AnimatePresence } from 'motion/react';
-import React, { useState } from 'react';
-import { get, set as idbSet } from 'idb-keyval';
+import { useStore } from '../store/useStore';
+import { X,Link as LinkIcon,Music,FolderHeart } from 'lucide-react';
+import { extractPlaylistId,extractVideoId } from '../lib/utils';
+import { motion,AnimatePresence } from 'motion/react';
+import React,{ useState } from 'react';
+import { get,set as idbSet } from 'idb-keyval';
+import { useT,getTranslations,fmt } from '../locales';
+import { DEFAULT_COLLECTION_TITLE } from '../lib/constants';
+import { ui } from '../styles/ui';
 
 export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen: boolean, onClose: () => void, initialUrl?: string }) => {
   const [url, setUrl] = useState(initialUrl);
@@ -14,9 +17,9 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
   const { 
     addPlaylist, addLocalPlaylist, 
     addTrackToCustomPlaylist, playlists, 
-    appMode, t 
+    appMode
   } = useStore();
-  const translations = t();
+  const translations = useT();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const isLocal = appMode === 'local';
@@ -26,7 +29,7 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
       const selectedFiles = files || fileInputRef.current?.files;
       
       if (!selectedFiles || selectedFiles.length === 0) {
-        alert('გთხოვთ აირჩიოთ მუსიკალური ფაილები');
+        alert(getTranslations().addPlaylist.selectMusicFiles);
         return;
       }
 
@@ -81,12 +84,12 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
         setTitle('');
         onClose();
       } else {
-        alert('გთხოვთ შეიყვანოთ ვალიდური YouTube პლეილისტის ლინკი');
+        alert(getTranslations().addPlaylist.enterValidYoutube);
       }
     } else {
       if (videoId) {
         if (selectedCustomPlaylist === '__new__') {
-          const newName = title.trim() || 'ახალი კრებული';
+          const newName = title.trim() || getTranslations().common.newCollection;
           const newCustomId = `custom_${Date.now()}`;
           addPlaylist({
             id: newCustomId,
@@ -96,13 +99,13 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
             tracks: [videoId]
           });
         } else {
-          const target = playlists.find(p => p.type === 'custom' && (p.id === selectedCustomPlaylist || p.title === 'ჩემი კრებული'));
+          const target = playlists.find(p => p.type === 'custom' && (p.id === selectedCustomPlaylist || p.title === DEFAULT_COLLECTION_TITLE));
           if (target) {
             addTrackToCustomPlaylist(target.id, videoId);
           } else {
             addPlaylist({
               id: `custom_${Date.now()}`,
-              title: title.trim() || 'ჩემი კრებული',
+              title: title.trim() || DEFAULT_COLLECTION_TITLE,
               addedAt: Date.now(),
               type: 'custom',
               tracks: [videoId]
@@ -113,7 +116,7 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
         setTitle('');
         onClose();
       } else {
-        alert('გთხოვთ შეიყვანოთ ვალიდური YouTube ვიდეოს ლინკი');
+        alert(getTranslations().addPlaylist.enterValidYoutubeVideo);
       }
     }
   };
@@ -130,8 +133,8 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
           className="w-full max-w-md bg-[var(--surface)] p-6 md:p-8 rounded-xl shadow-2xl"
         >
           <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xl font-bold text-[var(--text-main)] tracking-tight">{isLocal ? 'Folder-ის დამატება' : translations.common.add}</h3>
-            <button onClick={onClose} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]">
+            <h3 className="text-xl font-bold text-[var(--text-main)] tracking-tight">{isLocal ? translations.common.addFolder : translations.common.add}</h3>
+            <button onClick={onClose} className={ui.headerBtn}>
               <X size={20} />
             </button>
           </div>
@@ -147,7 +150,7 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                   }`}
                 >
-                  პლეილისტი
+                  {translations.addPlaylist.playlist}
                 </button>
                 <button
                   onClick={() => setMode('track')}
@@ -157,14 +160,14 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                   }`}
                 >
-                  ჩემი კრებული
+                  {translations.common.myCollectionShort}
                 </button>
               </>
             ) : (
               <button
                 className="flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all bg-emerald-500 text-white shadow-lg shadow-emerald-500/20"
               >
-                მუსიკალური საქაღალდე
+                {translations.addPlaylist.musicFolder}
               </button>
             )}
           </div>
@@ -173,13 +176,13 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
             {!isLocal && (
               <div>
                 <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-2 ml-1 uppercase tracking-widest">
-                  {mode === 'playlist' ? 'პლეილისტის ბმული' : 'ვიდეოს ბმული'}
+                  {mode === 'playlist' ? translations.addPlaylist.playlistLink : translations.addPlaylist.videoLink}
                 </label>
                 <div className="relative">
                   {mode === 'playlist' ? (
-                    <LinkIcon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                    <LinkIcon size={18} className={ui.searchIcon} />
                   ) : (
-                    <Music size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                    <Music size={18} className={ui.searchIcon} />
                   )}
                   <input
                     type="text"
@@ -195,13 +198,13 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
             {(mode === 'playlist' || isLocal) && (
               <div>
                 <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-2 ml-1 uppercase tracking-widest">
-                  {isLocal ? 'კრებულის სახელი' : 'პლეილისტის სახელი (არააუცილებელი)'}
+                  {isLocal ? translations.addPlaylist.collectionName : translations.addPlaylist.playlistNameOptional}
                 </label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder={isLocal ? "მაგ: ქართული ჰიტები" : "მაგ: ჩემი საყვარელი მუსიკა"}
+                  placeholder={isLocal ? translations.addPlaylist.georgianHits : translations.addPlaylist.myFavoriteMusic}
                   className={`w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl py-4 px-4 text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50 focus:outline-none focus:ring-4 ${
                     isLocal ? 'focus:border-emerald-500 focus:ring-emerald-500/10' : 'focus:border-primary-500 focus:ring-primary-500/10'
                   }`}
@@ -232,8 +235,8 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
                         {isProcessing ? <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <FolderHeart size={24} />}
                     </div>
                     <div className="text-center">
-                        <p className="font-bold text-sm">აირჩიეთ საქაღალდე ან მუსიკები</p>
-                        <p className="text-[10px] font-medium opacity-60 mt-1">დააჭირეთ აქ მოწყობილობიდან ასარჩევად</p>
+                        <p className="font-bold text-sm">{translations.addPlaylist.chooseFolderMusic}</p>
+                        <p className="text-[10px] font-medium opacity-60 mt-1">{translations.addPlaylist.tapHereChoose}</p>
                     </div>
                  </button>
               </div>
@@ -242,32 +245,32 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
             {!isLocal && mode === 'track' && (
               <div className="space-y-2">
                 <label className="block text-[10px] font-bold text-[var(--text-muted)] ml-1 uppercase tracking-widest">
-                  აირჩიეთ კრებული
+                  {translations.addPlaylist.chooseCollection}
                 </label>
                 <select
                   value={selectedCustomPlaylist}
                   onChange={(e) => setSelectedCustomPlaylist(e.target.value)}
                   className="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl py-3 px-3 text-[var(--text-main)] text-xs focus:outline-none focus:border-primary-500"
                 >
-                  <option value="my_collection">ჩემი კრებული (ნაგულისხმევი)</option>
+                  <option value="my_collection">{translations.common.myCollection}</option>
                   {playlists.filter(p => p.type === 'custom').map(pl => (
                     <option key={pl.id} value={pl.id}>
-                      {pl.title} ({pl.tracks?.length || 0} სიმღერა)
+                      {fmt(getTranslations().addPlaylist.songs, { title: pl.title, v3: pl.tracks?.length || 0 })}
                     </option>
                   ))}
-                  <option value="__new__">+ ახალი კრებულის შექმნა...</option>
+                  <option value="__new__">{translations.addPlaylist.createNewCollection}</option>
                 </select>
                 {selectedCustomPlaylist === '__new__' && (
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="ახალი კრებულის სახელი..."
+                    placeholder={translations.addPlaylist.newCollectionName}
                     className="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl py-3 px-3 text-[var(--text-main)] text-xs focus:outline-none focus:border-primary-500 mt-2"
                   />
                 )}
                 <p className="text-[10px] text-primary-600 bg-primary-500/5 p-2.5 rounded-lg border border-primary-500/10">
-                  * სიმღერა დაემატება თქვენს არჩეულ ინდივიდუალურ კრებულში.
+                  {translations.addPlaylist.songAddedChosen}
                 </p>
               </div>
             )}
@@ -282,7 +285,7 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
                   : 'bg-black text-white dark:bg-white dark:text-black hover:opacity-90'
                 } disabled:opacity-50`}
               >
-                {isLocal ? 'იმპორტი' : (mode === 'playlist' ? translations.common.save : 'კრებულში დამატება')}
+                {isLocal ? translations.common.import : (mode === 'playlist' ? translations.common.save : translations.addPlaylist.addCollection)}
               </button>
             )}
           </div>

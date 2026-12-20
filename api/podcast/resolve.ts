@@ -1,3 +1,5 @@
+import { safeFetch } from '../_lib/safeFetch';
+
 const BROWSER_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
@@ -91,7 +93,7 @@ export async function resolveYouTubeChannelId(input: string): Promise<{ feedUrl:
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 6000);
-      const res = await fetch(directUrl, {
+      const res = await safeFetch(directUrl, {
         signal: controller.signal,
         headers: {
           'User-Agent': BROWSER_USER_AGENT,
@@ -196,7 +198,7 @@ export async function fetchYouTubeChannelVideos(channelIdOrHandle: string, fallb
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 7000);
-  const res = await fetch(url, {
+  const res = await safeFetch(url, {
     signal: controller.signal,
     headers: {
       'User-Agent': BROWSER_USER_AGENT,
@@ -487,7 +489,7 @@ export default async function handler(req: any, res: any) {
         const data = await appleRes.json();
         if (data.results && data.results[0] && data.results[0].feedUrl) {
           const actualFeedUrl = data.results[0].feedUrl;
-          const feedFetch = await fetch(actualFeedUrl, {
+          const feedFetch = await safeFetch(actualFeedUrl, {
             headers: { 'User-Agent': BROWSER_USER_AGENT, 'Accept': 'application/rss+xml, application/xml, text/xml, */*' },
           });
           const xmlText = feedFetch.ok ? await feedFetch.text() : null;
@@ -516,7 +518,7 @@ export default async function handler(req: any, res: any) {
               const sData = await sRes.json();
               if (sData.results && sData.results[0] && sData.results[0].feedUrl) {
                 const actualFeed = sData.results[0].feedUrl;
-                const feedFetch = await fetch(actualFeed, {
+                const feedFetch = await safeFetch(actualFeed, {
                   headers: { 'User-Agent': BROWSER_USER_AGENT, 'Accept': 'application/rss+xml, application/xml, text/xml, */*' },
                 });
                 const xmlText = feedFetch.ok ? await feedFetch.text() : null;
@@ -555,7 +557,7 @@ export default async function handler(req: any, res: any) {
     }
 
     // Standard RSS feed URL
-    const feedFetch = await fetch(trimmed, {
+    const feedFetch = await safeFetch(trimmed, {
       headers: {
         'User-Agent': BROWSER_USER_AGENT,
         'Accept': 'application/rss+xml, application/xml, text/xml, application/json, */*',

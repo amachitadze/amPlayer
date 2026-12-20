@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { X, Play, Pause, Calendar, Clock, Heart, Share2, Copy, Check, ExternalLink, Youtube, Radio } from 'lucide-react';
+import React,{ useState,useEffect } from 'react';
+import { X,Play,Pause,Calendar,Clock,Heart,Share2,Copy,Check,ExternalLink,Youtube,Radio } from 'lucide-react';
 import { motion } from 'motion/react';
 import { PodcastEpisode } from '../types/podcast';
 import { formatTime } from '../lib/podcastParser';
 import { useStore } from '../store/useStore';
+import { useT,getTranslations } from '../locales';
+import { ui } from '../styles/ui';
 
 interface PodcastEpisodeDetailsModalProps {
   episode: PodcastEpisode | null;
@@ -20,6 +22,7 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
   onClose,
   onPlay,
 }) => {
+  const tr = useT();
   const podcastFavorites = useStore((state) => state.podcastFavorites);
   const togglePodcastFavorite = useStore((state) => state.togglePodcastFavorite);
   const podcastEpisodeDurations = useStore((state) => state.podcastEpisodeDurations);
@@ -100,7 +103,7 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
    * Parse description text and turn URLs into clickable links
    */
   const renderFormattedDescription = (text: string) => {
-    if (!text) return 'აღწერა ხელმისაწვდომი არ არის.';
+    if (!text) return getTranslations().podcastEpisodeDetails.noDescriptionAvailable;
 
     // URL regex
     const urlRegex = /(https?:\/\/[^\s]+)/g;
@@ -126,7 +129,7 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className={ui.modalRoot}>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -203,14 +206,14 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
               className={`p-2 rounded-xl border border-[var(--border-color)] transition-colors ${
                 isFav ? 'bg-red-500/10 text-red-500 border-red-500/20' : 'hover:text-[var(--text-main)] bg-[var(--bg-main)]'
               }`}
-              title={isFav ? 'ფავორიტებიდან წაშლა' : 'ფავორიტებში დამატება'}
+              title={isFav ? tr.podcastEpisodeDetails.removeFavorites : tr.common.addFavorites}
             >
               <Heart size={15} className={isFav ? 'fill-current text-red-500' : ''} />
             </button>
             <button
               onClick={handleShare}
               className="p-2 rounded-xl bg-[var(--bg-main)] hover:text-[var(--text-main)] border border-[var(--border-color)] transition-colors"
-              title="გაზიარება / ბმულის კოპირება"
+              title={tr.podcastEpisodeDetails.shareCopyLink}
             >
               <Share2 size={15} />
             </button>
@@ -221,15 +224,15 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
         <div className="flex-1 overflow-y-auto my-3 pr-1 space-y-3 font-normal">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-main)]">
-              ეპიზოდის აღწერა & შენიშვნები
+              {tr.podcastEpisodeDetails.episodeDescriptionNotes}
             </h4>
             <button
               onClick={handleCopyFullInfo}
               className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-orange-500 transition-colors px-2 py-0.5 rounded-lg hover:bg-[var(--bg-main)]"
-              title="სრული ინფორმაციის კოპირება (სათაური და აღწერა)"
+              title={tr.podcastEpisodeDetails.copyFullInformation}
             >
               {copiedDesc ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
-              <span>{copiedDesc ? 'დაკოპირდა' : 'კოპირება'}</span>
+              <span>{copiedDesc ? tr.podcastEpisodeDetails.copied : tr.podcastEpisodeDetails.copy}</span>
             </button>
           </div>
 
@@ -237,7 +240,7 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
             {/* Full Episode Title */}
             <div>
               <span className="text-[10px] font-bold text-orange-600 uppercase tracking-wider block mb-1">
-                სათაური
+                {tr.podcastEpisodeDetails.title}
               </span>
               <h2 className="text-sm sm:text-base font-bold text-[var(--text-main)] leading-snug break-words select-text">
                 {episode.title}
@@ -247,16 +250,16 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
             {/* Full Description & Show Notes */}
             <div className="pt-3 border-t border-[var(--border-color)]/70">
               <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-2">
-                აღწერა & შენიშვნები
+                {tr.podcastEpisodeDetails.descriptionNotes}
               </span>
               {isLoadingDesc ? (
                 <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] py-3">
                   <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
-                  <span>აღწერილობის მიღება...</span>
+                  <span>{tr.podcastEpisodeDetails.fetchingDescription}</span>
                 </div>
               ) : (
                 <div className="whitespace-pre-wrap select-text text-[var(--text-main)]/90 text-xs sm:text-sm leading-relaxed font-normal">
-                  {renderFormattedDescription(displayDescription || 'აღწერა ხელმისაწვდომი არ არის.')}
+                  {renderFormattedDescription(displayDescription || tr.podcastEpisodeDetails.noDescriptionAvailable)}
                 </div>
               )}
             </div>
@@ -272,12 +275,12 @@ export const PodcastEpisodeDetailsModal: React.FC<PodcastEpisodeDetailsModalProp
             {isPlaying ? (
               <>
                 <Pause size={18} className="fill-current" />
-                <span>პაუზა</span>
+                <span>{tr.player.pause}</span>
               </>
             ) : (
               <>
                 <Play size={18} className="fill-current" />
-                <span>ეპიზოდის მოსმენა</span>
+                <span>{tr.podcastEpisodeDetails.listenEpisode}</span>
               </>
             )}
           </button>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useStore } from '../store/useStore';
 import { YouTubePlayer } from './YouTubePlayer';
 import { LocalPlayer } from './LocalPlayer';

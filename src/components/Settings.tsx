@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
-import { useStore, Language, Playlist, Theme } from '../store/useStore';
+import React,{ useState } from 'react';
+import { useStore,Language,Playlist,Theme } from '../store/useStore';
 import { useUIStore } from '../store/useUIStore';
-import { 
-  X, Globe, Download, Upload, Trash2, Palette, Smartphone, Disc, 
-  ChevronRight, Info, RotateCcw, ExternalLink, ShieldCheck,
-  Youtube, LogOut, RefreshCw, Loader2, Check
+import {
+X,Globe,Download,Upload,Trash2,Palette,Smartphone,Disc,
+ChevronRight,Info,ExternalLink,ShieldCheck
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion,AnimatePresence } from 'motion/react';
 import { exportData } from '../lib/utils';
 import { STORAGE_KEY } from '../config';
 import { VinylCustomizerModal } from './VinylCustomizerModal';
+import { useT,LANGUAGES,LANGUAGE_CODES } from '../locales';
+import { ui } from '../styles/ui';
 
 export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => {
   const [isVinylModalOpen, setIsVinylModalOpen] = useState(false);
@@ -23,11 +24,10 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
     setCurrentPlaylist, setCurrentVideoId,
     youtubeAuth, setYouTubeAuth, logoutYouTube,
     userRemotePlaylists, setUserRemotePlaylists,
-    googleClientId, setGoogleClientId,
-    t 
+    googleClientId, setGoogleClientId
   } = useStore();
   const { deferredPrompt, isInstalled } = useUIStore();
-  const translations = t();
+  const translations = useT();
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
@@ -83,7 +83,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                   ⚙️
                 </div>
                 <h3 className="text-lg font-extrabold text-[var(--text-main)] tracking-tight">
-                  {showAbout ? "აპლიკაციის შესახებ" : translations.common.settings}
+                  {showAbout ? translations.settings.aboutApp : translations.common.settings}
                 </h3>
               </div>
 
@@ -93,7 +93,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                     onClick={() => setShowAbout(false)}
                     className="text-xs font-bold text-primary-500 hover:underline px-2 py-1 rounded-lg"
                   >
-                    უკან
+                    {translations.settings.back}
                   </button>
                 )}
                 <button 
@@ -123,7 +123,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                           <Disc size={20} className="animate-spin" style={{ animationDuration: '12s' }} />
                         </div>
                         <span className="text-sm font-extrabold text-[var(--text-main)]">
-                          ვინილის დიზაინის მორგება
+                          {translations.settings.customizeVinylDesign}
                         </span>
                       </div>
 
@@ -131,7 +131,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                         onClick={() => setIsVinylModalOpen(true)}
                         className="relative z-10 px-3.5 py-2 bg-primary-500 hover:bg-primary-600 text-black font-extrabold text-xs rounded-xl transition-all flex items-center space-x-1 shrink-0"
                       >
-                        <span>მორგება</span>
+                        <span>{translations.settings.customize}</span>
                         <ChevronRight size={14} />
                       </button>
                     </div>
@@ -146,7 +146,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                       <div className="col-span-1 p-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl flex flex-col justify-between space-y-2.5">
                         <div className="flex items-center space-x-2">
                           <Palette size={16} className="text-primary-500" />
-                          <label className="text-[10px] font-extrabold text-[var(--text-muted)] uppercase tracking-wider">{translations.common.theme}</label>
+                          <label className={ui.label2xs}>{translations.common.theme}</label>
                         </div>
                         <select 
                           value={theme}
@@ -164,15 +164,16 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                       <div className="col-span-1 p-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl flex flex-col justify-between space-y-2.5">
                         <div className="flex items-center space-x-2">
                           <Globe size={16} className="text-emerald-500" />
-                          <label className="text-[10px] font-extrabold text-[var(--text-muted)] uppercase tracking-wider">{translations.common.language}</label>
+                          <label className={ui.label2xs}>{translations.common.language}</label>
                         </div>
                         <select 
                           value={language}
                           onChange={(e) => setLanguage(e.target.value as Language)}
                           className="w-full bg-[var(--surface)] text-[var(--text-main)] border border-[var(--border-color)] rounded-xl p-2.5 font-bold text-xs focus:outline-none focus:border-emerald-500 cursor-pointer"
                         >
-                          <option value="ka">ქართული</option>
-                          <option value="es">Español</option>
+                          {LANGUAGE_CODES.map((code) => (
+                            <option key={code} value={code}>{LANGUAGES[code].label}</option>
+                          ))}
                         </select>
                       </div>
 
@@ -184,7 +185,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                           </div>
                           <div>
                             <span className="text-xs font-extrabold text-[var(--text-main)] block">{translations.common.autoPlay}</span>
-                            <span className="text-[10px] text-[var(--text-muted)] block">ბოლო სიმღერის ავტომატური გაგრძელება</span>
+                            <span className="text-[10px] text-[var(--text-muted)] block">{translations.settings.automaticallyContinueAfter}</span>
                           </div>
                         </div>
                         <button 
@@ -202,7 +203,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                       <div className="col-span-2 p-4 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl space-y-3">
                         <div className="flex items-center space-x-2">
                           <Download size={16} className="text-[var(--text-muted)]" />
-                          <label className="text-[10px] font-extrabold text-[var(--text-muted)] uppercase tracking-wider">მონაცემები (Backup)</label>
+                          <label className={ui.label2xs}>{translations.settings.dataBackup}</label>
                         </div>
                         <div className="grid grid-cols-2 gap-2.5">
                           <button
@@ -230,8 +231,8 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                             <Info size={18} />
                           </div>
                           <div>
-                            <span className="text-xs font-extrabold text-[var(--text-main)] block">ინფორმაცია</span>
-                            <span className="text-[10px] text-[var(--text-muted)] block">აპლიკაციის შესახებ & Brave ინსტრუქცია</span>
+                            <span className="text-xs font-extrabold text-[var(--text-main)] block">{translations.common.information}</span>
+                            <span className="text-[10px] text-[var(--text-muted)] block">{translations.settings.aboutAppBrave}</span>
                           </div>
                         </div>
                         <ChevronRight size={16} className="text-primary-500 group-hover:translate-x-1 transition-transform" />
@@ -255,7 +256,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                           className="w-full flex items-center justify-center space-x-2 text-red-500 hover:text-red-600 font-bold text-xs py-1.5 transition-colors"
                         >
                           <Trash2 size={15} />
-                          <span>ყველა მონაცემის გასუფთავება</span>
+                          <span>{translations.settings.clearAllData}</span>
                         </button>
                       </div>
                     </motion.div>
@@ -273,9 +274,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                           <span>avma play v3.0</span>
                         </div>
                         <p className="text-xs leading-relaxed text-[var(--text-main)] opacity-90">
-                          <span className="font-bold text-primary-500">avma play</span> არის სრულიად უფასო, ღია კოდის მქონე ვებ-აპლიკაცია. 
-                          მისი საშუალებით შეგიძლიათ თქვენი საყვარელი YouTube პლეილისტები ერთ სივრცეში მოაქციოთ, თავი აარიდოთ ზედმეტ რეკლამებს 
-                          და მინიმალისტური დიზაინის წყალობით, მუსიკას ჩაკეტილ რეჟიმშიც კი შეუფერხებლად მოუსმინოთ.
+                          <span className="font-bold text-primary-500">avma play</span> {translations.settings.completelyFreeOpen}
                         </p>
                       </div>
 
@@ -285,13 +284,13 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                           className="w-full bg-primary-500 hover:bg-primary-600 text-black py-3 rounded-2xl font-extrabold text-xs flex items-center justify-center space-x-2 transition-all shadow-md active:scale-95"
                         >
                           <Smartphone size={16} />
-                          <span>დააინსტალირე აპლიკაცია</span>
+                          <span>{translations.settings.installApp}</span>
                         </button>
                       )}
 
                       <div className="grid grid-cols-2 gap-3">
                         <div className="p-3.5 bg-[var(--bg-main)] rounded-2xl border border-[var(--border-color)]">
-                          <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1">ავტორი</span>
+                          <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1">{translations.settings.author}</span>
                           <a 
                             href="https://avma.vercel.app/" 
                             target="_blank" 
@@ -304,14 +303,14 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                         </div>
 
                         <div className="p-3.5 bg-[var(--bg-main)] rounded-2xl border border-[var(--border-color)]">
-                          <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1">ვერსია</span>
+                          <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1">{translations.settings.version}</span>
                           <span className="font-mono font-bold text-base text-[var(--text-main)] block">3.0.0</span>
                         </div>
                       </div>
 
                       <div className="p-4 bg-[var(--bg-main)] rounded-2xl border border-[var(--border-color)] space-y-3">
                         <p className="text-xs leading-relaxed">
-                          საუკეთესო გამოცდილებისთვის და რეკლამების გარეშე მოსასმენად, აუცილებელია გამოიყენოთ 
+                          {translations.settings.bestExperienceAd} 
                           <span className="font-bold text-primary-500"> Brave Browser</span>.
                         </p>
                         <a 
@@ -320,18 +319,18 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                           rel="noopener noreferrer"
                           className="inline-flex items-center space-x-2 bg-[var(--text-main)] text-[var(--bg-main)] px-3.5 py-2 rounded-xl font-bold text-xs hover:scale-105 transition-transform"
                         >
-                          <span>გადმოწერე Brave</span>
+                          <span>{translations.settings.downloadBrave}</span>
                           <ExternalLink size={12} />
                         </a>
                       </div>
 
                       <div className="p-4 bg-[var(--bg-main)] rounded-2xl border border-[var(--border-color)] space-y-2">
-                        <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">ინსტრუქცია (Brave)</span>
+                        <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">{translations.settings.guideBrave}</span>
                         <ul className="text-xs space-y-1.5 list-disc list-inside opacity-80 leading-relaxed">
-                          <li>დააინსტალირეთ Brave Browser თქვენს მოწყობილობაზე</li>
-                          <li>გახსენით ეს საიტი Brave-ში</li>
-                          <li>დააჭირეთ სამ წერტილს (მენიუ) ან მისამართების ზოლში "Install" ღილაკს</li>
-                          <li>აირჩიეთ "Add to Home Screen" ან "Install App"</li>
+                          <li>{translations.settings.installBraveBrowser}</li>
+                          <li>{translations.settings.openSiteBrave}</li>
+                          <li>{translations.settings.tapThreeDots}</li>
+                          <li>{translations.settings.chooseAddHome}</li>
                         </ul>
                       </div>
                     </motion.div>

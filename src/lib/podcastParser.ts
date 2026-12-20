@@ -1,4 +1,4 @@
-import { Podcast, PodcastEpisode } from '../types/podcast';
+import { Podcast,PodcastEpisode } from '../types/podcast';
 
 /**
  * Format duration seconds into human readable Georgian string or HH:MM:SS
@@ -19,7 +19,7 @@ export function formatDuration(seconds: number): string {
 }
 
 export function formatTime(seconds: number): string {
-  if (!seconds || isNaN(seconds) || seconds < 0) return '0:00';
+  if (!seconds || !isFinite(seconds) || seconds < 0) return '0:00';
   const hrs = Math.floor(seconds / 3600);
   const mins = Math.floor((seconds % 3600) / 60);
   const secs = Math.floor(seconds % 60);
@@ -58,9 +58,8 @@ export function stripHtml(html: string): string {
     .replace(/<\/p>/gi, '\n\n')
     .replace(/<\/div>/gi, '\n')
     .replace(/<\/li>/gi, '\n');
-  const div = document.createElement('div');
-  div.innerHTML = formatted;
-  const raw = div.textContent || div.innerText || '';
+  // DOMParser არ ასრულებს სკრიპტებს და არ იტვირთავს რესურსებს (innerHTML-ისგან განსხვავებით)
+  const raw = new DOMParser().parseFromString(formatted, 'text/html').body.textContent || '';
   return raw.replace(/\n{3,}/g, '\n\n').trim();
 }
 

@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  X, Plus, Check, Music, ListMusic, Heart, Rss, 
-  ExternalLink, Loader2, Sparkles, AlertCircle, Link2
+import React,{ useState,useEffect } from 'react';
+import {
+X,Plus,Check,Music,ListMusic,Heart,Rss,Loader2,AlertCircle
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion,AnimatePresence } from 'motion/react';
 import { useStore } from '../store/useStore';
 import { YouTubeSearchResult } from '../types/youtubeSearch';
-import { extractPlaylistId, extractVideoId } from '../lib/utils';
-import { parsePodcastFeed } from '../lib/podcastParser';
+import { extractVideoId } from '../lib/utils';
+import { useT,getTranslations,fmt } from '../locales';
+import { DEFAULT_COLLECTION_TITLE } from '../lib/constants';
+import { ui } from '../styles/ui';
 
 interface YouTubeAddModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
   currentPlayingChannel,
   onPlayAdded,
 }) => {
+  const tr = useT();
   const [urlInput, setUrlInput] = useState('');
   const [customTitle, setCustomTitle] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -112,7 +114,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
       }
       setFeedback({
         type: 'success',
-        message: 'სიმღერა წარმატებით დაემატა ფავორიტებში!',
+        message: getTranslations().youtubeAdd.songAddedFavorites,
         actionId: detectedId,
       });
       setTimeout(() => {
@@ -122,7 +124,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
     }
 
     if (targetId === '__create_new__') {
-      const trimmedName = newPlaylistName.trim() || 'ახალი კრებული';
+      const trimmedName = newPlaylistName.trim() || getTranslations().common.newCollection;
       const newCustomId = `custom_${Date.now()}`;
       addPlaylist({
         id: newCustomId,
@@ -133,7 +135,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
       });
       setFeedback({
         type: 'success',
-        message: `პლეილისტი "${trimmedName}" შეიქმნა და სიმღერა დაემატა!`,
+        message: fmt(getTranslations().youtubeAdd.playlistCreatedSong, { trimmedName }),
         actionId: detectedId,
       });
       setIsCreatingNewPlaylist(false);
@@ -150,7 +152,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
       addTrackToCustomPlaylist(targetPl.id, detectedId, vidTitle);
       setFeedback({
         type: 'success',
-        message: `სიმღერა წარმატებით დაემატა პლეილისტში "${targetPl.title}"!`,
+        message: fmt(getTranslations().youtubeAdd.songAddedPlaylist, { title: targetPl.title }),
         actionId: detectedId,
       });
       setTimeout(() => {
@@ -158,26 +160,26 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
       }, 1400);
     } else {
       // Default to "ჩემი კრებული"
-      const defaultCollection = playlists.find((p) => p.type === 'custom' && p.title === 'ჩემი კრებული');
+      const defaultCollection = playlists.find((p) => p.type === 'custom' && p.title === DEFAULT_COLLECTION_TITLE);
       if (defaultCollection) {
         addTrackToCustomPlaylist(defaultCollection.id, detectedId, vidTitle);
         setFeedback({
           type: 'success',
-          message: 'სიმღერა წარმატებით დაემატა "ჩემს კრებულში"!',
+          message: getTranslations().youtubeAdd.songAddedMy,
           actionId: detectedId,
         });
       } else {
         const newCustomId = `custom_${Date.now()}`;
         addPlaylist({
           id: newCustomId,
-          title: 'ჩემი კრებული',
+          title: DEFAULT_COLLECTION_TITLE,
           addedAt: Date.now(),
           type: 'custom',
           tracks: [detectedId],
         });
         setFeedback({
           type: 'success',
-          message: 'შეიქმნა "ჩემი კრებული" და სიმღერა დაემატა!',
+          message: getTranslations().youtubeAdd.myCollectionCreated,
           actionId: detectedId,
         });
       }
@@ -190,14 +192,14 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
   const handleAddPlaylist = () => {
     if (!detectedId) return;
 
-    const plTitle = customTitle.trim() || initialItem?.title || `პლეილისტი ${detectedId.slice(0, 8)}`;
+    const plTitle = customTitle.trim() || initialItem?.title || fmt(getTranslations().youtubeAdd.playlist, { v1: detectedId.slice(0, 8) });
     
     // Check if already in playlists
     const alreadyExists = playlists.some((p) => p.id === detectedId);
     if (alreadyExists) {
       setFeedback({
         type: 'error',
-        message: 'ეს პლეილისტი უკვე დამატებულია თქვენს სიაში!',
+        message: getTranslations().youtubeAdd.playlistAlreadyList,
       });
       return;
     }
@@ -211,7 +213,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
 
     setFeedback({
       type: 'success',
-      message: 'პლეილისტი წარმატებით დაემატა!',
+      message: getTranslations().youtubeAdd.playlistAddedSuccessfully,
       actionId: detectedId,
     });
     setTimeout(() => {
@@ -234,14 +236,14 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
 
       const data = await res.json();
       if (!data.success || !data.podcast) {
-        throw new Error(data.error || 'არხის პოდკასტად იმპორტი ვერ მოხერხდა');
+        throw new Error(data.error || getTranslations().youtubeAdd.couldNotImport);
       }
 
       addPodcast(data.podcast);
 
       setFeedback({
         type: 'success',
-        message: `არხი "${data.podcast.title}" წარმატებით დაემატა პოდკასტებში (${data.podcast.episodes?.length || 30} ეპიზოდი)!`,
+        message: fmt(getTranslations().youtubeAdd.channelAddedPodcasts, { title: data.podcast.title, v2: data.podcast.episodes?.length || 30 }),
       });
 
       setTimeout(() => {
@@ -251,7 +253,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
       console.error('Add channel error:', err);
       setFeedback({
         type: 'error',
-        message: err.message || 'არხის იმპორტი ვერ მოხერხდა. გთხოვთ შეამოწმოთ ბმული.',
+        message: err.message || getTranslations().youtubeAdd.couldNotImportChannel,
       });
     } finally {
       setIsProcessing(false);
@@ -284,10 +286,10 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-[var(--text-main)] tracking-tight">
-                კოლექციაში დამატება
+                {tr.common.addToCollection}
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
-                ავტომატური ამოცნობა ბმულის სტრუქტურის მიხედვით
+                {tr.youtubeAdd.automaticDetectionBased}
               </p>
             </div>
           </div>
@@ -302,7 +304,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
         {/* Input Field */}
         <div className="space-y-3 mb-5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-            YouTube ბმული ან საძიებო ობიექტი
+            {tr.youtubeAdd.youtubeLinkSearch}
           </label>
           <div className="relative">
             <input
@@ -312,7 +314,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
                 setUrlInput(e.target.value);
                 setFeedback(null);
               }}
-              placeholder="ჩასვით ვიდეოს, პლეილისტის ან არხის ბმული..."
+              placeholder={tr.youtubeAdd.pasteVideoPlaylist}
               className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] text-[var(--text-main)] text-sm focus:outline-none focus:border-red-500 transition-colors pr-10"
             />
             {urlInput && (
@@ -330,13 +332,13 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
           {detectedType !== 'unknown' && (
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
-                დასახელება (არასავალდებულო)
+                {tr.youtubeAdd.titleOptional}
               </label>
               <input
                 type="text"
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder="სათაური..."
+                placeholder={tr.youtubeAdd.title}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-[var(--text-main)] text-xs focus:outline-none focus:border-red-500"
               />
             </div>
@@ -370,14 +372,14 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-red-500 flex items-center gap-1.5 uppercase tracking-wide">
                   <Music size={14} />
-                  ამოცნობილია: მუსიკა / ვიდეო
+                  {tr.youtubeAdd.detectedMusicVideo}
                 </span>
-                <span className="text-[10px] text-[var(--text-muted)] font-mono">ID: {detectedId}</span>
+                <span className={ui.monoXs}>ID: {detectedId}</span>
               </div>
 
               <div>
                 <label className="text-[11px] font-bold text-[var(--text-main)] block mb-2">
-                  აირჩიეთ სად გსურთ დამატება:
+                  {tr.youtubeAdd.chooseWhereAdd}
                 </label>
 
                 <div className="space-y-2 max-h-56 overflow-y-auto no-scrollbar pr-0.5">
@@ -394,20 +396,20 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
                       </div>
                       <div>
                         <span className="text-xs font-bold text-[var(--text-main)] block">
-                          ფავორიტები
+                          {tr.common.favorites}
                         </span>
                         <span className="text-[10px] text-[var(--text-muted)]">
-                          {favorites.length} სიმღერა
+                          {fmt(tr.youtubeAdd.songs, { count: favorites.length })}
                         </span>
                       </div>
                     </div>
                     {favorites.includes(detectedId || '') ? (
                       <span className="text-[10px] font-bold text-emerald-500 px-2 py-0.5 bg-emerald-500/10 rounded-md">
-                        უკვე სიაშია
+                        {tr.youtubeAdd.alreadyList}
                       </span>
                     ) : (
                       <span className="text-xs font-bold text-red-500 group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
-                        + დამატება
+                        {tr.youtubeAdd.add}
                       </span>
                     )}
                   </button>
@@ -432,17 +434,17 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
                               {pl.title}
                             </span>
                             <span className="text-[10px] text-[var(--text-muted)]">
-                              {pl.tracks?.length || 0} სიმღერა
+                              {fmt(getTranslations().youtubeAdd.songs2, { v1: pl.tracks?.length || 0 })}
                             </span>
                           </div>
                         </div>
                         {isInList ? (
                           <span className="text-[10px] font-bold text-emerald-500 px-2 py-0.5 bg-emerald-500/10 rounded-md shrink-0 ml-2">
-                            უკვე სიაშია
+                            {getTranslations().youtubeAdd.alreadyList}
                           </span>
                         ) : (
                           <span className="text-xs font-bold text-primary-500 group-hover:translate-x-0.5 transition-transform flex items-center gap-1 shrink-0 ml-2">
-                            + დამატება
+                            {getTranslations().youtubeAdd.add}
                           </span>
                         )}
                       </button>
@@ -463,15 +465,15 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
                         </div>
                         <div>
                           <span className="text-xs font-bold text-[var(--text-main)] block">
-                            ჩემი კრებული (ნაგულისხმევი)
+                            {tr.common.myCollection}
                           </span>
                           <span className="text-[10px] text-[var(--text-muted)]">
-                            პირველი კრებულის შექმნა
+                            {tr.youtubeAdd.createFirstCollection}
                           </span>
                         </div>
                       </div>
                       <span className="text-xs font-bold text-primary-500 group-hover:translate-x-0.5 transition-transform">
-                        + დამატება
+                        {tr.youtubeAdd.add}
                       </span>
                     </button>
                   )}
@@ -487,12 +489,12 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
                     className="w-full py-2.5 px-3 rounded-xl border border-dashed border-[var(--border-color)] hover:border-primary-500 text-[var(--text-muted)] hover:text-[var(--text-main)] text-xs font-bold flex items-center justify-center gap-2 transition-all hover:bg-[var(--card-hover)]"
                   >
                     <Plus size={15} />
-                    <span>ახალი პლეილისტის შექმნა და მასში დამატება</span>
+                    <span>{tr.youtubeAdd.createNewPlaylist}</span>
                   </button>
                 ) : (
                   <div className="space-y-2 bg-[var(--surface)] p-3 rounded-xl border border-primary-500/30">
                     <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">
-                      ახალი პლეილისტის დასახელება
+                      {tr.youtubeAdd.newPlaylistName}
                     </label>
                     <div className="flex gap-2">
                       <input
@@ -500,7 +502,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
                         autoFocus
                         value={newPlaylistName}
                         onChange={(e) => setNewPlaylistName(e.target.value)}
-                        placeholder="მაგ. როკი, Chill, ქართული..."
+                        placeholder={tr.youtubeAdd.rockChillGeorgian}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
@@ -514,7 +516,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
                         onClick={() => handleAddVideoToTarget('__create_new__')}
                         className="px-3.5 py-2 bg-primary-500 hover:bg-primary-600 text-black text-xs font-bold rounded-lg transition-all"
                       >
-                        დამატება
+                        {tr.common.add}
                       </button>
                       <button
                         type="button"
@@ -539,13 +541,13 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-blue-500 flex items-center gap-1.5 uppercase tracking-wide">
                   <ListMusic size={14} />
-                  ამოცნობილია: YouTube პლეილისტი
+                  {tr.youtubeAdd.detectedYoutubePlaylist}
                 </span>
-                <span className="text-[10px] text-[var(--text-muted)] font-mono">List ID: {detectedId?.slice(0, 10)}...</span>
+                <span className={ui.monoXs}>List ID: {detectedId?.slice(0, 10)}...</span>
               </div>
 
               <p className="text-xs text-[var(--text-muted)]">
-                პლეილისტი დაემატება თქვენს მთავარ ბიბლიოთეკაში და ხელმისაწვდომი იქნება მარცხენა მენიუდან.
+                {tr.youtubeAdd.playlistAddedMain}
               </p>
 
               <button
@@ -555,7 +557,7 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
                 className="w-full flex items-center justify-center space-x-2 p-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all active:scale-[0.98]"
               >
                 <Plus size={16} strokeWidth={2.5} />
-                <span>ახალ პლეილისტად დამატება</span>
+                <span>{tr.youtubeAdd.addNewPlaylist}</span>
               </button>
             </div>
           )}
@@ -566,12 +568,12 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-orange-500 flex items-center gap-1.5 uppercase tracking-wide">
                   <Rss size={14} />
-                  ამოცნობილია: YouTube არხი / პოდკასტი
+                  {tr.youtubeAdd.detectedYoutubeChannel}
                 </span>
               </div>
 
               <p className="text-xs text-[var(--text-muted)]">
-                არხი სრულად დაიმპორტდება პოდკასტების განყოფილებაში თავისი ბოლო 30 სრულმეტრაჟიანი ეპიზოდით.
+                {tr.youtubeAdd.channelFullyImported}
               </p>
 
               <button
@@ -583,12 +585,12 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
                 {isProcessing ? (
                   <>
                     <Loader2 size={16} className="animate-spin" />
-                    <span>მიმდინარეობს არხის იმპორტი...</span>
+                    <span>{tr.youtubeAdd.importingChannel}</span>
                   </>
                 ) : (
                   <>
                     <Rss size={16} />
-                    <span>პოდკასტებში იმპორტი (30 ეპიზოდი)</span>
+                    <span>{tr.youtubeAdd.importPodcasts30}</span>
                   </>
                 )}
               </button>
@@ -599,20 +601,20 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
           {detectedType === 'unknown' && (
             <div className="p-4 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] space-y-3">
               <span className="text-xs font-bold text-[var(--text-main)] block">
-                დამატების 3 შესაძლებლობა ბმულის მიხედვით:
+                {tr.youtubeAdd.n3WaysAdd}
               </span>
               <ul className="text-xs text-[var(--text-muted)] space-y-2">
                 <li className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-red-500 mt-1.5 shrink-0" />
-                  <span><strong>ვიდეო / ტრეკი:</strong> დამატება „ჩემს კრებულში“ ან „ფავორიტებში“</span>
+                  <span><strong>{tr.youtubeAdd.videoTrack}</strong> {tr.youtubeAdd.addMyCollection}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 shrink-0" />
-                  <span><strong>პლეილისტი (`list=...`):</strong> შენახვა ახალ YouTube პლეილისტად</span>
+                  <span><strong>{tr.youtubeAdd.playlistList}</strong> {tr.youtubeAdd.saveNewYoutube}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-orange-500 mt-1.5 shrink-0" />
-                  <span><strong>არხი (`@handle` ან ბმული):</strong> სრული იმპორტი პოდკასტებში</span>
+                  <span><strong>{tr.youtubeAdd.channelHandleLink}</strong> {tr.youtubeAdd.fullImportInto}</span>
                 </li>
               </ul>
             </div>

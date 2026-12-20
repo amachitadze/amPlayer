@@ -1,0 +1,52 @@
+name: Android APK
+
+# APK აიშენება GitHub-ზე: Actions -> "Android APK" -> Run workflow.
+# მზა ფაილი გამოჩნდება გაშვების ბოლოს, განყოფილებაში "Artifacts" (avma-play-apk).
+on:
+  workflow_dispatch:
+  push:
+    branches: [fixes-test]
+    paths: ['android/**', '.github/workflows/android-apk.yml']
+    tags: ['android-v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      # ხელმოწერის გასაღები: თუ Secrets-ში არის KEYSTORE_BASE64, იმას ვიყენებთ (განახლება ძველს გადააწერს).
+      # თუ არა, დროებით ახალი გასაღები იქმნება (ასეთი APK-ის განახლებისას ჯერ ძველი უნდა წაიშალოს).
+      - name: Prepare signing key
+        run: |
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/avma.keystore"
+            echo "AVMA_KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "AVMA_KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "AVMA_KEY_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/avma.keystore" -storepass android -keypass android \
+              -alias avma -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AvMa Play"
+            echo "AVMA_KEY_ALIAS=avma" >> "$GITHUB_ENV"
+            echo "AVMA_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
+            echo "AVMA_KEY_PASSWORD=android" >> "$GITHUB_ENV"
+          fi
+          echo "AVMA_KEYSTORE=$RUNNER_TEMP/avma.keystore" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: avma-play-apk
+          path: android/app/build/outputs/apk/release/*.apk

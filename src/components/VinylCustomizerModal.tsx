@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { X, Disc, Plus, Trash2, Check, RotateCcw } from 'lucide-react';
+import React,{ useState } from 'react';
+import { motion,AnimatePresence } from 'motion/react';
+import { X,Disc,Plus,Trash2,Check,RotateCcw } from 'lucide-react';
 import { useStore } from '../store/useStore';
-import { VINYL_PRESET_DISKS, DEFAULT_VINYL_IMAGES } from './VinylRecord';
+import { VINYL_PRESET_DISKS,DEFAULT_VINYL_IMAGES } from './VinylRecord';
+import { useT,fmt } from '../locales';
 
 interface VinylCustomizerModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface VinylCustomizerModalProps {
 }
 
 export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOpen, onClose }) => {
+  const tr = useT();
   const [activeTab, setActiveTab] = useState<'youtube' | 'local'>('youtube');
 
   const {
@@ -73,7 +75,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
           <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border-color)] bg-[var(--bg-main)] shrink-0">
             <div className="flex items-center space-x-2.5">
               <Disc className="text-primary-500 animate-spin" size={22} style={{ animationDuration: '10s' }} />
-              <h2 className="text-lg font-extrabold text-[var(--text-main)]">ვინილის დიზაინი</h2>
+              <h2 className="text-lg font-extrabold text-[var(--text-main)]">{tr.vinylCustomizer.vinylDesign}</h2>
             </div>
             <button
               onClick={onClose}
@@ -94,7 +96,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
-                <span>📺 YouTube პლეერი</span>
+                <span>{tr.vinylCustomizer.youtubePlayer}</span>
               </button>
 
               <button
@@ -105,7 +107,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
-                <span>🎵 Local პლეერი</span>
+                <span>{tr.vinylCustomizer.localPlayer}</span>
               </button>
             </div>
           </div>
@@ -115,7 +117,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
             {/* Live Mini Preview */}
             <div className="flex flex-col items-center justify-center py-4 bg-[var(--bg-main)] rounded-2xl border border-[var(--border-color)] relative">
               <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] tracking-widest mb-2">
-                {isYouTube ? 'YouTube Player' : 'Local Player'} — გადახედვა
+                {fmt(tr.vinylCustomizer.preview, { v1: isYouTube ? 'YouTube Player' : 'Local Player' })}
               </span>
               <div className="relative w-36 h-36 aspect-square rounded-full overflow-hidden border border-black/20 flex items-center justify-center bg-black/10">
                 <img
@@ -138,7 +140,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
             <div className="bg-[var(--bg-main)] p-4 rounded-2xl border border-[var(--border-color)] space-y-3">
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-extrabold text-[var(--text-main)] uppercase tracking-wider">
-                  მზა დიზაინები და სურათი
+                  {tr.vinylCustomizer.readyMadeDesigns}
                 </label>
                 {(currentCenterArtwork || (isYouTube ? youtubeVinylDiskImage : localVinylDiskImage)) && (
                   <button 
@@ -146,7 +148,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
                     className="text-[11px] font-bold text-primary-500 hover:underline flex items-center space-x-1"
                   >
                     <RotateCcw size={12} />
-                    <span>საწყისზე დაბრუნება</span>
+                    <span>{tr.vinylCustomizer.resetDefault}</span>
                   </button>
                 )}
               </div>
@@ -165,7 +167,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
                       }`}
                     >
                       <div className="relative w-12 h-12 mb-1.5 rounded-full overflow-hidden bg-black/20 flex items-center justify-center">
-                        <img src={preset.diskImage} alt={preset.name} className="w-full h-full object-contain" />
+                        <img src={preset.diskImage} alt={tr.vinylRecord[preset.nameKey]} className="w-full h-full object-contain" />
                         {isSelected && (
                           <div className="absolute inset-0 bg-primary-500/20 flex items-center justify-center">
                             <Check size={16} className="text-primary-500 font-extrabold" />
@@ -173,7 +175,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
                         )}
                       </div>
                       <span className={`text-[10px] truncate w-full ${isSelected ? 'text-[var(--text-main)] font-extrabold' : 'text-[var(--text-muted)] font-medium'}`}>
-                        {preset.name}
+                        {tr.vinylRecord[preset.nameKey]}
                       </span>
                     </button>
                   );
@@ -185,7 +187,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
                     {/* Delete button on top right corner of uploaded image */}
                     <button
                       onClick={() => setCenterArtwork(null)}
-                      title="სურათის წაშლა"
+                      title={tr.vinylCustomizer.removeImage}
                       className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-transform hover:scale-110 z-10"
                     >
                       <Trash2 size={11} />
@@ -195,21 +197,21 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
                       <img src={currentCenterArtwork} alt="Uploaded Center" className="w-full h-full object-cover" />
                     </div>
                     <span className="text-[10px] font-extrabold text-primary-500 truncate w-full">
-                      ატვირთული
+                      {tr.vinylCustomizer.uploaded}
                     </span>
                   </div>
                 )}
 
                 {/* Upload Custom Center Artwork (+ Button) */}
                 <label 
-                  title="სურათის ატვირთვა დისკის ცენტრში"
+                  title={tr.vinylCustomizer.uploadImageDisc}
                   className="relative cursor-pointer p-2 rounded-xl border-2 border-dashed border-[var(--border-color)] hover:border-primary-500 hover:bg-primary-500/5 text-center flex flex-col items-center justify-center transition-all min-h-[84px] group"
                 >
                   <div className="w-9 h-9 mb-1 rounded-full bg-[var(--card-hover)] group-hover:bg-primary-500 group-hover:text-black flex items-center justify-center text-[var(--text-muted)] transition-all">
                     <Plus size={18} />
                   </div>
                   <span className="text-[10px] font-bold text-[var(--text-muted)] group-hover:text-[var(--text-main)] truncate w-full">
-                    სურათი (+)
+                    {tr.vinylCustomizer.image}
                   </span>
                   <input
                     type="file"
@@ -229,14 +231,14 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
               className="flex items-center space-x-1.5 px-3 py-2 text-xs font-bold text-[var(--text-muted)] hover:text-red-500 transition-colors"
             >
               <RotateCcw size={14} />
-              <span>გადატვირთვა</span>
+              <span>{tr.vinylCustomizer.reset}</span>
             </button>
 
             <button
               onClick={onClose}
               className="px-5 py-2.5 bg-primary-500 hover:bg-primary-600 text-black font-extrabold text-xs rounded-xl transition-all"
             >
-              შენახვა / დახურვა
+              {tr.vinylCustomizer.saveClose}
             </button>
           </div>
         </motion.div>
