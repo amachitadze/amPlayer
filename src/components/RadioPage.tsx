@@ -1,17 +1,40 @@
 import React,{ useState,useRef,useEffect,useMemo } from 'react';
 import { useSleepCountdown } from '../hooks/useSleepCountdown';
 import { Logo } from './Logo';
-import { Search,Play,Pause,Heart,Volume2,VolumeX,Radio as RadioIcon,Menu,X,Settings as SettingsIcon,Clock,Timer,Car,ChevronLeft,ChevronRight,ChevronDown } from 'lucide-react';
+import {
+Search,Play,Pause,Heart,Volume2,VolumeX,Menu,X,Settings as SettingsIcon,Clock,Timer,Car,
+ChevronLeft,ChevronRight,ChevronDown,Globe,Tag,Radio as RadioIcon
+} from 'lucide-react';
 import { motion,AnimatePresence } from 'motion/react';
 import Hls from 'hls.js';
 import { useStore } from '../store/useStore';
-import { GEORGIAN_RADIO_STATIONS,RadioStation } from '../data/radioStations';
+import { WORLD_RADIO_STATIONS,WORLD_GENRES,WorldGenreId } from '../data/worldRadioStations';
+import { GEORGIAN_RADIO_STATIONS } from '../data/radioStations';
+import { GEORGIAN_NAME_HINT, rememberRadioTab } from '../lib/constants';
 import { Settings } from './Settings';
 import { CarMode } from './CarMode';
-import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
 import { useT,getTranslations,fmt } from '../locales';
-import { GEORGIAN_NAME_HINT } from '../lib/constants';
 import { ui } from '../styles/ui';
+import { setSafePlaybackState, setSafeMediaSession, clearSafeMediaSessionHandlers } from '../lib/utils';
+
+/** ჟანრის სახელი მიმდინარე ენაზე */
+const genreLabel = (id: WorldGenreId) => getTranslations().genres[id];
+
+/** ერთიანი სადგურის ტიპი: ქართული და მსოფლიო რადიო ერთ გვერდზეა */
+export interface RadioItem {
+  id: string;
+  name: string;
+  url: string;
+  logo: string;
+  description: string;
+  genre?: WorldGenreId;
+  country?: string;
+  source: 'georgian' | 'world';
+}
+const GEORGIAN_ITEMS: RadioItem[] = GEORGIAN_RADIO_STATIONS.map((s) => ({ ...s, source: 'georgian' as const }));
+const WORLD_ITEMS: RadioItem[] = WORLD_RADIO_STATIONS.map((s) => ({ ...s, source: 'world' as const }));
+/** ჟანრი (მსოფლიო) ან აღწერა (ქართული) */
+const genreOf = (s: RadioItem) => (s.genre ? genreLabel(s.genre) : s.description);
 
 interface RadioPageProps {
   onBack: () => void;
@@ -19,9 +42,19 @@ interface RadioPageProps {
 
 export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [stations, setStations] = useState<RadioStation[]>(GEORGIAN_RADIO_STATIONS);
+  const appMode = useStore((state) => state.appMode);
+  const setAppMode = useStore((state) => state.setAppMode);
+  /** ტაბი = appMode ('radio' ქართული, 'world_radio' მსოფლიო): CarMode და ლოგო ამავეს იყენებს */
+  const source: 'georgian' | 'world' = appMode === 'radio' ? 'georgian' : 'world';
+  const [georgianItems, setGeorgianItems] = useState<RadioItem[]>(GEORGIAN_ITEMS);
+  const georgianFetchedRef = useRef(false);
+  const stations = source === 'georgian' ? georgianItems : WORLD_ITEMS;
+  const allStations = useMemo(() => [...georgianItems, ...WORLD_ITEMS], [georgianItems]);
+  const SourceIcon = source === 'world' ? Globe : RadioIcon;
+  const [selectedGenre, setSelectedGenre] = useState<string>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'favorites'>('all');
   const [isLoading, setIsLoading] = useState(false);
-  const [currentStation, setCurrentStation] = useState<RadioStation | null>(null);
+  const [currentStation, setCurrentStation] = useState<RadioItem | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(80);
   const [errorStatus, setErrorStatus] = useState<string | null>(null);
@@ -33,11 +66,14 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const hlsRef = useRef<Hls | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const radioFavorites = useStore((state) => state.radioFavorites);
+  const radioFavorites = useStore((state) => state.radioFavorites) || [];
+  const worldRadioFavorites = useStore((state) => state.worldRadioFavorites) || [];
   const toggleRadioFavorite = useStore((state) => state.toggleRadioFavorite);
-  const appMode = useStore((state) => state.appMode);
-  const setAppMode = useStore((state) => state.setAppMode);
-  const theme = useStore((state) => state.theme);
+  const toggleWorldRadioFavorite = useStore((state) => state.toggleWorldRadioFavorite);
+  /** ფავორიტები ორივე წყაროდან ერთ სიაში (ID-ები განსხვავებულია, მიგრაცია საჭირო არ არის) */
+  const isFav = (id: string) => radioFavorites.includes(id) || worldRadioFavorites.includes(id);
+  const toggleFav = (st: RadioItem) => (st.source === 'georgian' ? toggleRadioFavorite(st.id) : toggleWorldRadioFavorite(st.id));
+  const favCount = allStations.filter(st => isFav(st.id)).length;
   const translations = useT();
   const sleepTimerEndTime = useStore((state) => state.sleepTimerEndTime);
   const setSleepTimer = useStore((state) => state.setSleepTimer);
@@ -63,39 +99,39 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       setVolume(prevVolume || 80);
     }
   };
+  const [tunedFrequency, setTunedFrequency] = useState<number>(93.9);
 
-  // Traditional Dial Tuner state, refs and helper functions
-  const [activeTab, setActiveTab] = useState<'all' | 'favorites'>('all');
-  const [tunedFrequency, setTunedFrequency] = useState<number>(95.0);
-
-  // Get active stations based on selected tab (All or Favorites) strictly filtered
+  // ჟანრის (მხოლოდ მსოფლიო) და ტაბის ფილტრი. ფავორიტები ორივე წყაროდან ერთად ჩანს
   const activeTabStations = useMemo(() => {
     if (activeTab === 'favorites') {
-      return stations.filter(s => radioFavorites.includes(s.id));
+      return allStations.filter(s => isFav(s.id));
+    }
+    if (source === 'world' && selectedGenre !== 'all') {
+      return stations.filter(s => s.genre === selectedGenre);
     }
     return stations;
-  }, [activeTab, stations, radioFavorites]);
+  }, [stations, allStations, source, selectedGenre, activeTab, radioFavorites, worldRadioFavorites]);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isProgrammaticScrollRef = useRef<boolean>(false);
+  const isUserInteractingDialRef = useRef<boolean>(false);
+  const userInteractionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const programmaticScrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const startFreq = 87.5;
   const endFreq = 108.0;
   const tickSpacing = 12; // px
 
-  const getStationFrequency = (station: RadioStation): number => {
+  const getStationFrequency = (station: RadioItem): number => {
     const match = station.description?.match(/FM\s+(\d+(\.\d+)?)/i);
     if (match) {
       return parseFloat(match[1]);
     }
-    // Stable hash fallback between 88.0 and 108.0
     let hash = 0;
     for (let i = 0; i < station.id.length; i++) {
       hash = station.id.charCodeAt(i) + ((hash << 5) - hash);
     }
     const minFreq = 88.0;
-    const maxFreq = 108.0;
     return parseFloat((minFreq + Math.abs(hash % 200) / 10).toFixed(1));
   };
 
@@ -129,10 +165,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
     if (!smooth) {
       isProgrammaticScrollRef.current = false;
     } else {
-      // Set a fallback timer in case no scroll event fires (e.g. already at target position)
       programmaticScrollTimeoutRef.current = setTimeout(() => {
         isProgrammaticScrollRef.current = false;
-      }, 1000);
+      }, 700);
     }
   };
 
@@ -152,17 +187,18 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
     const roundedFreq = Math.max(startFreq, Math.min(endFreq, parseFloat(rawFreq.toFixed(1))));
     
     if (isProgrammaticScrollRef.current) {
-      if (programmaticScrollTimeoutRef.current) {
-        clearTimeout(programmaticScrollTimeoutRef.current);
-      }
-      programmaticScrollTimeoutRef.current = setTimeout(() => {
-        isProgrammaticScrollRef.current = false;
-      }, 150); // reset 150ms after the last scroll event of the programmatic scroll
       setTunedFrequency(roundedFreq);
       return;
     }
     
     setTunedFrequency(roundedFreq);
+
+    if (userInteractionTimeoutRef.current) {
+      clearTimeout(userInteractionTimeoutRef.current);
+    }
+    userInteractionTimeoutRef.current = setTimeout(() => {
+      isUserInteractingDialRef.current = false;
+    }, 1200);
   };
 
   // Sync scroll on station change
@@ -171,46 +207,34 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       const freq = getStationFrequency(currentStation);
       if (Math.abs(tunedFrequency - freq) > 0.05) {
         setTunedFrequency(freq);
-        setTimeout(() => scrollToFrequency(freq, true), 100);
+        setTimeout(() => scrollToFrequency(freq, true), 80);
       }
     }
   }, [currentStation?.id]);
 
-  // Handle auto-tuning debounce when user stops scrolling
+  // Handle auto-tuning debounce ONLY when user is deliberately interacting with the dial
   useEffect(() => {
-    if (isProgrammaticScrollRef.current) return;
+    if (isProgrammaticScrollRef.current || !isUserInteractingDialRef.current) return;
     
     const closest = getClosestStation(tunedFrequency);
     if (!closest) return;
     
+    const closestFreq = getStationFrequency(closest);
+    const distance = Math.abs(closestFreq - tunedFrequency);
+    
     const timer = setTimeout(() => {
-      if (currentStation?.id !== closest.id) {
+      if (distance < 0.15 && currentStation?.id !== closest.id && isUserInteractingDialRef.current) {
         handlePlayStation(closest);
       }
-    }, 800); // 800ms debounce to feel natural
-
+    }, 500);
+    
     return () => clearTimeout(timer);
   }, [tunedFrequency]);
 
-  // Pre-tune first station on load
-  useEffect(() => {
-    if (stations.length > 0 && !currentStation) {
-      const defaultStation = stations[0];
-      const freq = getStationFrequency(defaultStation);
-      setTunedFrequency(freq);
-      setTimeout(() => scrollToFrequency(freq, false), 300);
-    }
-  }, [stations]);
-
-  const remainingTime = useSleepCountdown(sleepTimerEndTime, () => {
-    audioRef.current?.pause();
-    audioRef.current?.removeAttribute('src');
-    setIsPlaying(false);
-    setSleepTimer(null);
-  });
-
   // Fetch more stations from Radio Browser API with multi-mirror resilience
   useEffect(() => {
+    if (source !== 'georgian' || georgianFetchedRef.current) return;
+    georgianFetchedRef.current = true;
     const fetchStations = async () => {
       setIsLoading(true);
       try {
@@ -258,7 +282,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         const data = await response.json();
         console.log(`Found ${data.length} potential stations`);
         
-        const apiStations: RadioStation[] = data
+        const apiStations: RadioItem[] = data
           .filter((s: any) => {
             // Keep filter for HTTPS to ensure playback works in browser
             // But log if we find an HTTP one that we are skipping
@@ -298,244 +322,275 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             name: s.name.trim(),
             url: s.url_resolved,
             logo: s.favicon || '',
-            description: s.tags ? s.tags.split(',').slice(0, 3).join(', ') : getTranslations().common.georgianRadio
+            description: s.tags ? s.tags.split(',').slice(0, 3).join(', ') : getTranslations().common.georgianRadio,
+            source: 'georgian' as const
           }));
 
         // Merge with static stations, avoid duplicates by URL OR Name
-        const allStations = [...GEORGIAN_RADIO_STATIONS];
+        const merged: RadioItem[] = [...GEORGIAN_ITEMS];
         apiStations.forEach(apiS => {
-          const isDuplicateUrl = allStations.some(s => s.url.split('?')[0] === apiS.url.split('?')[0]);
-          const isDuplicateName = allStations.some(s => s.name.toLowerCase().trim() === apiS.name.toLowerCase().trim());
+          const isDuplicateUrl = merged.some(s => s.url.split('?')[0] === apiS.url.split('?')[0]);
+          const isDuplicateName = merged.some(s => s.name.toLowerCase().trim() === apiS.name.toLowerCase().trim());
           
           if (!isDuplicateUrl && !isDuplicateName) {
-            allStations.push(apiS);
+            merged.push(apiS);
           }
         });
 
-        console.log(`Final station count: ${allStations.length}`);
-        setStations(allStations);
+        
+        setGeorgianItems(merged);
       } catch (err) {
         console.warn("Using default local radio stations fallback because external API is blocked or offline:", err);
         // On failure, keep our high-quality default static stations
-        setStations(GEORGIAN_RADIO_STATIONS);
+        setGeorgianItems(GEORGIAN_ITEMS);
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchStations();
+  }, [source]);
+
+  // ტაბის გადართვისას: ფილტრები ნულდება, დიალი პირველ სადგურზე გადადის (დაკვრა არ წყდება)
+  const sourceInitRef = useRef(true);
+  useEffect(() => {
+    if (sourceInitRef.current) { sourceInitRef.current = false; return; }
+    setSelectedGenre('all');
+    setSearchQuery('');
+    setActiveTab('all');
+    const first = stations[0];
+    if (first) {
+      const freq = getStationFrequency(first);
+      setTunedFrequency(freq);
+      setTimeout(() => scrollToFrequency(freq, true), 120);
+    }
+  }, [source]);
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume / 100;
+  }, [volume]);
+
+  // გვერდიდან გასვლისას დაკვრის შეწყვეტა და რესურსების გათავისუფლება
+  useEffect(() => {
+    return () => {
+      hlsRef.current?.destroy();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+        audioRef.current.load();
+      }
+      if (programmaticScrollTimeoutRef.current) clearTimeout(programmaticScrollTimeoutRef.current);
+    };
   }, []);
 
-  // Filter stations based on search query and active tab's stations
-  const filteredStations = useMemo(() => {
-    return activeTabStations.filter(s => 
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (s.description && s.description.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
-  }, [activeTabStations, searchQuery]);
+  // Initial setup: default station
+  useEffect(() => {
+    const defaultStation = stations[0];
+    if (defaultStation) {
+      if (!currentStation) {
+        setCurrentStation(defaultStation);
+      }
+      const freq = getStationFrequency(defaultStation);
+      setTunedFrequency(freq);
+      setTimeout(() => scrollToFrequency(freq, false), 150);
+    }
+  }, []);
 
-  // Sort: favorites first
-  const sortedStations = useMemo(() => {
-    return [...filteredStations].sort((a, b) => {
-      const aFav = radioFavorites.includes(a.id) ? 1 : 0;
-      const bFav = radioFavorites.includes(b.id) ? 1 : 0;
-      return bFav - aFav;
-    });
-  }, [filteredStations, radioFavorites]);
+  const remainingTime = useSleepCountdown(sleepTimerEndTime, () => {
+    audioRef.current?.pause();
+    setIsPlaying(false);
+    setSleepTimer(null);
+  });
 
-  const handlePlayStation = (station: RadioStation) => {
-    setErrorStatus(null);
-    const audio = audioRef.current;
-    if (!audio) return;
-
+  const handlePlayStation = async (station: RadioItem) => {
     if (currentStation?.id === station.id) {
       if (isPlaying) {
-        audio.pause();
+        if (audioRef.current) {
+          audioRef.current.pause();
+        }
+        setIsPlaying(false);
+        setIsConnecting(false);
       } else {
-        setIsConnecting(true);
-        audio.play().catch((err) => {
-          const errMsg = err?.message || String(err);
-          if (err?.name === 'AbortError' || errMsg.includes('interrupted')) {
-            console.warn("Playback interrupted (expected during quick switches)");
-            return;
-          }
-          console.error("Playback error:", errMsg);
-          setErrorStatus(getTranslations().radio.playbackFailed);
-          setIsConnecting(false);
-        });
+        if (audioRef.current) {
+          setIsConnecting(true);
+          setErrorStatus(null);
+          audioRef.current.play().catch(e => {
+            if (e?.name === 'AbortError') return;
+            console.error("Playback resume error:", e);
+            setErrorStatus(getTranslations().common.error);
+            setIsPlaying(false);
+            setIsConnecting(false);
+          });
+        }
       }
-    } else {
-      setCurrentStation(station);
-      setIsConnecting(true);
-      
-      // Clean up previous HLS instance COMPLETELY
-      if (hlsRef.current) {
+      return;
+    }
+
+    // Switching station
+    if (hlsRef.current) {
+      try {
         hlsRef.current.detachMedia();
         hlsRef.current.destroy();
-        hlsRef.current = null;
+      } catch (e) {
+        console.warn("HLS teardown:", e);
+      }
+      hlsRef.current = null;
+    }
+
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+        audioRef.current.load();
+      } catch (e) {
+        console.warn("Audio element reset:", e);
+      }
+    }
+
+    setCurrentStation(station);
+    setIsConnecting(true);
+    setErrorStatus(null);
+    setIsPlaying(false);
+
+    // Smoothly scroll to station frequency
+    const stationFreq = getStationFrequency(station);
+    setTunedFrequency(stationFreq);
+    scrollToFrequency(stationFreq, true);
+
+    const isM3U8 = station.url.includes('.m3u8') || station.url.includes('live.ondacero.es');
+
+    if (isM3U8 && Hls.isSupported()) {
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: true,
+        manifestLoadingMaxRetry: 3,
+        levelLoadingMaxRetry: 3
+      });
+      hlsRef.current = hls;
+
+      hls.loadSource(station.url);
+      if (audioRef.current) {
+        hls.attachMedia(audioRef.current);
       }
 
-      audio.pause();
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        audioRef.current?.play().catch(e => {
+          if (e?.name === 'AbortError') return;
+          console.warn("HLS Playback blocked:", e);
+          setIsConnecting(false);
+        });
+      });
 
-      if (station.url.includes('.m3u8') && Hls.isSupported()) {
-        audio.removeAttribute('src');
-        const hls = new Hls({
-          enableWorker: true,
-          lowLatencyMode: true,
-          backBufferLength: 90
-        });
-        hls.loadSource(station.url);
-        hls.attachMedia(audio);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          audio.play().catch(err => {
-            const errMsg = err?.message || String(err);
-            if (err?.name === 'AbortError' || errMsg.includes('interrupted')) return;
-            console.warn("HLS Play notice:", errMsg);
-          });
-        });
-        hls.on(Hls.Events.ERROR, (_, data) => {
-          if (data.fatal) {
-            console.warn("HLS fatal error:", data.type);
-            switch (data.type) {
-              case Hls.ErrorTypes.NETWORK_ERROR:
-                hls.startLoad();
-                break;
-              case Hls.ErrorTypes.MEDIA_ERROR:
-                hls.recoverMediaError();
-                break;
-              default:
-                setErrorStatus(getTranslations().radio.couldNotStart);
-                setIsConnecting(false);
-                hls.destroy();
-                break;
-            }
+      hls.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          switch (data.type) {
+            case Hls.ErrorTypes.NETWORK_ERROR:
+              console.warn("HLS fatal network error, trying to recover");
+              hls.startLoad();
+              break;
+            case Hls.ErrorTypes.MEDIA_ERROR:
+              console.warn("HLS fatal media error, trying to recover");
+              hls.recoverMediaError();
+              break;
+            default:
+              console.error("HLS fatal unrecoverable error:", data);
+              hls.destroy();
+              setErrorStatus(getTranslations().common.error);
+              setIsPlaying(false);
+              setIsConnecting(false);
+              break;
           }
-        });
-        hlsRef.current = hls;
-      } else {
-        audio.src = station.url;
-        audio.play().catch((err) => {
-          const errMsg = err?.message || String(err);
-          if (err?.name === 'AbortError' || errMsg.includes('interrupted') || errMsg.includes('pause')) return;
-          console.warn("Native Play error:", errMsg);
-          setErrorStatus(getTranslations().radio.streamError);
+        }
+      });
+    } else {
+      if (audioRef.current) {
+        audioRef.current.src = station.url;
+        audioRef.current.load();
+        audioRef.current.play().catch(e => {
+          if (e?.name === 'AbortError') return;
+          console.error("Audio playback error:", e);
+          setErrorStatus(getTranslations().common.error);
+          setIsPlaying(false);
           setIsConnecting(false);
         });
       }
     }
   };
 
-  // Car mode stations: prioritize favorited radio stations
-  const carRadioStations = useMemo(() => {
-    const favs = sortedStations.filter(s => radioFavorites.includes(s.id));
-    return favs.length > 0 ? favs : sortedStations;
-  }, [sortedStations, radioFavorites]);
+  const sortedStations = useMemo(() => {
+    let list = activeTabStations;
 
-  const playNextCarStation = () => {
-    if (carRadioStations.length === 0) return;
-    const currentIndex = currentStation ? carRadioStations.findIndex(s => s.id === currentStation.id) : -1;
-    const nextIndex = (currentIndex + 1) % carRadioStations.length;
-    handlePlayStation(carRadioStations[nextIndex]);
-  };
+    if (searchQuery.trim() !== '') {
+      const q = searchQuery.toLowerCase();
+      list = (activeTab === 'favorites' ? activeTabStations : stations).filter(s => 
+        s.name.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q) ||
+        (s.genre ? genreLabel(s.genre) : '').toLowerCase().includes(q) ||
+        (s.country || '').toLowerCase().includes(q)
+      );
+    }
 
-  const playPrevCarStation = () => {
-    if (carRadioStations.length === 0) return;
-    const currentIndex = currentStation ? carRadioStations.findIndex(s => s.id === currentStation.id) : -1;
-    const nextIndex = (currentIndex - 1 + carRadioStations.length) % carRadioStations.length;
-    handlePlayStation(carRadioStations[nextIndex]);
-  };
+    return list;
+  }, [activeTabStations, searchQuery, stations]);
 
   const playNextStation = () => {
-    if (sortedStations.length === 0) return;
-    const currentIndex = currentStation ? sortedStations.findIndex(s => s.id === currentStation.id) : -1;
-    const nextIndex = (currentIndex + 1) % sortedStations.length;
-    handlePlayStation(sortedStations[nextIndex]);
+    const list = carRadioStations.length > 0 ? carRadioStations : (sortedStations.length > 0 ? sortedStations : stations);
+    if (list.length === 0) return;
+    const currentIndex = list.findIndex(s => s.id === currentStation?.id);
+    const nextIndex = (currentIndex + 1) % list.length;
+    const nextSt = stations.find(s => s.id === list[nextIndex].id) || list[nextIndex];
+    handlePlayStation(nextSt as any);
   };
 
   const playPrevStation = () => {
-    if (sortedStations.length === 0) return;
-    const currentIndex = currentStation ? sortedStations.findIndex(s => s.id === currentStation.id) : -1;
-    const nextIndex = (currentIndex - 1 + sortedStations.length) % sortedStations.length;
-    handlePlayStation(sortedStations[nextIndex]);
+    const list = carRadioStations.length > 0 ? carRadioStations : (sortedStations.length > 0 ? sortedStations : stations);
+    if (list.length === 0) return;
+    const currentIndex = list.findIndex(s => s.id === currentStation?.id);
+    const prevIndex = currentIndex <= 0 ? list.length - 1 : currentIndex - 1;
+    const prevSt = stations.find(s => s.id === list[prevIndex].id) || list[prevIndex];
+    handlePlayStation(prevSt as any);
   };
 
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume / 100;
-    }
-  }, [volume]);
-
-  // Sync with device Media Session API (lockscreen and background playback widget controls)
+  // ჩაკეტილი ეკრანის / შეტყობინების მართვა (Media Session + Android აპი)
   useEffect(() => {
     setSafePlaybackState(isPlaying);
   }, [isPlaying]);
 
   useEffect(() => {
     if (!currentStation) return;
-
     setSafeMediaSession({
       title: currentStation.name,
       artist: currentStation.description || getTranslations().common.georgianRadio,
-      album: getTranslations().radio.avmaRadio,
-      artwork: [
-        { src: currentStation.logo || "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
-      ],
+      album: currentStation.source === 'world' ? getTranslations().common.internationalRadio : getTranslations().radio.avmaRadio,
+      artwork: [{ src: currentStation.logo || 'https://i.postimg.cc/28P4hW7Y/App-icon-Player.png' }],
       handlers: {
-        play: () => {
-          if (audioRef.current) {
-            setIsConnecting(true);
-            audioRef.current.play().then(() => {
-              setIsPlaying(true);
-              setIsConnecting(false);
-            }).catch(() => {
-              setIsConnecting(false);
-            });
-          }
-        },
-        pause: () => {
-          audioRef.current?.pause();
-          setIsPlaying(false);
-        },
-        previoustrack: () => {
-          playPrevStation();
-        },
-        nexttrack: () => {
-          playNextStation();
-        }
-      }
+        play: () => { audioRef.current?.play().then(() => setIsPlaying(true)).catch(() => {}); },
+        pause: () => { audioRef.current?.pause(); setIsPlaying(false); },
+        previoustrack: playPrevStation,
+        nexttrack: playNextStation,
+      },
     });
+    return () => clearSafeMediaSessionHandlers(['play', 'pause', 'previoustrack', 'nexttrack']);
+  }, [currentStation]);
 
-    return () => {
-      clearSafeMediaSessionHandlers(['play', 'pause', 'previoustrack', 'nexttrack']);
-    };
-  }, [currentStation, sortedStations, isPlaying]);
-
-  // Handle cleanup on unmount or mode switch
-  useEffect(() => {
-    return () => {
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-      }
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.removeAttribute('src');
-        audioRef.current.load();
-      }
-      if (programmaticScrollTimeoutRef.current) {
-        clearTimeout(programmaticScrollTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (isSearchExpanded && searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
-  }, [isSearchExpanded]);
+  // Car Mode stations list - prioritize world radio favorites
+  const carRadioStations = useMemo(() => {
+    const base = sortedStations.length > 0 ? sortedStations : stations;
+    // ფავორიტები ორივე ტაბიდან; თუ არ არის, მიმდინარე სია
+    const favs = allStations.filter(s => isFav(s.id));
+    const list = favs.length > 0 ? favs : base;
+    return list.map(s => ({
+      id: s.id,
+      name: s.name,
+      url: s.url,
+      logo: s.logo,
+      description: s.genre ? `${genreLabel(s.genre)} • ${s.description}` : s.description
+    }));
+  }, [sortedStations, stations, allStations, radioFavorites, worldRadioFavorites]);
 
   return (
     <div className="flex flex-col h-full bg-[var(--bg-main)] relative">
-      {/* Sidebar Overlay */}
+      {/* Sidebar Drawer Overlay */}
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
@@ -548,17 +603,22 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         )}
       </AnimatePresence>
 
+      {/* Slide Menu Drawer */}
       <motion.aside
         initial={{ x: '-100%' }}
         animate={{ x: isMenuOpen ? 0 : '-100%' }}
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
         className={ui.sidebarPanel}
       >
-        <div className="h-[60px] flex items-center px-2 border-b border-[var(--border-color)] gap-2">
-           <Logo className="h-[55px]" />
-           <button onClick={() => setIsMenuOpen(false)} className="ml-auto p-2 hover:bg-[var(--bg-main)] rounded-full text-[var(--text-main)]">
-             <X size={20} />
-           </button>
+        {/* Slide Menu Header */}
+        <div className="h-[60px] flex items-center px-4 border-b border-[var(--border-color)] gap-2">
+          <Logo className="h-[55px]" />
+          <button 
+            onClick={() => setIsMenuOpen(false)} 
+            className="ml-auto p-2 hover:bg-[var(--bg-main)] rounded-full text-[var(--text-main)] transition-colors"
+          >
+            <X size={20} />
+          </button>
         </div>
 
         <div className="flex-1 flex flex-col min-h-0 py-2 overflow-hidden">
@@ -585,15 +645,14 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                     onClick={() => setSleepTimer(mins)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 ${
                       isSelected
-                        ? 'bg-blue-500 text-white border-transparent shadow-sm'
-                        : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-blue-500/50 hover:text-[var(--text-main)]'
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20'
+                        : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-blue-500/40 hover:text-[var(--text-main)]'
                     }`}
                   >
-                    {fmt(getTranslations().radio.min, { mins })}
+                    {fmt(getTranslations().common.minutesShort, { mins })}
                   </button>
                 );
               })}
-
               {sleepTimerEndTime && (
                 <button
                   onClick={() => setSleepTimer(null)}
@@ -607,11 +666,60 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             </div>
           </div>
 
+          {/* Middle Section: Radio Genres / ჟანრების კატეგორიები */}
+          {source === 'world' && (
+          <div className="px-3 py-3 border-b border-[var(--border-color)] shrink-0">
+            <div className="px-1 flex items-center justify-between mb-2">
+              <h3 className={ui.sectionTitle}>
+                <Tag size={13} className="text-blue-500" />
+                <span>{translations.worldRadio.radioGenres}</span>
+              </h3>
+              <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full">
+                {fmt(translations.worldRadio.genres, { count: WORLD_GENRES.length })}
+              </span>
+            </div>
+
+            {/* Single column list of genres inside the slide menu */}
+            <div className="flex flex-col gap-1 max-h-[220px] overflow-y-auto no-scrollbar p-0.5">
+              {WORLD_GENRES.map((g) => {
+                const isSelected = selectedGenre === g.id;
+                const count = g.id === 'all' 
+                  ? stations.length 
+                  : stations.filter(s => s.genre === g.id).length;
+
+                return (
+                  <button
+                    key={g.id}
+                    onClick={() => {
+                      setSelectedGenre(g.id);
+                    }}
+                    className={`flex items-center gap-2.5 p-2 rounded-xl border text-xs font-bold transition-all text-left ${
+                      isSelected
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/20'
+                        : 'bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-blue-500/40'
+                    }`}
+                  >
+                    <span className="text-sm shrink-0">{g.icon}</span>
+                    <div className="min-w-0 flex-1">
+                      <span className="truncate block leading-tight text-xs">{genreLabel(g.id)}</span>
+                    </div>
+                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${
+                      isSelected ? 'bg-white/25 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
+                    }`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          )}
+
           {/* Bottom Section: Radio Stations List */}
           <div className="flex-1 overflow-y-auto px-3 pt-3 space-y-2 no-scrollbar">
             <div className="px-1 flex items-center justify-between mb-1">
               <h3 className={ui.sectionTitle}>
-                <RadioIcon size={13} className="text-blue-500" />
+                <SourceIcon size={13} className="text-blue-500" />
                 <span>{translations.common.radioStations}</span>
               </h3>
               <span className="text-[10px] font-black text-[var(--text-muted)] bg-[var(--bg-main)] px-2 py-0.5 rounded-full">
@@ -633,7 +741,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                     }}
                     className={`flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer ${
                       isCurrent 
-                        ? 'bg-blue-500/10 border-blue-500/30 text-blue-500 shadow-sm font-semibold' 
+                        ? 'bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400 shadow-sm font-semibold' 
                         : 'border-transparent hover:bg-[var(--bg-main)] text-[var(--text-main)]'
                     }`}
                   >
@@ -650,7 +758,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                         {station.name}
                       </span>
                       <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
-                        {station.description || `FM ${stationFreq.toFixed(1)}`}
+                        {station.genre ? `${genreLabel(station.genre)} • FM ${stationFreq.toFixed(1)}` : (station.description || `FM ${stationFreq.toFixed(1)}`)}
                       </p>
                     </div>
 
@@ -677,13 +785,14 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           </div>
         </div>
 
+        {/* Slide Menu Bottom: Settings */}
         <div className="h-[60px] border-t border-[var(--border-color)]">
           <button 
             onClick={() => {
               setIsSettingsOpen(true);
               setIsMenuOpen(false);
             }}
-            className="w-full h-full flex items-center px-[14px] text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-all font-bold text-sm"
+            className="w-full h-full flex items-center px-4 text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-all font-bold text-sm"
           >
             <div className="bg-[var(--bg-main)] p-2 rounded-xl mr-3">
               <SettingsIcon size={18} className="text-[var(--text-muted)]" />
@@ -693,6 +802,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         </div>
       </motion.aside>
 
+      {/* Audio Engine element */}
       <audio 
         ref={audioRef} 
         onPlay={() => {
@@ -715,7 +825,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           if (!currentSrc || currentSrc === window.location.href) return;
 
           const errorCode = audioRef.current?.error?.code;
-          console.warn("Audio playback error code:", errorCode);
+          console.warn("World radio audio playback error code:", errorCode);
           
           if (errorCode === 1) setErrorStatus(getTranslations().common.stopped);
           else if (errorCode === 2) setErrorStatus(getTranslations().common.networkError);
@@ -727,7 +837,6 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           setIsConnecting(false);
         }}
         preload="none"
-        crossOrigin={undefined}
       />
 
       {/* Header */}
@@ -763,7 +872,10 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                     <Car size={22} />
                   </button>
                   <button 
-                    onClick={() => setIsSearchExpanded(true)}
+                    onClick={() => {
+                      setIsSearchExpanded(true);
+                      setTimeout(() => searchInputRef.current?.focus(), 50);
+                    }}
                     className="p-2.5 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)] opacity-40 hover:opacity-100"
                   >
                     <Search size={22} />
@@ -783,7 +895,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   <input
                     ref={searchInputRef}
                     type="text"
-                    placeholder={translations.radio.searchRadioStation}
+                    placeholder={source === 'world' ? translations.worldRadio.searchInternationalRadio : translations.radio.searchRadioStation}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full h-11 pl-12 pr-4 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all font-medium"
@@ -816,10 +928,36 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         {/* Traditional Sliding Scale Dial Tuner Component - stretched 100% of screen horizontally */}
         <div className="w-full flex flex-col items-center justify-center pt-6 pb-0 relative overflow-hidden bg-[var(--bg-main)]">
           
+          {/* ტაბები: ქართული / მსოფლიო */}
+          <div className="flex items-center gap-1 p-1 rounded-full bg-[var(--surface)] border border-[var(--border-color)] mb-4 relative z-10">
+            {([
+              { id: 'radio', label: translations.radio.tabGeorgian, Icon: RadioIcon },
+              { id: 'world_radio', label: translations.radio.tabWorld, Icon: Globe },
+            ] as const).map(({ id, label, Icon }) => {
+              const active = appMode === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => { rememberRadioTab(id); setAppMode(id); }}
+                  aria-pressed={active}
+                  className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    active
+                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                  }`}
+                >
+                  <Icon size={14} />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
           {/* Tuner frequency read-out header */}
           <div className="flex flex-col items-center mb-4 relative z-10">
-            <span className="text-[10px] uppercase font-black tracking-[0.2em] text-[var(--text-muted)] mb-1">
-              {translations.radio.radioTuner}
+            <span className="text-[10px] uppercase font-black tracking-[0.2em] text-[var(--text-muted)] mb-1 flex items-center gap-1.5">
+              <SourceIcon size={12} className="text-blue-500" />
+              {source === 'world' ? translations.worldRadio.internationalTuner : translations.radio.radioTuner}
             </span>
             <div className="flex items-baseline gap-1">
               <span className="text-4xl font-black text-[var(--text-main)] font-mono tracking-tight">
@@ -854,7 +992,10 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             <div 
               ref={scrollContainerRef}
               onScroll={handleScroll}
-              className="w-full h-full overflow-x-auto scrollbar-hide flex items-center"
+              onMouseDown={() => { isUserInteractingDialRef.current = true; }}
+              onTouchStart={() => { isUserInteractingDialRef.current = true; }}
+              onWheel={() => { isUserInteractingDialRef.current = true; }}
+              className="w-full h-full overflow-x-auto scrollbar-hide flex items-center cursor-grab active:cursor-grabbing"
             >
               <div 
                 className="flex items-center h-full whitespace-nowrap"
@@ -904,14 +1045,14 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               </div>
             </div>
 
-            {/* Centered Minimalist Indicator Line - Clean, no glowing shadows or blue halos */}
+            {/* Centered Minimalist Indicator Line */}
             <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-[2px] bg-red-500 pointer-events-none z-10 flex flex-col justify-between py-2 items-center">
               <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
               <div className="w-[2px] h-10 bg-red-500" />
               <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
             </div>
 
-            {/* Left & Right gradient mask - Wider gradients for seamless visual fade to edges */}
+            {/* Left & Right gradient masks */}
             <div className="absolute left-0 top-0 bottom-0 w-28 md:w-56 bg-gradient-to-r from-[var(--bg-main)] to-transparent pointer-events-none z-10" />
             <div className="absolute right-0 top-0 bottom-0 w-28 md:w-56 bg-gradient-to-l from-[var(--bg-main)] to-transparent pointer-events-none z-10" />
           </div>
@@ -920,20 +1061,21 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         {/* Sticky Active Station Bar - Stays pinned to the top of screen during scrolling */}
         <div className="sticky top-0 z-30 w-full flex justify-center py-2.5 px-4 bg-[var(--bg-main)]/95 backdrop-blur-md transition-all">
           {(() => {
-            const closest = getClosestStation(tunedFrequency);
-            if (!closest) return null;
+            const activeStation = currentStation || stations[0];
+            if (!activeStation) return null;
             
-            const isSnapped = Math.abs(getStationFrequency(closest) - tunedFrequency) < 0.15;
-            const isCurrent = currentStation?.id === closest.id;
-            
+            const isPlayingActive = currentStation?.id === activeStation.id && isPlaying;
+            const isConnectingActive = currentStation?.id === activeStation.id && isConnecting;
+            const stationFreq = getStationFrequency(activeStation);
+
             return (
               <motion.div 
                 initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border-color)] p-3 rounded-full w-full max-w-sm relative overflow-hidden"
+                className="flex items-center justify-between gap-3 bg-[var(--surface)] border border-[var(--border-color)] p-2.5 sm:p-3 rounded-full w-full max-w-md relative overflow-hidden shadow-lg shadow-black/5"
               >
                 {/* 0.5px faint red segment running around the card border when active & playing */}
-                {isCurrent && isPlaying && (
+                {isPlayingActive && (
                   <div className="absolute inset-0 pointer-events-none rounded-full overflow-hidden z-20">
                     <svg className="absolute inset-0 w-full h-full" fill="none">
                       <motion.rect
@@ -944,13 +1086,13 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                         style={{ width: "calc(100% - 1px)", height: "calc(100% - 1px)" }}
                         rx="32"
                         stroke="#c96054"
-                        strokeOpacity="0.3"
-                        strokeWidth="1"
+                        strokeOpacity="0.4"
+                        strokeWidth="1.5"
                         strokeLinecap="round"
                         initial={{ strokeDasharray: "80 700", strokeDashoffset: 0 }}
                         animate={{ strokeDashoffset: [0, -780] }}
                         transition={{
-                          duration: 12,
+                          duration: 10,
                           repeat: Infinity,
                           ease: "linear"
                         }}
@@ -959,87 +1101,98 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   </div>
                 )}
 
-                {isSnapped ? (
-                  <>
-                    <div className="flex items-center gap-3 min-w-0 flex-1 z-10">
-                      <StationLogo 
-                        logo={closest.logo} 
-                        name={closest.name} 
-                        isPlaying={isCurrent && isPlaying} 
-                        size={40}
-                        className="rounded-full"
-                      />
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-xs font-black text-[var(--text-main)] truncate max-w-[180px]">
-                          {closest.name}
+                <div className="flex items-center gap-3 min-w-0 flex-1 z-10">
+                  <StationLogo 
+                    logo={activeStation.logo} 
+                    name={activeStation.name} 
+                    isPlaying={isPlayingActive} 
+                    size={42}
+                    className="rounded-full shrink-0 shadow-sm"
+                  />
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs sm:text-sm font-black text-[var(--text-main)] truncate max-w-[160px] sm:max-w-[200px]">
+                        {activeStation.name}
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full shrink-0">
+                        FM {stationFreq.toFixed(1)}
+                      </span>
+                      <span className="text-[10px] font-bold text-[var(--text-muted)] bg-[var(--bg-main)] px-2 py-0.5 rounded-full shrink-0 border border-[var(--border-color)]">
+                        {genreOf(activeStation)}
+                      </span>
+                      
+                      {isConnectingActive ? (
+                        <span className="text-blue-500 text-[10px] font-bold flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 border border-blue-500 border-t-transparent rounded-full animate-spin shrink-0" />
+                          {getTranslations().common.tuning}
                         </span>
-                        
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0">
-                            FM {getStationFrequency(closest).toFixed(1)}
-                          </span>
-                          
-                          {isCurrent && (
-                            isConnecting ? (
-                              <span className="text-blue-500 text-[10px] font-bold flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 border border-blue-500 border-t-transparent rounded-full animate-spin shrink-0" />
-                                {getTranslations().common.tuning}
-                              </span>
-                            ) : isPlaying ? (
-                              <span className="text-emerald-500 text-[10px] font-bold flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                                {getTranslations().common.onAir}
-                              </span>
-                            ) : null
-                          )}
-                          
-                          {errorStatus && isCurrent && (
-                            <span className="text-red-500 text-[10px] font-bold">
-                              {getTranslations().common.error}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                      ) : isPlayingActive ? (
+                        <span className="text-emerald-500 text-[10px] font-bold flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                          {getTranslations().common.onAir}
+                        </span>
+                      ) : currentStation ? (
+                        <span className="text-[var(--text-muted)] text-[10px] font-medium">
+                          {getTranslations().worldRadio.paused}
+                        </span>
+                      ) : null}
+                      
+                      {errorStatus && currentStation?.id === activeStation.id && (
+                        <span className="text-red-500 text-[10px] font-bold">
+                          {getTranslations().common.error}
+                        </span>
+                      )}
                     </div>
-
-                    <div className="flex items-center gap-2 z-10">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handlePlayStation(closest);
-                        }}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-all transform active:scale-95 shrink-0 ${
-                          isCurrent && isPlaying 
-                            ? 'bg-red-500 text-white hover:bg-red-600' 
-                            : 'bg-blue-600 text-white hover:bg-blue-700'
-                        }`}
-                        title={isCurrent && isPlaying ? "Pause" : "Play"}
-                      >
-                        {isCurrent && isPlaying ? (
-                          <Pause size={18} fill="currentColor" />
-                        ) : (
-                          <Play size={18} fill="currentColor" className="ml-0.5" />
-                        )}
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex items-center justify-center gap-3 w-full py-1 z-10">
-                    <div className="w-2 h-2 rounded-full bg-[var(--text-muted)] animate-pulse shrink-0" />
-                    <span className="text-xs font-bold text-[var(--text-muted)] truncate">
-                      {getTranslations().radio.staticNoiseWhite}
-                    </span>
                   </div>
-                )}
+                </div>
+
+                <div className="flex items-center gap-2 z-10 shrink-0">
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleFav(activeStation);
+                    }}
+                    className={`p-2 rounded-full transition-colors ${
+                      isFav(activeStation.id) 
+                        ? 'text-red-500 bg-red-500/10' 
+                        : 'text-[var(--text-muted)] hover:bg-[var(--bg-main)]'
+                    }`}
+                    title={isFav(activeStation.id) ? getTranslations().common.removeFavorites : getTranslations().common.addFavorites}
+                  >
+                    <Heart size={18} fill={isFav(activeStation.id) ? "currentColor" : "none"} />
+                  </button>
+
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handlePlayStation(activeStation);
+                    }}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all transform active:scale-95 shrink-0 shadow-md ${
+                      isPlayingActive 
+                        ? 'bg-red-500 text-white hover:bg-red-600 shadow-red-500/20' 
+                        : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-600/20'
+                    }`}
+                    title={isPlayingActive ? getTranslations().common.pause : getTranslations().player.play}
+                  >
+                    {isPlayingActive ? (
+                      <Pause size={18} fill="currentColor" />
+                    ) : (
+                      <Play size={18} fill="currentColor" className="ml-0.5" />
+                    )}
+                  </button>
+                </div>
               </motion.div>
             );
           })()}
         </div>
 
-        <div className="max-w-5xl mx-auto px-6 pt-5 pb-32 md:pb-36">
+        <div className="max-w-5xl mx-auto px-6 pt-3 pb-32 md:pb-36">
 
           {/* Loading Spinner */}
-          {isLoading && stations.length <= GEORGIAN_RADIO_STATIONS.length ? (
+          {isLoading && source === 'georgian' && stations.length <= GEORGIAN_RADIO_STATIONS.length ? (
             <div className="flex flex-col items-center justify-center py-20 text-[var(--text-muted)]">
               <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
               <p className="text-base font-medium">{translations.common.searchingRadio}</p>
@@ -1060,9 +1213,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                     currentStationId={currentStation?.id}
                     isPlaying={isPlaying}
                     isConnecting={isConnecting && currentStation?.id === station.id}
-                    isFavorite={radioFavorites.includes(station.id)}
+                    isFavorite={isFav(station.id)}
                     onPlay={() => handlePlayStation(station)}
-                    onFavorite={() => toggleRadioFavorite(station.id)}
+                    onFavorite={() => toggleFav(station)}
                   />
                 ))}
               </div>
@@ -1075,28 +1228,28 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   onClick={() => setActiveTab('all')}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-xs font-black transition-all relative ${
                     activeTab === 'all' 
-                      ? 'text-white bg-sky-500' 
+                      ? 'text-white bg-blue-600 shadow-sm' 
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-main)]'
                   }`}
                 >
-                  <RadioIcon size={14} />
+                  <SourceIcon size={14} />
                   <span>{translations.common.stations}</span>
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
-                    {stations.length}
+                    {activeTabStations.length}
                   </span>
                 </button>
                 <button
                   onClick={() => setActiveTab('favorites')}
                   className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-xs font-black transition-all relative ${
                     activeTab === 'favorites' 
-                      ? 'text-white bg-sky-500' 
+                      ? 'text-white bg-blue-600 shadow-sm' 
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-main)]'
                   }`}
                 >
                   <Heart size={14} />
                   <span>{translations.common.favorites}</span>
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${activeTab === 'favorites' ? 'bg-white/20 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
-                    {radioFavorites.length}
+                    {favCount}
                   </span>
                 </button>
               </div>
@@ -1105,7 +1258,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               {activeTab === 'favorites' ? (
                 <section>
                   <div className={ui.cardGrid}>
-                    {sortedStations.filter(s => radioFavorites.includes(s.id)).map(station => (
+                    {sortedStations.filter(s => isFav(s.id)).map(station => (
                       <RadioCard 
                         key={station.id} 
                         station={station} 
@@ -1114,13 +1267,13 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                         isConnecting={isConnecting && currentStation?.id === station.id}
                         isFavorite={true}
                         onPlay={() => handlePlayStation(station)}
-                        onFavorite={() => toggleRadioFavorite(station.id)}
+                        onFavorite={() => toggleFav(station)}
                       />
                     ))}
                   </div>
-                  {radioFavorites.length === 0 && (
+                  {favCount === 0 && (
                     <div className="flex flex-col items-center justify-center py-16 text-[var(--text-muted)] border border-dashed border-[var(--border-color)] rounded-3xl p-6 text-center max-w-md mx-auto mt-4">
-                      <Heart size={32} className="text-red-500/40 mb-3" />
+                      <Heart size={32} className="text-blue-500/40 mb-3" />
                       <p className="text-sm font-semibold text-[var(--text-main)] mb-1">{translations.common.favoritesEmpty}</p>
                       <p className="text-xs text-[var(--text-muted)] max-w-[280px]">
                         {translations.common.noFavoriteStations}
@@ -1138,9 +1291,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                         currentStationId={currentStation?.id}
                         isPlaying={isPlaying}
                         isConnecting={isConnecting && currentStation?.id === station.id}
-                        isFavorite={radioFavorites.includes(station.id)}
+                        isFavorite={isFav(station.id)}
                         onPlay={() => handlePlayStation(station)}
-                        onFavorite={() => toggleRadioFavorite(station.id)}
+                        onFavorite={() => toggleFav(station)}
                       />
                     ))}
                   </div>
@@ -1150,8 +1303,6 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           )}
         </div>
       </div>
-
-
 
       {/* Desktop & Tablet Bottom Pinned Console + Docked Stations Tray (md:) */}
       <div className={ui.desktopPlayerBar}>
@@ -1166,12 +1317,33 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               className={ui.sectionBand}
             >
               <div className={ui.infoBar}>
-                <div className="flex items-center gap-2">
-                  <RadioIcon size={15} className="text-blue-500" />
-                  <span className="font-bold text-[var(--text-main)] text-xs">{translations.common.stationList}</span>
-                  <span className={ui.monoXs}>
-                    {fmt(translations.radio.stations2, { count: sortedStations.length })}
-                  </span>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5">
+                    <SourceIcon size={15} className="text-blue-500" />
+                    <span className="font-bold text-[var(--text-main)] text-xs">{source === 'world' ? translations.worldRadio.internationalStations : translations.common.radioStations}</span>
+                    <span className={ui.monoXs}>
+                      ({sortedStations.length})
+                    </span>
+                  </div>
+
+                  {/* Genre Quick Filter Buttons */}
+          {source === 'world' && (
+                  <div className="hidden xl:flex items-center gap-1.5 pl-3 border-l border-[var(--border-color)]/40 overflow-x-auto">
+                    {WORLD_GENRES.slice(0, 7).map((genre) => (
+                      <button
+                        key={genre.id}
+                        onClick={() => setSelectedGenre(genre.id)}
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-all shrink-0 ${
+                          selectedGenre === genre.id
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-color)]/40'
+                        }`}
+                      >
+                        {genreLabel(genre.id)}
+                      </button>
+                    ))}
+                  </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -1255,8 +1427,11 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                           <span className="text-[10px] font-bold text-emerald-500 font-mono">
                             FM {stationFreq.toFixed(1)}
                           </span>
-                          {radioFavorites.includes(station.id) && (
-                            <Heart size={10} className="text-red-500 fill-current" />
+                          <span className="text-[9px] text-[var(--text-muted)] truncate">
+                            {station.country}
+                          </span>
+                          {isFav(station.id) && (
+                            <Heart size={10} className="text-red-500 fill-current shrink-0" />
                           )}
                         </div>
                       </div>
@@ -1265,16 +1440,16 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleRadioFavorite(station.id);
+                          toggleFav(station);
                         }}
                         className={`p-1.5 rounded-lg transition-colors shrink-0 ${
-                          radioFavorites.includes(station.id)
+                          isFav(station.id)
                             ? 'text-red-500 bg-red-500/10'
                             : 'opacity-0 group-hover:opacity-100 text-[var(--text-muted)] hover:text-red-500'
                         }`}
-                        title={radioFavorites.includes(station.id) ? getTranslations().common.removeFavorites : getTranslations().common.addFavorites}
+                        title={isFav(station.id) ? getTranslations().common.removeFavorites : getTranslations().common.addFavorites}
                       >
-                        <Heart size={14} fill={radioFavorites.includes(station.id) ? "currentColor" : "none"} />
+                        <Heart size={14} fill={isFav(station.id) ? "currentColor" : "none"} />
                       </button>
                     </div>
                   );
@@ -1306,7 +1481,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   className="border-none"
                 />
               ) : (
-                <RadioIcon size={22} className="text-[var(--text-muted)]" />
+                <SourceIcon size={22} className="text-[var(--text-muted)]" />
               )}
             </div>
 
@@ -1321,7 +1496,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                       FM {getStationFrequency(currentStation).toFixed(1)}
                     </span>
                     <span className="text-[10px] text-[var(--text-muted)] truncate">
-                      · {currentStation.description || translations.common.georgianRadio}
+                      · {genreOf(currentStation) || currentStation.country}
                     </span>
                   </>
                 ) : (
@@ -1334,15 +1509,15 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
             {currentStation && (
               <button
-                onClick={() => toggleRadioFavorite(currentStation.id)}
+                onClick={() => toggleFav(currentStation)}
                 className={`p-2 rounded-xl transition-all shrink-0 ${
-                  radioFavorites.includes(currentStation.id)
+                  isFav(currentStation.id)
                     ? 'text-red-500 hover:bg-red-500/10'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
                 }`}
-                title={radioFavorites.includes(currentStation.id) ? translations.common.removeFavorites : translations.common.addFavorites}
+                title={isFav(currentStation.id) ? translations.common.removeFavorites : translations.common.addFavorites}
               >
-                <Heart size={18} fill={radioFavorites.includes(currentStation.id) ? "currentColor" : "none"} />
+                <Heart size={18} fill={isFav(currentStation.id) ? "currentColor" : "none"} />
               </button>
             )}
           </div>
@@ -1456,7 +1631,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                             }}
                             className={`px-2 py-1.5 rounded-lg text-xs font-bold transition-all ${
                               isSelected
-                                ? 'bg-blue-500 text-white shadow-sm'
+                                ? 'bg-blue-600 text-white shadow-sm'
                                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
                             }`}
                           >
@@ -1498,7 +1673,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   max="100"
                   value={volume}
                   onChange={(e) => setVolume(Number(e.target.value))}
-                  className="w-full h-1 bg-[var(--bg-main)] rounded-lg appearance-none cursor-pointer accent-blue-500"
+                  className="w-full h-1 bg-[var(--bg-main)] rounded-lg appearance-none cursor-pointer accent-blue-600"
                 />
               </div>
             </div>
@@ -1508,12 +1683,12 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               onClick={() => setIsDesktopStationsOpen(!isDesktopStationsOpen)}
               className={`p-2 rounded-xl transition-all relative flex items-center gap-1.5 ${
                 isDesktopStationsOpen
-                  ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
               }`}
               title={isDesktopStationsOpen ? translations.common.collapseList : translations.common.stationList}
             >
-              <RadioIcon size={18} />
+              <SourceIcon size={18} />
               <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isDesktopStationsOpen ? 'bg-white/20 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
                 {sortedStations.length}
               </span>
@@ -1523,17 +1698,17 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       </div>
 
       <CarMode
-        currentTitle={currentStation ? currentStation.name : (translations.radio.noRadioSelected)}
-        currentArtist={currentStation ? (currentStation.description || translations.common.onlineRadio) : translations.common.georgianRadio}
+        currentTitle={currentStation ? currentStation.name : (source === 'world' ? translations.common.internationalRadio : translations.radio.noRadioSelected)}
+        currentArtist={currentStation ? (currentStation.description || translations.common.onlineRadio) : source === 'world' ? translations.worldRadio.internationalSpanish : translations.common.georgianRadio}
         onPlayToggle={() => {
           if (currentStation) {
             handlePlayStation(currentStation);
           } else if (carRadioStations.length > 0) {
-            handlePlayStation(carRadioStations[0]);
+            handlePlayStation(carRadioStations[0] as any);
           }
         }}
-        onNext={playNextCarStation}
-        onPrev={playPrevCarStation}
+        onNext={playNextStation}
+        onPrev={playPrevStation}
         radioStations={carRadioStations}
         currentStationId={currentStation?.id}
         onSelectRadioStation={(station) => handlePlayStation(station)}
@@ -1548,18 +1723,18 @@ const AnimatedRadioIcon: React.FC<{ isPlaying?: boolean; size?: number }> = ({ i
     <div className="relative flex items-center justify-center shrink-0 overflow-hidden" style={{ width: size, height: size }}>
       <svg
         viewBox="0 0 100 100"
-        className="w-full h-full text-gray-400 dark:text-gray-500"
+        className="w-full h-full text-blue-400 dark:text-blue-500"
         fill="none"
         stroke="currentColor"
         strokeWidth="6"
         strokeLinecap="round"
       >
-        {/* Central gray circle/dot */}
+        {/* Central circle/dot */}
         <motion.circle 
           cx="50" 
           cy="50" 
           r="8" 
-          className="fill-current text-gray-400 dark:text-gray-500" 
+          className="fill-current text-blue-400 dark:text-blue-500" 
           stroke="none"
           animate={{
             opacity: isPlaying ? [0.4, 1, 0.4] : [0.6, 0.6, 0.6]
@@ -1666,7 +1841,7 @@ const StationLogo: React.FC<{
 };
 
 const RadioCard: React.FC<{
-  station: RadioStation;
+  station: RadioItem;
   currentStationId?: string;
   isPlaying: boolean;
   isConnecting: boolean;
@@ -1674,7 +1849,6 @@ const RadioCard: React.FC<{
   onPlay: () => void;
   onFavorite: () => void;
 }> = ({ station, currentStationId, isPlaying, isConnecting, isFavorite, onPlay, onFavorite }) => {
-  const tr = useT();
   const isCurrent = currentStationId === station.id;
 
   return (
@@ -1706,8 +1880,15 @@ const RadioCard: React.FC<{
       </div>
 
       <div className="flex-1 min-w-0">
-        <h3 className="font-bold text-[var(--text-main)] truncate text-base leading-tight">{station.name}</h3>
-        <p className="text-[var(--text-muted)] text-xs mt-1 line-clamp-1">{station.description || tr.common.georgianRadio}</p>
+        <div className="flex items-center gap-2 mb-1">
+          <h3 className="font-bold text-[var(--text-main)] truncate text-base leading-tight">{station.name}</h3>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md shrink-0">
+            {genreOf(station)}
+          </span>
+          {station.genre && <p className="text-[var(--text-muted)] text-xs truncate">{station.description}</p>}
+        </div>
       </div>
 
       <div className="flex flex-col items-center gap-2 shrink-0">
@@ -1720,7 +1901,7 @@ const RadioCard: React.FC<{
         >
           <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
         </button>
-        <div className={`p-2.5 rounded-full ${isCurrent ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'bg-[var(--bg-main)] text-[var(--text-muted)] opacity-0 group-hover:opacity-100 flex items-center justify-center'}`}>
+        <div className={`p-2.5 rounded-full ${isCurrent ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30' : 'bg-[var(--bg-main)] text-[var(--text-muted)] opacity-0 group-hover:opacity-100 flex items-center justify-center'}`}>
           {isCurrent && isConnecting ? (
             <div className={ui.spinner} />
           ) : isCurrent && isPlaying ? (

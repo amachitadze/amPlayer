@@ -57,7 +57,8 @@ export const CarMode: React.FC<CarModeProps> = ({
     let baseList = radioStations && radioStations.length > 0 
       ? radioStations 
       : (appMode === 'world_radio' ? WORLD_RADIO_STATIONS : GEORGIAN_RADIO_STATIONS);
-    const favIds = appMode === 'world_radio' ? (worldRadioFavorites || []) : (radioFavorites || []);
+    // ფავორიტები ორივე რადიო-ტაბისთვის საერთოა
+    const favIds = [...(radioFavorites || []), ...(worldRadioFavorites || [])];
     if (favIds.length > 0) {
       const favs = baseList.filter(s => favIds.includes(s.id));
       if (favs.length > 0) return favs;
@@ -254,9 +255,7 @@ export const CarMode: React.FC<CarModeProps> = ({
                 {(appMode === 'radio' || appMode === 'world_radio') && (
                   <>
                     {carRadioStations.map((station) => {
-                      const isFav = appMode === 'world_radio'
-                        ? (worldRadioFavorites || []).includes(station.id)
-                        : (radioFavorites || []).includes(station.id);
+                      const isFav = (worldRadioFavorites || []).includes(station.id) || (radioFavorites || []).includes(station.id);
                       return (
                         <button
                           key={station.id}
