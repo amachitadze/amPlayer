@@ -1,9 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { ka } from '../locales/ka';
-import { es } from '../locales/es';
+import { Language,DEFAULT_LANGUAGE,getTranslations } from '../locales';
 import { STORAGE_KEY } from '../config';
-import { Podcast, PodcastEpisode } from '../types/podcast';
+import { Podcast,PodcastEpisode } from '../types/podcast';
 
 // Bulletproof circular-safe serializer that strips any DOM nodes, Fiber nodes, Events, or non-serializable objects
 export function safeJsonStringify(data: any): string {
@@ -139,7 +138,7 @@ const safePersistStorage = {
 /**
  * ტიპების განსაზღვრა
  */
-export type Language = 'ka' | 'es';
+export type { Language };
 export type Theme = 'light' | 'dark' | 'retro' | 'cyberpunk';
 export type AppMode = 'selection' | 'youtube' | 'radio' | 'local' | 'world_radio' | 'podcast' | 'youtube_search';
 
@@ -300,7 +299,6 @@ interface AppState {
   toggleWorldRadioFavorite: (stationId: string) => void;
   
   // თარგმანების დამხმარე ფუნქცია
-  t: () => typeof ka;
 }
 
 function mergePodcastEpisodes(existingEpisodes: PodcastEpisode[] = [], incomingEpisodes: PodcastEpisode[] = []): PodcastEpisode[] {
@@ -344,7 +342,7 @@ function mergePodcastEpisodes(existingEpisodes: PodcastEpisode[] = [], incomingE
 export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
-      language: 'ka',
+      language: DEFAULT_LANGUAGE as Language,
       theme: 'light',
       playlists: [],
       localPlaylists: [],
@@ -614,12 +612,12 @@ export const useStore = create<AppState>()(
           const mergedEpisodes = mergePodcastEpisodes(existing.episodes, incomingEpisodes);
           const updatedPodcast: Podcast = {
             id: String(podcast.id),
-            title: String(podcast.title || existing.title || 'პოდკასტი'),
+            title: String(podcast.title || existing.title || getTranslations().podcastDefaults.title),
             author: String(podcast.author || existing.author || ''),
             description: String(podcast.description || existing.description || ''),
             artwork: String(podcast.artwork || existing.artwork || ''),
             feedUrl: String(podcast.feedUrl || existing.feedUrl || ''),
-            category: String(podcast.category || existing.category || 'ზოგადი'),
+            category: String(podcast.category || existing.category || getTranslations().podcastDefaults.category),
             episodesCount: mergedEpisodes.length,
             lastUpdated: typeof podcast.lastUpdated === 'number' ? podcast.lastUpdated : Date.now(),
             sourceType: (podcast.sourceType === 'youtube' || existing.sourceType === 'youtube' ? 'youtube' : 'rss') as 'youtube' | 'rss',
@@ -632,12 +630,12 @@ export const useStore = create<AppState>()(
 
         const cleanPodcast: Podcast = {
           id: String(podcast.id),
-          title: String(podcast.title || 'პოდკასტი'),
+          title: String(podcast.title || getTranslations().podcastDefaults.title),
           author: String(podcast.author || ''),
           description: String(podcast.description || ''),
           artwork: String(podcast.artwork || ''),
           feedUrl: String(podcast.feedUrl || ''),
-          category: String(podcast.category || 'ზოგადი'),
+          category: String(podcast.category || getTranslations().podcastDefaults.category),
           episodesCount: incomingEpisodes.length,
           lastUpdated: typeof podcast.lastUpdated === 'number' ? podcast.lastUpdated : Date.now(),
           sourceType: (podcast.sourceType === 'youtube' ? 'youtube' : 'rss') as 'youtube' | 'rss',
@@ -678,12 +676,12 @@ export const useStore = create<AppState>()(
 
         const cleanPodcast: Podcast = {
           id: String(podcast.id),
-          title: String(podcast.title || existing?.title || 'პოდკასტი'),
+          title: String(podcast.title || existing?.title || getTranslations().podcastDefaults.title),
           author: String(podcast.author || existing?.author || ''),
           description: String(podcast.description || existing?.description || ''),
           artwork: String(podcast.artwork || existing?.artwork || ''),
           feedUrl: String(podcast.feedUrl || existing?.feedUrl || ''),
-          category: String(podcast.category || existing?.category || 'ზოგადი'),
+          category: String(podcast.category || existing?.category || getTranslations().podcastDefaults.category),
           episodesCount: mergedEpisodes.length,
           lastUpdated: typeof podcast.lastUpdated === 'number' ? podcast.lastUpdated : Date.now(),
           sourceType: podcast.sourceType === 'youtube' || existing?.sourceType === 'youtube' ? 'youtube' : 'rss',
@@ -836,11 +834,6 @@ export const useStore = create<AppState>()(
           return { worldRadioFavorites: [stationId, ...(state.worldRadioFavorites || [])] };
         }
       }),
-
-      t: () => {
-        const lang = get().language;
-        return lang === 'ka' ? ka : es;
-      }
     }),
     {
       name: STORAGE_KEY,

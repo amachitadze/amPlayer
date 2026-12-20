@@ -65,6 +65,20 @@ export function cn(...inputs: any[]) {
 /**
  * Safe MediaSession helper to avoid 'Illegal constructor' errors in sandboxed iframes
  */
+import { nativeSetPlaying, nativeUpdateMetadata, registerNativeHandler } from './nativeBridge';
+
+/**
+ * მიმდინარე დაკვრის მდგომარეობა: ბრაუზერის Media Session + Android აპის შეტყობინება
+ */
+export function setSafePlaybackState(isPlaying: boolean) {
+  try {
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+    }
+  } catch { /* იგნორირება */ }
+  nativeSetPlaying(isPlaying);
+}
+
 export function setSafeMediaSession(options: {
   title?: string;
   artist?: string;

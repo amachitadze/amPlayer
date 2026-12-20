@@ -1,21 +1,31 @@
 {
-  "name": "YT Player",
-  "short_name": "YT Player",
-  "start_url": "./",
+  "id": "/",
+  "name": "AvMa Play",
+  "short_name": "AvMa Play",
+  "description": "მულტი-პლეიერი: YouTube, რადიო, პოდკასტები, ლოკალური ფაილები",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
+  "lang": "ka",
   "background_color": "#f7f9fa",
   "theme_color": "#fdc202",
+  "categories": [
+    "music",
+    "entertainment"
+  ],
   "icons": [
     {
       "src": "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "share_target": {

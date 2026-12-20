@@ -5,22 +5,23 @@ export interface WorldRadioStation {
   logo: string;
   description: string;
   genre: 'spanish' | 'latino' | 'jazz' | 'electronic' | 'rock' | 'lofi' | 'retro' | 'classical' | 'ambient';
-  genreLabel: string;
   country: string;
 }
 
+/** ჟანრების სახელები ენის ფაილშია: tr.genres[id] */
 export const WORLD_GENRES = [
-  { id: 'all', label: 'ყველა ჟანრი', icon: '🌍' },
-  { id: 'spanish', label: 'ესპანური', icon: '🇪🇸' },
-  { id: 'latino', label: 'ლათინო', icon: '💃' },
-  { id: 'jazz', label: 'Jazz & Blues', icon: '🎷' },
-  { id: 'electronic', label: 'Deep House / Dance', icon: '🎧' },
-  { id: 'rock', label: 'Rock Classics', icon: '🎸' },
-  { id: 'lofi', label: 'Lo-Fi & Chill', icon: '☕' },
-  { id: 'retro', label: '80s / 90s Retro', icon: '📻' },
-  { id: 'classical', label: 'კლასიკური', icon: '🎻' },
-  { id: 'ambient', label: 'Ambient & Relax', icon: '🌿' },
+  { id: 'all', icon: '🌍' },
+  { id: 'spanish', icon: '🇪🇸' },
+  { id: 'latino', icon: '💃' },
+  { id: 'jazz', icon: '🎷' },
+  { id: 'electronic', icon: '🎧' },
+  { id: 'rock', icon: '🎸' },
+  { id: 'lofi', icon: '☕' },
+  { id: 'retro', icon: '📻' },
+  { id: 'classical', icon: '🎻' },
+  { id: 'ambient', icon: '🌿' },
 ] as const;
+export type WorldGenreId = (typeof WORLD_GENRES)[number]['id'];
 
 export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
   // --- SPANISH (ესპანური რადიოები) ---
@@ -31,7 +32,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://los40es00.epimg.net/iconos/v1.x/v1.0/touch-apple.png',
     description: 'FM 93.9 • Pop & Top 40 España',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -41,7 +41,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cadenaser00.epimg.net/favicon.png',
     description: 'FM 105.4 • Noticias y Cultura España',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -51,7 +50,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://www.cadenadial.com/wp-content/uploads/2024/03/cropped-512x512_favicon_dial-180x180.png',
     description: 'FM 91.7 • La Mejor Música en Español',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -61,7 +59,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://los40es00.epimg.net/estaticos/recursosgraficos/v1/img/app/los40_192.png',
     description: 'FM 89.0 • Los Grandes Éxitos',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -71,7 +68,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://recursosweb.prisaradio.com/fotos/original/010002753887.png',
     description: 'FM 92.2 • Electronic & Dance España',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -81,7 +77,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://static.mytuner.mobi/media/tvos_radios/hp9JgkDT82.png',
     description: 'FM 92.4 • Música Española & Flamenco',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -91,7 +86,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/8/388.png',
     description: 'FM 102.7 • Lo Mejor de los 80 y 90',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -101,7 +95,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/7/387.png',
     description: 'FM 98.0 • Noticias y Entretenimiento',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -111,7 +104,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://e00-marca.uecdn.es/favicon.ico',
     description: 'FM 94.2 • El Deporte Que Se Escucha',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -121,7 +113,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/5/43925.png',
     description: 'FM 101.4 • Éxitos Románticos y Pop 80s',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
   {
@@ -131,7 +122,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cafedelmar.com/apple-touch-icon.png',
     description: 'FM 104.2 • Sunset Lounge & Balearic Beats',
     genre: 'spanish',
-    genreLabel: 'ესპანური',
     country: 'Spain'
   },
 
@@ -143,7 +133,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://los40es00.epimg.net/iconos/v1.x/v1.0/promos/promo_og_los40.png',
     description: 'FM 96.0 • Reggaeton & Dembow Latino',
     genre: 'latino',
-    genreLabel: 'ლათინო',
     country: 'International'
   },
   {
@@ -153,7 +142,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/8/73408.png',
     description: 'FM 98.4 • Puro Reggaeton y Flow Urbano',
     genre: 'latino',
-    genreLabel: 'ლათინო',
     country: 'Puerto Rico'
   },
   {
@@ -163,7 +151,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://yt3.ggpht.com/ytc/AAUvwnjGCqHNgRIXL-qgnm4HKlYyXS_1Yy-ctciPKLMI=s900-c-k-c0x00ffffff-no-rj',
     description: 'FM 97.8 • Salsa, Merengue y Cumbia',
     genre: 'latino',
-    genreLabel: 'ლათინო',
     country: 'Mexico'
   },
   {
@@ -173,7 +160,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://mixradio.co/icon?b8748d2f62517688',
     description: 'FM 89.9 • Reggaeton, Bachata & Urbano',
     genre: 'latino',
-    genreLabel: 'ლათინო',
     country: 'Colombia'
   },
   {
@@ -183,7 +169,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://olimpicastereo.com.co/wp-content/uploads/2019/12/Logo_olimpica_stereologo.png',
     description: 'FM 104.9 • Salsa Brava, Vallenato y Merengue',
     genre: 'latino',
-    genreLabel: 'ლათინო',
     country: 'Colombia'
   },
   {
@@ -193,7 +178,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/2/78642.png',
     description: 'FM 94.6 • Romeo Santos, Aventura & Bachata',
     genre: 'latino',
-    genreLabel: 'ლათინო',
     country: 'Dominican Republic'
   },
   {
@@ -203,7 +187,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/5/24105.png',
     description: 'FM 101.2 • Salsa Dura, Mambo & Guaguanco',
     genre: 'latino',
-    genreLabel: 'ლათინო',
     country: 'Puerto Rico'
   },
 
@@ -215,7 +198,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/8/708.png',
     description: 'FM 89.2 • Pure Jazz, Soul & Swing',
     genre: 'jazz',
-    genreLabel: 'Jazz & Blues',
     country: 'Switzerland'
   },
   {
@@ -225,7 +207,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/2/312.png',
     description: 'FM 90.8 • Classic Jazz & Bebop',
     genre: 'jazz',
-    genreLabel: 'Jazz & Blues',
     country: 'France'
   },
   {
@@ -235,7 +216,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/5/24105.png',
     description: 'FM 93.4 • Delta Blues & Chicago Blues',
     genre: 'jazz',
-    genreLabel: 'Jazz & Blues',
     country: 'USA'
   },
   {
@@ -245,7 +225,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/sonicuniverse120.jpg',
     description: 'FM 95.8 • NuJazz & Avant-Garde',
     genre: 'jazz',
-    genreLabel: 'Jazz & Blues',
     country: 'USA'
   },
 
@@ -257,7 +236,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/groovesalad120.png',
     description: 'FM 98.2 • A Nicely Chilled Plate of Ambient',
     genre: 'lofi',
-    genreLabel: 'Lo-Fi & Chill',
     country: 'USA'
   },
   {
@@ -267,7 +245,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/secretagent120.jpg',
     description: 'FM 97.4 • Spy Soundtrack & Lounge Chill',
     genre: 'lofi',
-    genreLabel: 'Lo-Fi & Chill',
     country: 'USA'
   },
   {
@@ -277,7 +254,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/4/27844.png',
     description: 'FM 96.7 • Relaxing Beats & Downtempo',
     genre: 'lofi',
-    genreLabel: 'Lo-Fi & Chill',
     country: 'Germany'
   },
   {
@@ -287,7 +263,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/2/60722.png',
     description: 'FM 100.4 • Sunset Melodies & Acoustic',
     genre: 'lofi',
-    genreLabel: 'Lo-Fi & Chill',
     country: 'Austria'
   },
 
@@ -299,7 +274,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/blender120.png',
     description: 'FM 106.1 • Deep-House & Downtempo Groove',
     genre: 'electronic',
-    genreLabel: 'Deep House',
     country: 'USA'
   },
   {
@@ -309,7 +283,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://perfect-radio.com/____impro/1/onewebmedia/Logo%20Perfect%20Deephouse.jpg?etag=W%2F%22847e5-619665ca%22&sourceContentType=image%2Fjpeg&ignoreAspectRatio&resize=355%2B372&extract=0%2B0%2B354%2B372&quality=85',
     description: 'FM 103.5 • Tropical & Vocal Deep House',
     genre: 'electronic',
-    genreLabel: 'Deep House',
     country: 'Spain'
   },
   {
@@ -319,7 +292,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/3/1323.png',
     description: 'FM 104.9 • Electronic Dance Music',
     genre: 'electronic',
-    genreLabel: 'Deep House',
     country: 'Germany'
   },
   {
@@ -329,7 +301,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/2/78642.png',
     description: 'FM 101.8 • Underground Club & House',
     genre: 'electronic',
-    genreLabel: 'Deep House',
     country: 'UK'
   },
   {
@@ -339,7 +310,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/defcon120.png',
     description: 'FM 99.8 • Electronic Hacking Vibes',
     genre: 'electronic',
-    genreLabel: 'Deep House',
     country: 'USA'
   },
 
@@ -351,7 +321,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/indiepop120.png',
     description: 'FM 97.1 • New and Classic Indie Rock',
     genre: 'rock',
-    genreLabel: 'Rock',
     country: 'USA'
   },
   {
@@ -361,7 +330,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/1/701.png',
     description: 'FM 104.5 • Style Rock & Alternative',
     genre: 'rock',
-    genreLabel: 'Rock',
     country: 'Italy'
   },
   {
@@ -371,7 +339,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/seventies120.jpg',
     description: 'FM 102.1 • Classic 70s Vinyl Rock',
     genre: 'rock',
-    genreLabel: 'Rock',
     country: 'USA'
   },
   {
@@ -381,7 +348,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/9/1379.png',
     description: 'FM 95.3 • Led Zeppelin, Queen, AC/DC',
     genre: 'rock',
-    genreLabel: 'Rock',
     country: 'Spain'
   },
 
@@ -393,7 +359,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/6/216.png',
     description: 'FM 88.8 • Synthwave, Pop & Disco 80s',
     genre: 'retro',
-    genreLabel: '80s / 90s Retro',
     country: 'International'
   },
   {
@@ -403,7 +368,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/u80s-120.png',
     description: 'FM 91.2 • Synthpop, New Wave & Post-Punk',
     genre: 'retro',
-    genreLabel: '80s / 90s Retro',
     country: 'USA'
   },
   {
@@ -413,7 +377,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/7/127.png',
     description: 'FM 90.1 • 80s Italo & European Synth',
     genre: 'retro',
-    genreLabel: '80s / 90s Retro',
     country: 'Italy'
   },
 
@@ -425,7 +388,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/9/709.png',
     description: 'FM 99.1 • Symphony, Mozart, Chopin',
     genre: 'classical',
-    genreLabel: 'კლასიკური',
     country: 'Switzerland'
   },
   {
@@ -435,7 +397,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/7/57.png',
     description: 'FM 100.0 • The World’s Greatest Music',
     genre: 'classical',
-    genreLabel: 'კლასიკური',
     country: 'UK'
   },
   {
@@ -445,7 +406,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/thistle120.png',
     description: 'FM 94.8 • Celtic & Classical Folk',
     genre: 'classical',
-    genreLabel: 'კლასიკური',
     country: 'USA'
   },
   {
@@ -455,7 +415,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/9/1379.png',
     description: 'FM 102.8 • Beethoven, Bach & Vivaldi',
     genre: 'classical',
-    genreLabel: 'კლასიკური',
     country: 'Germany'
   },
 
@@ -467,7 +426,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/dronezone120.jpg',
     description: 'FM 107.5 • Atmospheric Ambient Space',
     genre: 'ambient',
-    genreLabel: 'Ambient & Relax',
     country: 'USA'
   },
   {
@@ -477,7 +435,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/spacestation120.jpg',
     description: 'FM 96.2 • Deep Space Electronics & Chill',
     genre: 'ambient',
-    genreLabel: 'Ambient & Relax',
     country: 'USA'
   },
   {
@@ -487,7 +444,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://somafm.com/img/deepspaceone120.jpg',
     description: 'FM 88.0 • Deep Ambient Meditation',
     genre: 'ambient',
-    genreLabel: 'Ambient & Relax',
     country: 'USA'
   },
   {
@@ -497,7 +453,6 @@ export const WORLD_RADIO_STATIONS: WorldRadioStation[] = [
     logo: 'https://cdn.onlineradiobox.com/img/logo/3/93853.png',
     description: 'FM 105.8 • Stress Relief & Calm Soundscapes',
     genre: 'ambient',
-    genreLabel: 'Ambient & Relax',
     country: 'Germany'
   }
 ];

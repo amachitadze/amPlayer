@@ -1,30 +1,29 @@
 import React from "react";
+import { useSleepCountdown } from '../hooks/useSleepCountdown';
 import { Logo } from "./Logo";
 import { useStore } from "../store/useStore";
 import {
-  Music,
-  Plus,
-  Settings as SettingsIcon,
-  Trash2,
-  Edit2,
-  X,
-  Heart,
-  GripVertical,
-  Library,
-  FolderHeart,
-  Clock,
-  Timer,
-  Youtube,
-  Search,
-  PanelLeftClose,
-  PanelLeftOpen,
+Music,
+Plus,
+Settings as SettingsIcon,
+Trash2,
+Edit2,
+X,
+Heart,
+GripVertical,
+Library,
+FolderHeart,Youtube,
+Search,
+PanelLeftClose,
+PanelLeftOpen
 } from "lucide-react";
 import {
-  motion,
-  AnimatePresence,
-  Reorder,
-  useDragControls,
+motion,
+AnimatePresence,
+Reorder,
+useDragControls,
 } from "motion/react";
+import { useT } from '../locales';
 
 interface PlaylistItemProps {
   playlist: any;
@@ -205,14 +204,13 @@ export const Sidebar = ({
     setAppMode,
     isSidebarCollapsed,
     toggleSidebarCollapsed,
-    t,
     sleepTimerEndTime,
     setSleepTimer,
     youtubeAuth,
     setYoutubeVideoId,
     setIsPlaying,
   } = useStore();
-  const translations = t();
+  const translations = useT();
 
   const isLocal = appMode === "local";
   const activePlaylists = isLocal ? localPlaylists : playlists;
@@ -247,8 +245,6 @@ export const Sidebar = ({
     }
   };
 
-  const [remainingTime, setRemainingTime] = React.useState<string | null>(null);
-
   const [editingPlaylistId, setEditingPlaylistId] = React.useState<
     string | null
   >(null);
@@ -276,27 +272,7 @@ export const Sidebar = ({
     return () => document.removeEventListener("click", handleClickOutside);
   }, []);
 
-  React.useEffect(() => {
-    if (!sleepTimerEndTime) {
-      setRemainingTime(null);
-      return;
-    }
-
-    const updateTimer = () => {
-      const diff = sleepTimerEndTime - Date.now();
-      if (diff <= 0) {
-        setRemainingTime(null);
-        return;
-      }
-      const mins = Math.floor(diff / 1000 / 60);
-      const secs = Math.floor((diff / 1000) % 60);
-      setRemainingTime(`${mins}:${secs.toString().padStart(2, "0")}`);
-    };
-
-    updateTimer();
-    const interval = setInterval(updateTimer, 1000);
-    return () => clearInterval(interval);
-  }, [sleepTimerEndTime]);
+  const remainingTime = useSleepCountdown(sleepTimerEndTime);
 
   return (
     <>
@@ -336,7 +312,7 @@ export const Sidebar = ({
                 <button
                   onClick={toggleSidebarCollapsed}
                   className="hidden lg:flex p-2 hover:bg-[var(--card-hover)] rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                  title="მენიუს დაკეცვა"
+                  title={translations.sidebar.collapseMenu}
                 >
                   <PanelLeftClose size={18} />
                 </button>
@@ -353,7 +329,7 @@ export const Sidebar = ({
               <button
                 onClick={toggleSidebarCollapsed}
                 className="p-2 hover:bg-[var(--card-hover)] rounded-xl text-[var(--text-muted)] hover:text-primary-500 transition-colors"
-                title="მენიუს გაშლა"
+                title={translations.sidebar.expandMenu}
               >
                 <PanelLeftOpen size={20} />
               </button>
@@ -371,14 +347,14 @@ export const Sidebar = ({
             className={`w-full flex items-center ${
               isSidebarCollapsed ? "justify-center p-2.5 h-[48px]" : "p-3 h-[50px]"
             } rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/20 transition-all cursor-pointer group select-none`}
-            title="YouTube ძიება"
+            title={translations.common.youtubeSearch}
           >
             <div className="p-1.5 rounded-lg bg-black/20 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
               <Search size={18} className="shrink-0" />
             </div>
             {!isSidebarCollapsed && (
               <span className="ml-3 font-bold text-sm tracking-tight truncate">
-                YouTube ძიება
+                {translations.common.youtubeSearch}
               </span>
             )}
           </button>
@@ -396,7 +372,7 @@ export const Sidebar = ({
                 ? "border-emerald-500/30 text-emerald-600 hover:border-emerald-500 hover:bg-emerald-50/10"
                 : "border-[var(--border-color)] text-[var(--text-muted)] hover:border-primary-500 hover:text-[var(--text-main)] hover:bg-primary-50/30"
             }`}
-            title={isLocal ? "Folder-ის დამატება" : translations.common.add}
+            title={isLocal ? translations.common.addFolder : translations.common.add}
           >
             <div
               className={`p-1.5 rounded-lg transition-all ${
@@ -409,7 +385,7 @@ export const Sidebar = ({
             </div>
             {!isSidebarCollapsed && (
               <span className="ml-3 font-bold text-sm tracking-tight truncate">
-                {isLocal ? "Folder-ის დამატება" : translations.common.add}
+                {isLocal ? translations.common.addFolder : translations.common.add}
               </span>
             )}
           </button>
@@ -428,7 +404,7 @@ export const Sidebar = ({
                 </span>
               </div>
               <span className="text-[10px] text-emerald-500 font-bold px-1.5 py-0.5 bg-emerald-500/10 rounded-md shrink-0">
-                დაკავშირებულია
+                {translations.sidebar.connected}
               </span>
             </div>
           )}
@@ -438,7 +414,7 @@ export const Sidebar = ({
               <div className="px-2 h-[24px] py-[3px] uppercase tracking-[0.2em] mb-1 flex items-center justify-between">
                 <span className="text-[10px] font-black text-[var(--text-muted)]">
                   {isLocal
-                    ? "ლოკალური საქაღალდეები"
+                    ? translations.sidebar.localFolders
                     : translations.common.playlists}
                 </span>
               </div>

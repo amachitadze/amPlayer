@@ -1,15 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import { useState,useEffect,lazy,Suspense } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { Player } from './components/Player';
 import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
 import { InstallPrompt } from './components/InstallPrompt';
 import { LandingPage } from './components/LandingPage';
-import { RadioPage } from './components/RadioPage';
-import { WorldRadioPage } from './components/WorldRadioPage';
-import { PodcastPage } from './components/PodcastPage';
-import { YouTubeExplorerPage } from './components/YouTubeExplorerPage';
 import { useStore } from './store/useStore';
+
+const RadioPage = lazy(() => import('./components/RadioPage').then(m => ({ default: m.RadioPage })));
+const WorldRadioPage = lazy(() => import('./components/WorldRadioPage').then(m => ({ default: m.WorldRadioPage })));
+const PodcastPage = lazy(() => import('./components/PodcastPage').then(m => ({ default: m.PodcastPage })));
+const YouTubeExplorerPage = lazy(() => import('./components/YouTubeExplorerPage').then(m => ({ default: m.YouTubeExplorerPage })));
+
+const PageFallback = () => <div className="h-screen w-full bg-[var(--bg-main)]" />;
 
 /**
  * მთავარი აპლიკაციის კომპონენტი
@@ -97,7 +100,7 @@ export default function App() {
   if (appMode === 'radio') {
     return (
       <div className="h-screen w-full overflow-hidden">
-        <RadioPage onBack={() => setAppMode('selection')} />
+        <Suspense fallback={<PageFallback />}><RadioPage onBack={() => setAppMode('selection')} /></Suspense>
       </div>
     );
   }
@@ -105,7 +108,7 @@ export default function App() {
   if (appMode === 'world_radio') {
     return (
       <div className="h-screen w-full overflow-hidden">
-        <WorldRadioPage onBack={() => setAppMode('selection')} />
+        <Suspense fallback={<PageFallback />}><WorldRadioPage onBack={() => setAppMode('selection')} /></Suspense>
       </div>
     );
   }
@@ -113,7 +116,7 @@ export default function App() {
   if (appMode === 'podcast') {
     return (
       <div className="h-screen w-full overflow-hidden">
-        <PodcastPage onBack={() => setAppMode('selection')} />
+        <Suspense fallback={<PageFallback />}><PodcastPage onBack={() => setAppMode('selection')} /></Suspense>
       </div>
     );
   }
@@ -121,7 +124,7 @@ export default function App() {
   if (appMode === 'youtube_search') {
     return (
       <div className="h-screen w-full overflow-hidden">
-        <YouTubeExplorerPage onBack={() => setAppMode('youtube')} />
+        <Suspense fallback={<PageFallback />}><YouTubeExplorerPage onBack={() => setAppMode('youtube')} /></Suspense>
       </div>
     );
   }

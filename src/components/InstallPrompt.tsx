@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Download, X, Smartphone } from 'lucide-react';
+import { useEffect,useState } from 'react';
+import { motion,AnimatePresence } from 'motion/react';
+import { Download,X,Smartphone } from 'lucide-react';
 import { useUIStore } from '../store/useUIStore';
+import { useT } from '../locales';
 
 export const InstallPrompt = () => {
+  const tr = useT();
   const { deferredPrompt, setDeferredPrompt, isInstalled, setIsInstalled } = useUIStore();
   const [isVisible, setIsVisible] = useState(false);
 
@@ -69,9 +71,9 @@ export const InstallPrompt = () => {
             </div>
             
             <div className="flex-1">
-              <h4 className="text-sm font-black text-[var(--text-main)] mb-1 tracking-tight">დააინსტალირე avma play</h4>
+              <h4 className="text-sm font-black text-[var(--text-main)] mb-1 tracking-tight">{tr.installPrompt.installAvmaPlay}</h4>
               <p className="text-[10px] text-[var(--text-muted)] leading-relaxed mb-4">
-                გამოიყენე აპლიკაცია თქვენს მოწყობილობაში უფრო სწრაფად და კომფორტულად.
+                {tr.installPrompt.useAppDevice}
               </p>
               
               <button
@@ -79,7 +81,7 @@ export const InstallPrompt = () => {
                 className="w-full bg-primary-500 hover:bg-primary-400 text-black py-2.5 rounded-xl font-bold text-xs flex items-center justify-center space-x-2 transition-all active:scale-95 shadow-lg shadow-primary-500/10"
               >
                 <Download size={14} />
-                <span>ინსტალაცია</span>
+                <span>{tr.installPrompt.install}</span>
               </button>
             </div>
           </div>

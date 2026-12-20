@@ -1,16 +1,20 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React,{ useRef,useState,useEffect } from 'react';
+import { useSleepCountdown } from '../hooks/useSleepCountdown';
 import { Logo } from './Logo';
-import YouTube, { YouTubeProps } from 'react-youtube';
-import { useStore, safeJsonStringify } from '../store/useStore';
-import { 
-  Play, Pause, SkipBack, SkipForward, Shuffle, 
-  Menu, Eye, EyeOff, Heart, ListMusic, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, X, Clock, Timer, Music, Trash2, Car,
-  Search, Youtube, Volume2, VolumeX
+import YouTube,{ YouTubeProps } from 'react-youtube';
+import { useStore,safeJsonStringify } from '../store/useStore';
+import {
+Play,Pause,SkipBack,SkipForward,Shuffle,
+Menu,Eye,EyeOff,Heart,ListMusic,ChevronDown,ChevronLeft,ChevronRight,X,Clock,Timer,Music,Trash2,Car,
+Search,Youtube,Volume2,VolumeX
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { VinylRecord, DEFAULT_VINYL_IMAGES } from './VinylRecord';
+import { motion,AnimatePresence } from 'motion/react';
+import { VinylRecord,DEFAULT_VINYL_IMAGES } from './VinylRecord';
 import { CarMode } from './CarMode';
-import { setSafeMediaSession, clearSafeMediaSessionHandlers } from '../lib/utils';
+import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
+import { useT,getTranslations,fmt } from '../locales';
+import { ui } from '../styles/ui';
+import { formatTime } from '../lib/podcastParser';
 
 function createSilentAudioUrl(): string {
   try {
@@ -60,34 +64,13 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     sleepTimerEndTime, setSleepTimer,
     isCarModeOpen, setCarModeOpen,
     setAppMode,
-    setYoutubeExplorerQuery,
-    t 
+    setYoutubeExplorerQuery
   } = useStore();
-
-  const [remainingTime, setRemainingTime] = useState<string | null>(null);
   const [isSleepMenuOpen, setIsSleepMenuOpen] = useState(false);
 
-  useEffect(() => {
-    if (!sleepTimerEndTime) {
-      setRemainingTime(null);
-      return;
-    }
-    const update = () => {
-      const diff = sleepTimerEndTime - Date.now();
-      if (diff <= 0) {
-        setRemainingTime(null);
-        return;
-      }
-      const m = Math.floor(diff / 60000);
-      const s = Math.floor((diff % 60000) / 1000);
-      setRemainingTime(`${m}:${s.toString().padStart(2, '0')}`);
-    };
-    update();
-    const interval = setInterval(update, 1000);
-    return () => clearInterval(interval);
-  }, [sleepTimerEndTime]);
+  const remainingTime = useSleepCountdown(sleepTimerEndTime);
 
-  const translations = t();
+  const translations = useT();
   const playerRef = useRef<any>(null);
   const silentAudioRef = useRef<HTMLAudioElement | null>(null);
   const [silentAudioSrc] = useState<string>(() => createSilentAudioUrl());
@@ -261,12 +244,6 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     }
   };
 
-  const formatTime = (seconds: number) => {
-    if (isNaN(seconds) || !isFinite(seconds)) return "0:00";
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
 
   const lastForcedSkipVideoIdRef = useRef<string | null>(null);
   const bufferingCountRef = useRef<number>(0);
@@ -503,11 +480,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       }
     });
 
-    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator && navigator.mediaSession) {
-      try {
-        navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
-      } catch (e) {}
-    }
+    setSafePlaybackState(isPlaying);
 
     return () => {
       clearSafeMediaSessionHandlers(['play', 'pause', 'previoustrack', 'nexttrack']);
@@ -619,7 +592,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[var(--bg-main)] pt-[80px] lg:pt-6">
         <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
-          <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]">
+          <button onClick={onOpenMenu} className={ui.headerBtn}>
             <Menu size={24} />
           </button>
           <div className="flex-1 flex justify-center">
@@ -635,21 +608,21 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               {isSleepMenuOpen && (
                 <>
                   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSleepMenuOpen(false)} className="fixed inset-0 z-[100]" />
-                  <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="absolute right-0 mt-2 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden">
-                    <div className="px-3 py-2 border-b border-[var(--border-color)] mb-1">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">ავტო გათიშვა</span>
-                      {remainingTime && <p className="text-blue-500 text-xs font-bold mt-1">{remainingTime} დარჩა</p>}
+                  <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className={ui.popoverDown}>
+                    <div className={ui.menuHeading}>
+                      <span className={ui.labelXs}>{translations.common.sleepTimer}</span>
+                      {remainingTime && <p className="text-blue-500 text-xs font-bold mt-1">{fmt(translations.common.timeLeft, { remainingTime })}</p>}
                     </div>
                     <div className="space-y-1">
                       {[15, 30, 45, 60, 90, 120].map((mins) => (
                         <button key={mins} onClick={() => { setSleepTimer(mins); setIsSleepMenuOpen(false); }} className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group">
-                          <span className="text-sm font-bold text-[var(--text-main)]">{mins} წუთი</span>
+                          <span className={ui.textMainSm}>{fmt(getTranslations().common.minutes, { mins })}</span>
                           <Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" />
                         </button>
                       ))}
                       {sleepTimerEndTime && (
-                        <button onClick={() => { setSleepTimer(null); setIsSleepMenuOpen(false); }} className="w-full flex items-center justify-between px-3 py-2 hover:bg-red-500/10 text-red-500 rounded-xl transition-colors mt-2">
-                          <span className="text-sm font-bold">გაუქმება</span><X size={14} />
+                        <button onClick={() => { setSleepTimer(null); setIsSleepMenuOpen(false); }} className={ui.menuDangerItem}>
+                          <span className="text-sm font-bold">{translations.common.cancel}</span><X size={14} />
                         </button>
                       )}
                     </div>
@@ -670,7 +643,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             className="mt-4 px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center space-x-2 mx-auto min-h-[44px]"
           >
             <Search size={16} />
-            <span>YouTube-ზე ძიება და დამატება</span>
+            <span>{translations.youtubePlayer.searchAddYoutube}</span>
           </button>
         </div>
       </div>
@@ -688,14 +661,14 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         onTimeUpdate={handleAudioClockTick}
       />
       <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[260px] sm:pb-[310px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
-        <header className="absolute top-0 left-0 right-0 h-[60px] flex md:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
-          <button onClick={onOpenMenu} className="p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]"><Menu size={24} /></button>
+        <header className={ui.mobileHeader}>
+          <button onClick={onOpenMenu} className={ui.headerBtn}><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
           <div className="flex items-center space-x-1.5 pr-2">
             <button
               onClick={() => setAppMode('youtube_search')}
               className="p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-red-500 hover:text-red-600 min-h-[44px] min-w-[44px] flex items-center justify-center"
-              title="YouTube ძიება"
+              title={translations.common.youtubeSearch}
             >
               <Search size={22} />
             </button>
@@ -712,7 +685,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   <Clock size={22} />{remainingTime && <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse" />}
                 </div>
               </button>
-              <AnimatePresence>{isSleepMenuOpen && (<><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSleepMenuOpen(false)} className="fixed inset-0 z-[100]" /><motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="absolute right-0 mt-2 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden"><div className="px-3 py-2 border-b border-[var(--border-color)] mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">ავტო გათიშვა</span>{remainingTime && <p className="text-blue-500 text-xs font-bold mt-1">{remainingTime} დარჩა</p>}</div><div className="space-y-1">{[15,30,45,60,90,120].map((mins)=>(<button key={mins} onClick={()=>{setSleepTimer(mins);setIsSleepMenuOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group"><span className="text-sm font-bold text-[var(--text-main)]">{mins} წუთი</span><Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" /></button>))}{sleepTimerEndTime && (<button onClick={()=>{setSleepTimer(null);setIsSleepMenuOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 hover:bg-red-500/10 text-red-500 rounded-xl transition-colors mt-2"><span className="text-sm font-bold">გაუქმება</span><X size={14} /></button>)}</div></motion.div></>)}</AnimatePresence>
+              <AnimatePresence>{isSleepMenuOpen && (<><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSleepMenuOpen(false)} className="fixed inset-0 z-[100]" /><motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className={ui.popoverDown}><div className={ui.menuHeading}><span className={ui.labelXs}>{translations.common.sleepTimer}</span>{remainingTime && <p className="text-blue-500 text-xs font-bold mt-1">{fmt(translations.common.timeLeft, { remainingTime })}</p>}</div><div className="space-y-1">{[15,30,45,60,90,120].map((mins)=>(<button key={mins} onClick={()=>{setSleepTimer(mins);setIsSleepMenuOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group"><span className={ui.textMainSm}>{fmt(getTranslations().common.minutes, { mins })}</span><Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" /></button>))}{sleepTimerEndTime && (<button onClick={()=>{setSleepTimer(null);setIsSleepMenuOpen(false);}} className={ui.menuDangerItem}><span className="text-sm font-bold">{translations.common.cancel}</span><X size={14} /></button>)}</div></motion.div></>)}</AnimatePresence>
             </div>
           </div>
         </header>
@@ -784,14 +757,14 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   }
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1 mt-1 rounded-full bg-[var(--surface)] hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-500 border border-[var(--border-color)] hover:border-red-500/30 text-[10px] sm:text-xs font-bold tracking-wide uppercase transition-all group max-w-sm truncate"
-                title="ამ არხის / შემსრულებლის ვიდეოების დათვალიერება"
+                title={translations.youtubePlayer.browseVideosChannel}
               >
                 <Youtube size={13} className="text-red-500 shrink-0" />
                 <span className="truncate">
                   {playerRef.current.getVideoData().author || "YouTube Music"}
                 </span>
                 <span className="text-[9px] text-red-500 font-extrabold opacity-75 group-hover:opacity-100 shrink-0">
-                  · არხის ნახვა
+                  {translations.youtubePlayer.viewChannel}
                 </span>
               </button>
             </motion.div>
@@ -803,7 +776,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             </div>
             <div className="relative h-1.5 sm:h-2 w-full bg-[var(--bg-main)] rounded-xl overflow-hidden">
                <motion.div className="absolute top-0 left-0 h-full bg-primary-500" style={{ width: `${((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100}%`, boxShadow: `0 0 8px rgba(253,194,2,0.4)` }} />
-               <input type="range" min="0" max={isNaN(duration) ? 0 : duration} value={isNaN(currentTime) ? 0 : currentTime} onChange={handleSeek} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+               <input type="range" min="0" max={isNaN(duration) ? 0 : duration} value={isNaN(currentTime) ? 0 : currentTime} onChange={handleSeek} className={ui.clickOverlayTop} />
             </div>
           </div>
           <div className="flex items-center justify-between gap-2 sm:gap-4 mb-8">
@@ -813,9 +786,9 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               <button onClick={toggleShuffle} className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl hidden sm:flex ${isShuffled ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}><Shuffle size={18} className="sm:w-7 sm:h-7" /></button>
             </div>
             <div className="flex items-center space-x-4 sm:space-x-12">
-              <button onClick={skipPrev} className="text-[var(--text-main)] transition-all hover:scale-125 active:scale-75"><SkipBack className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
+              <button onClick={skipPrev} className={ui.iconZoomBig}><SkipBack className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
               <button onClick={togglePlay} className="w-16 h-16 sm:w-24 sm:h-24 rounded-[50px] flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all bg-black text-white">{isPlaying ? <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-primary-500" fill="currentColor" /> : <Play className="w-8 h-8 sm:w-12 sm:h-12 ml-1 sm:ml-2" fill="currentColor" />}</button>
-              <button onClick={skipNext} className="text-[var(--text-main)] transition-all hover:scale-125 active:scale-75"><SkipForward className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
+              <button onClick={skipNext} className={ui.iconZoomBig}><SkipForward className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-12">
               <button onClick={() => currentVideoId && toggleFavorite(currentVideoId)} className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl border border-[var(--border-color)] ${isFavorite ? 'bg-red-500 text-white border-transparent shadow-lg shadow-red-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}><Heart size={18} className="sm:w-7 sm:h-7" fill={isFavorite ? "currentColor" : "none"} /></button>
@@ -832,7 +805,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       </div>
 
       {/* Desktop & Tablet Bottom Pinned Console + Docked Playlist (md:) */}
-      <div className="hidden md:flex flex-col absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/95 backdrop-blur-2xl border-t border-[var(--border-color)] shadow-2xl">
+      <div className={ui.desktopPlayerBar}>
         {/* Docked Horizontal Playlist Strip */}
         <AnimatePresence initial={false}>
           {isDesktopPlaylistOpen && (
@@ -841,37 +814,37 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.25, ease: 'easeInOut' }}
-              className="overflow-hidden border-b border-[var(--border-color)]/60 bg-[var(--bg-main)]/50"
+              className={ui.sectionBand}
             >
-              <div className="px-6 py-2 flex items-center justify-between text-xs border-b border-[var(--border-color)]/30">
+              <div className={ui.infoBar}>
                 <div className="flex items-center gap-2">
                   <ListMusic size={15} className="text-primary-500" />
-                  <span className="font-bold text-[var(--text-main)] text-xs">ამ სიაშია</span>
-                  <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                    ({playlistItems.length} ტრეკი)
+                  <span className="font-bold text-[var(--text-main)] text-xs">{translations.youtubePlayer.list}</span>
+                  <span className={ui.monoXs}>
+                    {fmt(translations.common.trackCount, { count: playlistItems.length })}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => scrollPlaylist('left')}
-                    className="p-1 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                    title="მარცხნივ გადახვევა"
+                    className={ui.iconBtnSm}
+                    title={translations.common.scrollLeft}
                   >
                     <ChevronLeft size={16} />
                   </button>
                   <button
                     onClick={() => scrollPlaylist('right')}
-                    className="p-1 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                    title="მარჯვნივ გადახვევა"
+                    className={ui.iconBtnSm}
+                    title={translations.common.scrollRight}
                   >
                     <ChevronRight size={16} />
                   </button>
                   <button
                     onClick={() => setIsDesktopPlaylistOpen(false)}
-                    className="ml-2 px-2 py-0.5 rounded-lg text-[10px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-colors flex items-center gap-1"
-                    title="პლეილისტის დაკეცვა"
+                    className={ui.chipBtn}
+                    title={translations.common.collapsePlaylist}
                   >
-                    <span>დაკეცვა</span>
+                    <span>{translations.common.collapse}</span>
                     <ChevronDown size={13} />
                   </button>
                 </div>
@@ -885,7 +858,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               >
                 {playlistItems.slice(0, visibleItems).map((id, index) => {
                   const isCurrent = index === currentIndex;
-                  const title = trackTitlesMap[id] || (isCurrent && playerRef.current?.getVideoData?.()?.title ? playerRef.current.getVideoData().title : `სიმღერა ${index + 1}`);
+                  const title = trackTitlesMap[id] || (isCurrent && playerRef.current?.getVideoData?.()?.title ? playerRef.current.getVideoData().title : fmt(getTranslations().common.songNumber, { v1: index + 1 }));
                   const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
                   const isCustom = currentPlaylist?.type === 'custom';
 
@@ -938,12 +911,12 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (window.confirm('ნამდვილად გსურთ ამ სიმღერის ამოშლა კრებულიდან?')) {
+                            if (window.confirm(getTranslations().youtubePlayer.sureWantRemove)) {
                               removeTrackFromPlaylist(currentPlaylistId!, id);
                             }
                           }}
                           className="opacity-0 group-hover:opacity-100 p-1 text-red-500 hover:bg-red-500/10 rounded-md transition-all shrink-0"
-                          title="წაშლა"
+                          title={getTranslations().common.delete}
                         >
                           <Trash2 size={13} />
                         </button>
@@ -957,7 +930,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                     onClick={() => setVisibleItems(prev => prev + 20)}
                     className="shrink-0 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-primary-500 hover:bg-primary-500/10 rounded-xl transition-all"
                   >
-                    + მეტი
+                    {translations.common.more}
                   </button>
                 )}
               </div>
@@ -966,14 +939,14 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         </AnimatePresence>
 
         {/* Compact Media Console (76px Spotify/Apple Music Style Bar) */}
-        <div className="h-20 px-6 flex items-center justify-between gap-6">
+        <div className={ui.barH20}>
           {/* Zone 1: Currently Playing Track Info (Left) */}
           <div className="w-56 lg:w-72 flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
             {/* Tablet Menu Button (lg has sidebar, md tablet needs menu button) */}
             <button
               onClick={onOpenMenu}
-              className="p-2 text-[var(--text-main)] hover:bg-[var(--card-hover)] rounded-xl transition-all active:scale-90 lg:hidden shrink-0"
-              title="მენიუ"
+              className={ui.mobileMenuBtn}
+              title={translations.common.menu}
             >
               <Menu size={20} />
             </button>
@@ -989,8 +962,8 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-xs font-bold text-[var(--text-main)] truncate leading-snug">
-                {playerRef.current?.getVideoData?.()?.title || (currentVideoId && trackTitlesMap[currentVideoId]) || "YouTube მუსიკა"}
+              <h4 className={ui.titleXs}>
+                {playerRef.current?.getVideoData?.()?.title || (currentVideoId && trackTitlesMap[currentVideoId]) || translations.youtubePlayer.youtubeMusic}
               </h4>
               <button
                 type="button"
@@ -1002,14 +975,14 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   }
                 }}
                 className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-red-500 transition-colors truncate max-w-full group"
-                title="ამ არხის / შემსრულებლის ვიდეოების დათვალიერება"
+                title={translations.youtubePlayer.browseVideosChannel}
               >
                 <Youtube size={12} className="text-red-500 shrink-0" />
                 <span className="truncate">
                   {playerRef.current?.getVideoData?.()?.author || "YouTube Music"}
                 </span>
                 <span className="text-[9px] text-red-500 font-extrabold opacity-75 group-hover:opacity-100 shrink-0">
-                  · არხი
+                  {translations.youtubePlayer.channel}
                 </span>
               </button>
             </div>
@@ -1020,7 +993,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   ? 'text-red-500 hover:bg-red-500/10'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
               }`}
-              title={isFavorite ? "ფავორიტებიდან ამოშლა" : "ფავორიტებში დამატება"}
+              title={isFavorite ? translations.common.removeFavorites : translations.common.addFavorites}
             >
               <Heart size={18} fill={isFavorite ? "currentColor" : "none"} />
             </button>
@@ -1035,21 +1008,21 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                 className={`p-1.5 rounded-lg transition-all ${
                   isShuffled ? 'text-primary-500' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
-                title="არეული თანმიმდევრობა (Shuffle)"
+                title={translations.common.shuffle}
               >
                 <Shuffle size={16} />
               </button>
               <button
                 onClick={skipPrev}
-                className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-transform hover:scale-110 active:scale-95"
-                title="წინა"
+                className={ui.iconZoom}
+                title={translations.player.prev}
               >
                 <SkipBack size={20} fill="currentColor" />
               </button>
               <button
                 onClick={togglePlay}
                 className="w-10 h-10 rounded-full bg-primary-500 text-black hover:scale-105 active:scale-95 shadow-md flex items-center justify-center transition-all"
-                title={isPlaying ? "პაუზა" : "დაკვრა"}
+                title={isPlaying ? translations.player.pause : translations.player.play}
               >
                 {isPlaying ? (
                   <Pause size={18} fill="currentColor" />
@@ -1059,8 +1032,8 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               </button>
               <button
                 onClick={skipNext}
-                className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-transform hover:scale-110 active:scale-95"
-                title="შემდეგი"
+                className={ui.iconZoom}
+                title={translations.player.next}
               >
                 <SkipForward size={20} fill="currentColor" />
               </button>
@@ -1071,14 +1044,14 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                     ? 'text-primary-500 bg-primary-500/10'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
-                title={isDesktopPlaylistOpen ? "პლეილისტის დამალვა" : "პლეილისტის ჩვენება"}
+                title={isDesktopPlaylistOpen ? translations.youtubePlayer.hidePlaylist : translations.youtubePlayer.showPlaylist}
               >
                 <ListMusic size={16} />
               </button>
             </div>
 
             {/* Scrubber timeline */}
-            <div className="w-full flex items-center gap-2.5 text-[11px] font-mono text-[var(--text-muted)]">
+            <div className={ui.timeRow}>
               <span className="w-8 text-right select-none">{formatTime(currentTime)}</span>
               <div className="relative flex-1 h-1.5 bg-[var(--bg-main)] rounded-full overflow-hidden group cursor-pointer">
                 <motion.div
@@ -1094,7 +1067,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   max={isNaN(duration) ? 0 : duration}
                   value={isNaN(currentTime) ? 0 : currentTime}
                   onChange={handleSeek}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  className={ui.clickOverlayTop}
                 />
               </div>
               <span className="w-8 text-left select-none">{formatTime(duration)}</span>
@@ -1112,7 +1085,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                     ? 'bg-blue-500/10 text-blue-500 shadow-sm'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
                 }`}
-                title="ავტო გათიშვა"
+                title={translations.common.sleepTimer}
               >
                 <Clock size={17} />
                 {remainingTime && (
@@ -1130,14 +1103,14 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                       initial={{ opacity: 0, scale: 0.95, y: 10 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                      className="absolute right-0 bottom-full mb-3 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden"
+                      className={ui.popoverUp}
                     >
-                      <div className="px-3 py-2 border-b border-[var(--border-color)] mb-1">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-                          ავტო გათიშვა
+                      <div className={ui.menuHeading}>
+                        <span className={ui.labelXs}>
+                          {translations.common.sleepTimer}
                         </span>
                         {remainingTime && (
-                          <p className="text-blue-500 text-xs font-bold mt-1">{remainingTime} დარჩა</p>
+                          <p className="text-blue-500 text-xs font-bold mt-1">{fmt(translations.common.timeLeft, { remainingTime })}</p>
                         )}
                       </div>
                       <div className="space-y-1">
@@ -1147,16 +1120,16 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                             onClick={() => { setSleepTimer(mins); setIsSleepMenuOpen(false); }}
                             className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group text-left"
                           >
-                            <span className="text-xs font-bold text-[var(--text-main)]">{mins} წუთი</span>
+                            <span className="text-xs font-bold text-[var(--text-main)]">{fmt(getTranslations().common.minutes, { mins })}</span>
                             <Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" />
                           </button>
                         ))}
                         {sleepTimerEndTime && (
                           <button
                             onClick={() => { setSleepTimer(null); setIsSleepMenuOpen(false); }}
-                            className="w-full flex items-center justify-between px-3 py-2 hover:bg-red-500/10 text-red-500 rounded-xl transition-colors mt-2"
+                            className={ui.menuDangerItem}
                           >
-                            <span className="text-xs font-bold">გაუქმება</span>
+                            <span className="text-xs font-bold">{translations.common.cancel}</span>
                             <X size={14} />
                           </button>
                         )}
@@ -1175,7 +1148,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   ? 'bg-primary-500 text-black shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
               }`}
-              title={showVideo ? 'ვიდეოს დამალვა' : 'ვიდეოს ნახვა'}
+              title={showVideo ? translations.common.hideVideo : translations.youtubePlayer.watchVideo}
             >
               {showVideo ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
@@ -1184,8 +1157,8 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             <div className="flex items-center gap-2 pl-1 border-l border-[var(--border-color)]/60">
               <button
                 onClick={() => setVolume(volume > 0 ? 0 : 80)}
-                className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg transition-colors"
-                title={volume === 0 ? "ხმის ჩართვა" : "დადუმება"}
+                className={ui.iconBtnXs}
+                title={volume === 0 ? translations.common.unmute : translations.common.mute}
               >
                 {volume === 0 ? <VolumeX size={17} /> : <Volume2 size={17} />}
               </button>
@@ -1200,8 +1173,8 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                   max="100"
                   value={volume}
                   onChange={(e) => setVolume(Number(e.target.value))}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  title={`ხმა: ${volume}%`}
+                  className={ui.clickOverlay}
+                  title={fmt(translations.common.volume, { volume })}
                 />
               </div>
               <span className="text-[10px] font-mono text-[var(--text-muted)] w-6 text-right select-none hidden sm:inline-block">
@@ -1216,7 +1189,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         {showQueue && (
           <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowQueue(false)} className="absolute inset-0 bg-black/40 backdrop-blur-sm z-50 md:hidden" />
           <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} className="absolute bottom-0 left-0 right-0 bg-[var(--surface)] z-[60] rounded-t-[32px] shadow-[0_-20px_40px_rgba(0,0,0,0.1)] md:hidden max-h-[calc(100%-60px)] flex flex-col">
-            <div className="p-6 flex flex-col min-h-0 h-full"><div className="flex items-center justify-between mb-6"><div className="flex items-center space-x-3"><div className="w-10 h-10 bg-primary-500 rounded-xl flex items-center justify-center"><ListMusic size={24} className="text-black" /></div><h3 className="font-black text-xl text-[var(--text-main)] tracking-tight">ამ სიაშია</h3></div><button onClick={() => setShowQueue(false)} className="w-10 h-10 bg-[var(--bg-main)] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><ChevronDown size={24} className="md:hidden" /><X size={24} className="hidden md:block" /></button></div><div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin">
+            <div className="p-6 flex flex-col min-h-0 h-full"><div className="flex items-center justify-between mb-6"><div className="flex items-center space-x-3"><div className="w-10 h-10 bg-primary-500 rounded-xl flex items-center justify-center"><ListMusic size={24} className="text-black" /></div><h3 className="font-black text-xl text-[var(--text-main)] tracking-tight">{translations.youtubePlayer.list}</h3></div><button onClick={() => setShowQueue(false)} className="w-10 h-10 bg-[var(--bg-main)] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><ChevronDown size={24} className="md:hidden" /><X size={24} className="hidden md:block" /></button></div><div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin">
               {playlistItems.slice(0, visibleItems).length > 0 ? playlistItems.slice(0, visibleItems).map((id, index) => {
                 const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
                 const isCustom = currentPlaylist?.type === 'custom';
@@ -1226,7 +1199,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                       <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${index === currentIndex ? 'bg-primary-500 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:bg-primary-500/20 group-hover:text-primary-600'}`}>{index === currentIndex && isPlaying ? <motion.div animate={{ scaleY: [1, 0.4, 1] }} transition={{ duration: 0.5, repeat: Infinity }} className="w-0.5 h-3 bg-current mx-px" /> : index + 1}</div>
                       <div className="ml-4 text-left overflow-hidden pr-10"><p className={`text-sm font-bold truncate ${index === currentIndex ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>{trackTitlesMap[id] || (index === currentIndex && playerRef.current?.getVideoData?.()?.title ? playerRef.current.getVideoData().title : `Track ${index + 1}`)}</p><p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold">YouTube Track</p></div>{index === currentIndex && <div className="ml-auto"><div className="w-2 h-2 bg-primary-500 shadow-[0_0_8px_rgba(253,194,2,1)] rounded-xl animate-pulse" /></div>}
                     </button>
-                    {isCustom && (<button onClick={(e) => { e.stopPropagation(); if (window.confirm('ნამდვილად გსურთ ამ სიმღერის ამოშლა კრებულიდან?')) { removeTrackFromPlaylist(currentPlaylistId!, id); } }} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-red-500/40 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100 z-10"><Trash2 size={16} /></button>)}
+                    {isCustom && (<button onClick={(e) => { e.stopPropagation(); if (window.confirm(getTranslations().youtubePlayer.sureWantRemove)) { removeTrackFromPlaylist(currentPlaylistId!, id); } }} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-red-500/40 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100 z-10"><Trash2 size={16} /></button>)}
                   </div>
                 );
               }) : <div className="h-40 flex flex-col items-center justify-center text-center opacity-40"><Music size={48} className="mb-4" /><p className="text-sm font-bold">Queue is empty</p></div>}
@@ -1237,7 +1210,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       </AnimatePresence>
 
       <CarMode
-        currentTitle={playerRef.current?.getVideoData?.()?.title || "YouTube მუსიკა"}
+        currentTitle={playerRef.current?.getVideoData?.()?.title || translations.youtubePlayer.youtubeMusic}
         currentArtist={playerRef.current?.getVideoData?.()?.author || "YouTube Music"}
         onPlayToggle={togglePlay}
         onNext={skipNext}

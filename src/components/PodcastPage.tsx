@@ -1,29 +1,32 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Menu, X, Settings as SettingsIcon, Radio as RadioIcon, Radio, Globe, 
-  Music4, FolderHeart, Home, Plus, Search, Play, Pause, RotateCcw, RotateCw, 
-  Volume2, VolumeX, Heart, Info, Clock, Calendar, RefreshCw, 
-  Trash2, Moon, Rss, BookOpen, 
-  ListMusic, Check, ChevronRight, AlertCircle, Headphones, Timer, ArrowLeft,
-  Video, VideoOff, CheckCircle, ExternalLink, Copy, Link2, Car, Youtube
+import React,{ useState,useEffect,useRef } from 'react';
+import { useSleepCountdown } from '../hooks/useSleepCountdown';
+import {
+Menu,X,Settings as SettingsIcon,Plus,Search,Play,Pause,RotateCcw,RotateCw,
+Volume2,VolumeX,Heart,Clock,Calendar,RefreshCw,
+Trash2,Rss,BookOpen,
+ListMusic,Check,ChevronRight,AlertCircle,Headphones,Timer,ArrowLeft,
+Video,CheckCircle,ExternalLink,Copy,Car,Youtube
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion,AnimatePresence } from 'motion/react';
 import YouTube from 'react-youtube';
 import { useStore } from '../store/useStore';
-import { Podcast, PodcastEpisode } from '../types/podcast';
-import { formatTime, formatDuration, parsePodcastFeed, getFriendlyPodcastSourceUrl } from '../lib/podcastParser';
+import { Podcast,PodcastEpisode } from '../types/podcast';
+import { formatTime,formatDuration,parsePodcastFeed,getFriendlyPodcastSourceUrl } from '../lib/podcastParser';
 import { AddPodcastModal } from './AddPodcastModal';
 import { PodcastEpisodeDetailsModal } from './PodcastEpisodeDetailsModal';
 import { Logo } from './Logo';
 import { Settings } from './Settings';
 import { CarMode } from './CarMode';
-import { setSafeMediaSession, clearSafeMediaSessionHandlers } from '../lib/utils';
+import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
+import { useT,getTranslations,fmt } from '../locales';
+import { ui } from '../styles/ui';
 
 interface PodcastPageProps {
   onBack: () => void;
 }
 
 export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
+  const tr = useT();
   // Zustand state
   const podcasts = useStore((state) => state.podcasts);
   const addPodcast = useStore((state) => state.addPodcast);
@@ -96,7 +99,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
-  const [remainingTime, setRemainingTime] = useState<string | null>(null);
 
   // Focus search input when expanded
   useEffect(() => {
@@ -150,29 +152,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     return 0;
   };
 
-  // Handle sleep timer countdown
-  useEffect(() => {
-    if (!sleepTimerEndTime) {
-      setRemainingTime(null);
-      return;
-    }
-
-    const updateTimer = () => {
-      const diff = sleepTimerEndTime - Date.now();
-      if (diff <= 0) {
-        setRemainingTime(null);
-        setIsPlaying(false);
-        return;
-      }
-      const mins = Math.floor(diff / 1000 / 60);
-      const secs = Math.floor((diff / 1000) % 60);
-      setRemainingTime(`${mins}:${secs.toString().padStart(2, '0')}`);
-    };
-
-    updateTimer();
-    const interval = setInterval(updateTimer, 1000);
-    return () => clearInterval(interval);
-  }, [sleepTimerEndTime, setIsPlaying]);
+  const remainingTime = useSleepCountdown(sleepTimerEndTime, () => setIsPlaying(false));
 
   // Sync Audio / YouTube Playback
   useEffect(() => {
@@ -279,12 +259,16 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
   // Sync MediaSession API
   useEffect(() => {
+    setSafePlaybackState(isPlaying);
+  }, [isPlaying]);
+
+  useEffect(() => {
     if (!currentEpisode) return;
 
     setSafeMediaSession({
       title: currentEpisode.title,
       artist: currentEpisode.podcastTitle,
-      album: 'პოდკასტები',
+      album: getTranslations().common.podcasts,
       artwork: [
         { src: currentEpisode.podcastArtwork || 'https://i.postimg.cc/28P4hW7Y/App-icon-Player.png', sizes: '512x512', type: 'image/jpeg' },
       ],
@@ -388,7 +372,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       podcastTitle: 'YouTube',
       podcastArtwork: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
       title,
-      description: 'YouTube-ზე მოძიებული ვიდეო',
+      description: getTranslations().podcast.videoFoundYoutube,
       audioUrl: `https://www.youtube.com/watch?v=${videoId}`,
       publishedAt: new Date().toISOString(),
       duration: 0,
@@ -400,17 +384,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
   const handleRefreshPodcastFeed = async (podcast: Podcast) => {
     setIsRefreshing(true);
-    setRefreshMessage('Feed განახლდება...');
+    setRefreshMessage(getTranslations().podcast.refreshingFeed);
     try {
       const refreshed = await parsePodcastFeed(podcast.feedUrl);
       updatePodcast(refreshed);
       if (selectedPodcast?.id === podcast.id || selectedPodcast?.feedUrl === podcast.feedUrl) {
         setSelectedPodcast(refreshed);
       }
-      setRefreshMessage('პოდკასტი განახლდა!');
+      setRefreshMessage(getTranslations().podcast.podcastUpdated);
       setTimeout(() => setRefreshMessage(null), 2000);
     } catch (err: any) {
-      setRefreshMessage('განახლება ვერ მოხერხდა');
+      setRefreshMessage(getTranslations().podcast.updateFailed);
       setTimeout(() => setRefreshMessage(null), 2500);
     } finally {
       setIsRefreshing(false);
@@ -424,7 +408,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       setSelectedPodcast(null);
     }
     setPodcastToDelete(null);
-    setToastMessage(`„${pod.title}“ წაიშალა ბიბლიოთეკიდან`);
+    setToastMessage(fmt(getTranslations().podcast.removedLibrary, { title: pod.title }));
     setTimeout(() => setToastMessage(null), 3000);
   };
 
@@ -484,7 +468,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         document.body.removeChild(textarea);
       }
       setCopiedFeedUrl(key);
-      setToastMessage(title ? `„${title}“-ს წყაროს ბმული დაკოპირდა` : 'წყაროს ბმული დაკოპირდა');
+      setToastMessage(title ? fmt(getTranslations().podcast.sourceLinkCopied, { title }) : getTranslations().podcast.sourceLinkCopied2);
       setTimeout(() => {
         setCopiedFeedUrl((prev) => (prev === key ? null : prev));
       }, 2000);
@@ -542,7 +526,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         onError={(e) => {
           console.warn('Audio playback error:', e);
           setIsBuffering(false);
-          setPlaybackError('აუდიო ეპიზოდის დაკვრა ვერ მოხერხდა.');
+          setPlaybackError(getTranslations().podcast.couldNotPlay);
         }}
       />
 
@@ -558,12 +542,12 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           {showVideoPreview && (
             <div className="bg-[var(--surface)] px-3 py-1.5 flex items-center justify-between border-b border-[var(--border-color)] text-xs font-bold">
               <span className="truncate flex items-center gap-1.5 text-red-500">
-                <Video size={13} /> YouTube ვიდეო
+                <Video size={13} /> {tr.podcast.youtubeVideo}
               </span>
               <button
                 onClick={() => setShowVideoPreview(false)}
                 className="p-1 hover:bg-[var(--bg-main)] rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)]"
-                title="ვიდეოს დამალვა"
+                title={tr.common.hideVideo}
               >
                 <X size={13} />
               </button>
@@ -625,7 +609,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               onError={(e) => {
                 console.warn('YouTube playback error:', e);
                 setIsBuffering(false);
-                setPlaybackError('YouTube ვიდეოს დაკვრა ვერ მოხერხდა.');
+                setPlaybackError(getTranslations().podcast.couldNotPlayYoutube);
               }}
             />
           </div>
@@ -650,7 +634,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         initial={{ x: '-100%' }}
         animate={{ x: isMenuOpen ? 0 : '-100%' }}
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className="fixed inset-y-0 left-0 w-[320px] bg-[var(--surface)] border-r border-[var(--border-color)] z-[110] flex flex-col shadow-2xl"
+        className={ui.sidebarPanel}
       >
         {/* Drawer Header */}
         <div className="h-[60px] flex items-center px-4 border-b border-[var(--border-color)] gap-2">
@@ -675,20 +659,20 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               className="w-full py-3 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-orange-600/20 transition-all"
             >
               <Plus size={17} />
-              <span>ახალი პოდკასტის დამატება</span>
+              <span>{tr.podcast.addNewPodcast}</span>
             </button>
           </div>
 
           {/* Auto-Off Sleep Timer */}
           <div className="px-3 py-3 border-b border-[var(--border-color)] shrink-0">
             <div className="px-1 flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] flex items-center gap-1.5">
+              <h3 className={ui.sectionTitle}>
                 <Timer size={13} className="text-orange-500" />
-                <span>ავტო გათიშვა</span>
+                <span>{tr.common.sleepTimer}</span>
               </h3>
               {remainingTime && (
                 <span className="text-[10px] font-bold text-orange-500 animate-pulse bg-orange-500/10 px-2 py-0.5 rounded-full">
-                  {remainingTime} დარჩა
+                  {fmt(tr.common.timeLeft, { remainingTime })}
                 </span>
               )}
             </div>
@@ -706,18 +690,18 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-orange-500/40 hover:text-[var(--text-main)]'
                     }`}
                   >
-                    {mins} წთ
+                    {fmt(getTranslations().common.minutesShort, { mins })}
                   </button>
                 );
               })}
               {sleepTimerEndTime && (
                 <button
                   onClick={() => setSleepTimer(null)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-red-500 bg-red-500/10 hover:bg-red-500/20 transition-colors shrink-0 flex items-center gap-1"
-                  title="გაუქმება"
+                  className={ui.chipDanger}
+                  title={tr.common.cancel}
                 >
                   <X size={13} />
-                  <span>გაუქმება</span>
+                  <span>{tr.common.cancel}</span>
                 </button>
               )}
             </div>
@@ -726,15 +710,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           {/* Subscribed Podcasts Mini-List */}
           <div className="flex-1 overflow-y-auto px-3 py-3 min-h-0">
             <div className="flex items-center justify-between px-1 mb-2">
-              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] flex items-center gap-1.5">
+              <h3 className={ui.sectionTitle}>
                 <Rss size={13} className="text-orange-500" />
-                <span>გამოწერილი ({podcasts.length})</span>
+                <span>{fmt(tr.podcast.subscribed, { count: podcasts.length })}</span>
               </h3>
             </div>
 
             {podcasts.length === 0 ? (
               <div className="p-4 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] text-center text-xs text-[var(--text-muted)]">
-                პოდკასტები ჯერ არ გაქვთ დამატებული
+                {tr.podcast.havenTAdded}
               </div>
             ) : (
               <div className="space-y-1.5">
@@ -763,7 +747,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                           {podcast.title}
                         </span>
                         <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
-                          {podcast.episodesCount || podcast.episodes.length} ეპიზოდი
+                          {fmt(getTranslations().podcast.episodes, { v1: podcast.episodesCount || podcast.episodes.length })}
                         </p>
                       </div>
                     </div>
@@ -786,7 +770,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
             <div className="bg-[var(--bg-main)] p-2 rounded-xl mr-3">
               <SettingsIcon size={18} className="text-[var(--text-muted)]" />
             </div>
-            <span>პარამეტრები</span>
+            <span>{tr.common.settings}</span>
           </button>
         </div>
       </motion.aside>
@@ -805,8 +789,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               >
                 <button
                   onClick={() => setIsMenuOpen(true)}
-                  className="p-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)]"
-                  title="მენიუ"
+                  className={ui.headerBtnAlt}
+                  title={tr.common.menu}
                 >
                   <Menu size={24} />
                 </button>
@@ -819,14 +803,14 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   <button
                     onClick={() => setCarModeOpen(true)}
                     className="p-2 rounded-xl transition-all hover:bg-[var(--bg-main)] text-[var(--text-main)] opacity-70 hover:opacity-100"
-                    title="მანქანის რეჟიმი"
+                    title={tr.common.carMode}
                   >
                     <Car size={22} />
                   </button>
                   <button
                     onClick={() => setIsSearchExpanded(true)}
                     className="p-2.5 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)] opacity-40 hover:opacity-100 min-h-[44px] min-w-[44px] flex items-center justify-center"
-                    title="ძიება"
+                    title={tr.common.search}
                   >
                     <Search size={22} />
                   </button>
@@ -841,11 +825,11 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 className="flex-1 flex items-center gap-2 sm:gap-4"
               >
                 <div className="flex-1 relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={18} />
+                  <Search className={ui.searchIcon} size={18} />
                   <input
                     ref={searchInputRef}
                     type="text"
-                    placeholder="მოძებნე პოდკასტი ან ეპიზოდი..."
+                    placeholder={tr.podcast.searchPodcastEpisode}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full h-11 pl-12 pr-4 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all font-medium"
@@ -855,7 +839,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   type="button"
                   onClick={() => setAppMode('youtube_search')}
                   className="h-11 px-3.5 bg-red-600 hover:bg-red-700 text-white rounded-2xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 shrink-0"
-                  title="YouTube-ზე ძიება"
+                  title={tr.podcast.searchYoutube}
                 >
                   <Youtube size={16} />
                   <span className="hidden sm:inline">YouTube</span>
@@ -866,7 +850,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                     setSearchQuery('');
                   }}
                   className="p-3 bg-[var(--bg-main)] hover:bg-red-500/10 hover:text-red-500 rounded-2xl text-[var(--text-muted)] transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
-                  title="ძიების დახურვა"
+                  title={tr.podcast.closeSearch}
                 >
                   <X size={22} />
                 </button>
@@ -883,10 +867,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           <button
             onClick={onBack}
             className="flex items-center gap-1.5 px-3 py-1.5 hover:bg-[var(--card-hover)] rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors border border-[var(--border-color)] shrink-0 text-xs font-bold"
-            title="მთავარ გვერდზე დაბრუნება"
+            title={tr.podcast.backHomePage}
           >
             <ArrowLeft size={16} />
-            <span>მთავარი</span>
+            <span>{tr.podcast.home}</span>
           </button>
           <div className="h-5 w-px bg-[var(--border-color)]" />
           <Logo className="h-[46px] shrink-0" />
@@ -898,7 +882,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={16} />
             <input
               type="text"
-              placeholder="მოძებნე პოდკასტი ან ეპიზოდი..."
+              placeholder={tr.podcast.searchPodcastEpisode}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-10 pl-10 pr-9 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500/50 transition-all placeholder:text-[var(--text-muted)]"
@@ -907,7 +891,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               <button
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-main)]"
-                title="გასუფთავება"
+                title={tr.podcast.clear}
               >
                 <X size={14} />
               </button>
@@ -917,10 +901,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
             type="button"
             onClick={() => setAppMode('youtube_search')}
             className="h-10 px-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
-            title="YouTube-ზე ძიება"
+            title={tr.podcast.searchYoutube}
           >
             <Youtube size={15} />
-            <span className="hidden lg:inline">YouTube ძიება</span>
+            <span className="hidden lg:inline">{tr.common.youtubeSearch}</span>
           </button>
         </div>
 
@@ -929,16 +913,16 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           <button
             onClick={() => setIsAddModalOpen(true)}
             className="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-orange-600/20 transition-all"
-            title="ახალი პოდკასტის დამატება (RSS ან YouTube)"
+            title={tr.podcast.addNewPodcastRss}
           >
             <Plus size={16} />
-            <span>ახალი პოდკასტი</span>
+            <span>{tr.podcast.newPodcast}</span>
           </button>
 
           <button
             onClick={() => setIsSettingsOpen(true)}
             className="h-10 w-10 rounded-xl hover:bg-[var(--card-hover)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors"
-            title="პარამეტრები"
+            title={tr.common.settings}
           >
             <SettingsIcon size={18} />
           </button>
@@ -954,7 +938,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               <button
                 onClick={() => setSelectedPodcast(null)}
                 className="w-8 h-8 rounded-xl bg-orange-500/10 hover:bg-orange-500/20 text-orange-600 flex items-center justify-center transition-all shrink-0"
-                title="უკან დაბრუნება"
+                title={tr.podcast.goBack}
               >
                 <ArrowLeft size={16} />
               </button>
@@ -973,7 +957,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                     ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
                     : 'bg-[var(--bg-main)] hover:bg-[var(--border-color)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-orange-600'
                 }`}
-                title="წყაროს ბმულის კოპირება (YouTube / ვებსაიტი)"
+                title={tr.podcast.copySourceLink}
               >
                 {copiedFeedUrl === selectedPodcast.feedUrl ? (
                   <Check size={14} className="text-emerald-500" />
@@ -988,7 +972,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
                 className="p-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 text-[11px] font-bold flex items-center justify-center transition-all"
-                title="წყაროზე გადასვლა ბრაუზერში (YouTube / ვებსაიტი)"
+                title={tr.podcast.openSourceBrowser}
               >
                 <ExternalLink size={14} />
               </a>
@@ -997,7 +981,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 onClick={() => handleRefreshPodcastFeed(selectedPodcast)}
                 disabled={isRefreshing}
                 className="p-2 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[11px] font-bold flex items-center justify-center transition-colors"
-                title={refreshMessage || 'Feed განახლება'}
+                title={refreshMessage || tr.podcast.refreshFeed}
               >
                 <RefreshCw size={14} className={isRefreshing ? 'animate-spin text-orange-500' : ''} />
               </button>
@@ -1005,10 +989,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               <button
                 onClick={() => setPodcastToDelete(selectedPodcast)}
                 className="py-1.5 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 text-xs font-bold transition-colors flex items-center gap-1.5"
-                title="გამოწერის გაუქმება"
+                title={tr.podcast.unsubscribe}
               >
                 <Trash2 size={14} />
-                <span className="hidden sm:inline">გამოწერის გაუქმება</span>
+                <span className="hidden sm:inline">{tr.podcast.unsubscribe}</span>
               </button>
             </div>
           </div>
@@ -1029,7 +1013,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 }`}
               >
                 <Headphones size={14} />
-                <span>ჩემი პოდკასტები</span>
+                <span>{tr.podcast.myPodcasts}</span>
                 {podcasts.length > 0 && (
                   <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
                     activeTab === 'my_podcasts' ? 'bg-white/20 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
@@ -1051,7 +1035,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 }`}
               >
                 <ListMusic size={14} />
-                <span>ახალი ეპიზოდები</span>
+                <span>{tr.podcast.newEpisodes}</span>
               </button>
 
               <button
@@ -1066,7 +1050,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 }`}
               >
                 <Heart size={14} className={favoriteEpisodes.length > 0 ? 'text-red-500 fill-current' : ''} />
-                <span>რჩეულები</span>
+                <span>{tr.common.favorites}</span>
                 {favoriteEpisodes.length > 0 && (
                   <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
                     activeTab === 'favorites' ? 'bg-white/20 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
@@ -1084,8 +1068,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 className="py-2 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-orange-600/20 transition-all shrink-0 min-h-[38px]"
               >
                 <Plus size={16} />
-                <span className="hidden sm:inline">ახალი პოდკასტის დამატება</span>
-                <span className="sm:hidden">დამატება</span>
+                <span className="hidden sm:inline">{tr.podcast.addNewPodcast}</span>
+                <span className="sm:hidden">{tr.common.add}</span>
               </button>
             </div>
           </div>
@@ -1105,9 +1089,9 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   alt={selectedPodcast.title}
                   className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl object-cover shrink-0 bg-[var(--bg-main)] border border-[var(--border-color)] shadow-xs"
                 />
-                <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1 overflow-hidden">
+                <div className={ui.textStack}>
                   <span className="text-[10px] sm:text-[11px] font-bold text-orange-600 uppercase tracking-wider block truncate">
-                    {selectedPodcast.category || 'პოდკასტი'}
+                    {selectedPodcast.category || tr.common.podcast}
                   </span>
                   <h2 className="text-base sm:text-xl font-bold leading-snug break-words line-clamp-2">{selectedPodcast.title}</h2>
                   <p className="text-xs sm:text-sm text-[var(--text-muted)] font-medium truncate">
@@ -1123,10 +1107,10 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <button
                   onClick={() => setPodcastToDelete(selectedPodcast)}
                   className="w-full sm:w-auto py-2 px-3 sm:px-3.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
-                  title="გამოწერის გაუქმება"
+                  title={tr.podcast.unsubscribe}
                 >
                   <Trash2 size={14} />
-                  <span>გამოწერის გაუქმება</span>
+                  <span>{tr.podcast.unsubscribe}</span>
                 </button>
               </div>
             </div>
@@ -1134,8 +1118,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
             {/* Episodes List Header */}
             <div className="flex items-center justify-between gap-3 w-full min-w-0">
               <h3 className="text-sm sm:text-base font-bold flex items-center gap-2">
-                <span>ეპიზოდების სია</span>
-                <span className="text-xs font-semibold text-[var(--text-muted)] bg-[var(--surface)] px-2.5 py-0.5 rounded-full border border-[var(--border-color)]">
+                <span>{tr.podcast.episodeList}</span>
+                <span className={ui.pill}>
                   {filteredEpisodes.length}
                 </span>
               </h3>
@@ -1144,8 +1128,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
             {/* Episodes List */}
             <div className="space-y-2.5 w-full min-w-0">
               {filteredEpisodes.length === 0 ? (
-                <div className="p-8 text-center text-xs text-[var(--text-muted)] rounded-2xl bg-[var(--surface)] border border-[var(--border-color)]">
-                  ეპიზოდები ვერ მოიძებნა.
+                <div className={ui.emptyState}>
+                  {tr.podcast.noEpisodesFound}
                 </div>
               ) : (
                 filteredEpisodes.map((episode) => {
@@ -1184,16 +1168,16 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                       </button>
 
                       {/* Episode Meta & Title */}
-                      <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1 overflow-hidden">
+                      <div className={ui.textStack}>
                         <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[var(--text-muted)] flex-wrap overflow-hidden">
                           {episode.publishedAt && (
-                            <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                            <span className={ui.inlineShrink}>
                               <Calendar size={11} />
                               <span>{episode.publishedAt}</span>
                             </span>
                           )}
                           {epDuration > 0 && (
-                            <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                            <span className={ui.inlineShrink}>
                               <Clock size={11} />
                               <span>{formatDuration(epDuration)}</span>
                             </span>
@@ -1228,17 +1212,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                       {/* Right Action Icons & Progress Status */}
                       <div className="flex flex-col items-end justify-center shrink-0 gap-1 min-w-[50px] sm:min-w-[65px]">
                         {percent >= 98 ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="დასრულებულია">
+                          <span className={ui.badgeGreen} title={getTranslations().podcast.completed}>
                             <Check size={10} />
                             <span>100%</span>
                           </span>
                         ) : percent >= 1 ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის პროგრესი">
+                          <span className={ui.badgeOrange} title={getTranslations().podcast.listeningProgress}>
                             <Headphones size={10} />
                             <span>{Math.round(percent)}%</span>
                           </span>
                         ) : progress > 5 ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის დრო">
+                          <span className={ui.badgeOrange} title={getTranslations().podcast.listeningTime}>
                             <Headphones size={10} />
                             <span>{formatDuration(progress)}</span>
                           </span>
@@ -1247,8 +1231,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         <div className="flex items-center gap-1 sm:gap-1.5">
                           <button
                             onClick={() => setSelectedEpisodeForDetails(episode)}
-                            className="p-1.5 sm:p-2 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                            title="ეპიზოდის დეტალები & ჩანაწერები"
+                            className={ui.toolBtn}
+                            title={getTranslations().podcast.episodeDetailsNotes}
                           >
                             <BookOpen size={14} />
                           </button>
@@ -1258,7 +1242,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                             className={`p-1.5 sm:p-2 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] transition-colors ${
                               isFav ? 'text-red-500' : 'text-[var(--text-muted)] hover:text-red-500'
                             }`}
-                            title="რჩეულებში შენახვა"
+                            title={getTranslations().podcast.saveFavorites}
                           >
                             <Heart size={14} className={isFav ? 'fill-current' : ''} />
                           </button>
@@ -1280,9 +1264,9 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <div className="w-16 h-16 rounded-3xl bg-orange-500/10 text-orange-600 flex items-center justify-center mx-auto">
                   <Rss size={32} />
                 </div>
-                <h3 className="text-lg font-bold">პოდკასტები ჯერ არ გაქვთ დამატებული</h3>
+                <h3 className="text-lg font-bold">{tr.podcast.havenTAdded}</h3>
                 <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
-                  დაამატეთ YouTube არხი, RSS Feed ან აუდიო ბმული თქვენი საყვარელი პოდკასტების მოსასმენად.
+                  {tr.podcast.addYoutubeChannel}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
                   <button
@@ -1290,7 +1274,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                     className="py-3 px-6 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-all shadow-md shadow-orange-600/20"
                   >
                     <Plus size={18} />
-                    <span>ახალი პოდკასტის დამატება</span>
+                    <span>{tr.podcast.addNewPodcast}</span>
                   </button>
                 </div>
               </div>
@@ -1310,7 +1294,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                       />
                       <div className="min-w-0 flex-1 space-y-0.5 pr-16">
                         <span className="text-[10px] font-bold text-orange-600 uppercase tracking-wider block">
-                          {podcast.category || 'პოდკასტი'}
+                          {podcast.category || getTranslations().common.podcast}
                         </span>
                         <h3 className="text-sm font-bold truncate group-hover:text-orange-500 transition-colors">
                           {podcast.title}
@@ -1327,7 +1311,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                               ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
                               : 'bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 border-[var(--border-color)] opacity-80 hover:opacity-100'
                           }`}
-                          title="წყაროს ბმულის კოპირება (YouTube / ვებსაიტი)"
+                          title={getTranslations().podcast.copySourceLink}
                         >
                           {copiedFeedUrl === podcast.feedUrl ? (
                             <Check size={14} className="text-emerald-500" />
@@ -1342,7 +1326,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
                           className="p-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 opacity-80 hover:opacity-100 transition-all flex items-center justify-center"
-                          title="წყაროზე გადასვლა ბრაუზერში (YouTube / ვებსაიტი)"
+                          title={getTranslations().podcast.openSourceBrowser}
                         >
                           <ExternalLink size={14} />
                         </a>
@@ -1353,7 +1337,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                             setPodcastToDelete(podcast);
                           }}
                           className="p-1.5 rounded-xl bg-[var(--bg-main)] hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-500 border border-[var(--border-color)] transition-colors opacity-70 hover:opacity-100"
-                          title="გამოწერის გაუქმება"
+                          title={getTranslations().podcast.unsubscribe}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -1365,9 +1349,9 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                     </p>
 
                     <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)] text-xs text-[var(--text-muted)]">
-                      <span className="font-semibold">{podcast.episodesCount || podcast.episodes.length} ეპიზოდი</span>
+                      <span className="font-semibold">{fmt(getTranslations().podcast.episodes2, { v0: podcast.episodesCount || podcast.episodes.length })}</span>
                       <div className="flex items-center gap-1 text-orange-600 font-bold group-hover:translate-x-1 transition-transform">
-                        <span>ეპიზოდები</span>
+                        <span>{getTranslations().common.episodes}</span>
                         <ChevronRight size={15} />
                       </div>
                     </div>
@@ -1383,15 +1367,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           <div className="max-w-4xl mx-auto space-y-4">
             <h3 className="text-sm sm:text-base font-bold flex items-center gap-2">
               <ListMusic size={18} className="text-orange-500" />
-              <span>ყველა უახლესი ეპიზოდი</span>
-              <span className="text-xs font-semibold text-[var(--text-muted)] bg-[var(--surface)] px-2.5 py-0.5 rounded-full border border-[var(--border-color)]">
+              <span>{tr.podcast.allLatestEpisodes}</span>
+              <span className={ui.pill}>
                 {filteredEpisodes.length}
               </span>
             </h3>
 
             {filteredEpisodes.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[var(--text-muted)] rounded-2xl bg-[var(--surface)] border border-[var(--border-color)]">
-                {podcasts.length === 0 ? 'გამოიწერეთ პოდკასტები ეპიზოდების სანახავად.' : 'ეპიზოდები ვერ მოიძებნა.'}
+              <div className={ui.emptyState}>
+                {podcasts.length === 0 ? tr.podcast.subscribePodcastsSee : tr.podcast.noEpisodesFound}
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -1429,17 +1413,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         )}
                       </button>
 
-                      <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1 overflow-hidden">
+                      <div className={ui.textStack}>
                         <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[var(--text-muted)] flex-wrap overflow-hidden">
                           <span className="font-bold text-orange-600 truncate">{episode.podcastTitle}</span>
                           {episode.publishedAt && (
-                            <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                            <span className={ui.inlineShrink}>
                               <Calendar size={11} />
                               <span>{episode.publishedAt}</span>
                             </span>
                           )}
                           {epDuration > 0 && (
-                            <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                            <span className={ui.inlineShrink}>
                               <Clock size={11} />
                               <span>{formatDuration(epDuration)}</span>
                             </span>
@@ -1466,17 +1450,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
                       <div className="flex flex-col items-end justify-center shrink-0 gap-1 min-w-[50px] sm:min-w-[65px]">
                         {percent >= 98 ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="დასრულებულია">
+                          <span className={ui.badgeGreen} title={getTranslations().podcast.completed}>
                             <Check size={10} />
                             <span>100%</span>
                           </span>
                         ) : percent >= 1 ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის პროგრესი">
+                          <span className={ui.badgeOrange} title={getTranslations().podcast.listeningProgress}>
                             <Headphones size={10} />
                             <span>{Math.round(percent)}%</span>
                           </span>
                         ) : progress > 5 ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის დრო">
+                          <span className={ui.badgeOrange} title={getTranslations().podcast.listeningTime}>
                             <Headphones size={10} />
                             <span>{formatDuration(progress)}</span>
                           </span>
@@ -1485,8 +1469,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         <div className="flex items-center gap-1 sm:gap-1.5">
                           <button
                             onClick={() => setSelectedEpisodeForDetails(episode)}
-                            className="p-1.5 sm:p-2 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                            title="ეპიზოდის დეტალები"
+                            className={ui.toolBtn}
+                            title={getTranslations().podcast.episodeDetails}
                           >
                             <BookOpen size={14} />
                           </button>
@@ -1496,7 +1480,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                             className={`p-1.5 sm:p-2 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] transition-colors ${
                               isFav ? 'text-red-500' : 'text-[var(--text-muted)] hover:text-red-500'
                             }`}
-                            title="რჩეულებში შენახვა"
+                            title={getTranslations().podcast.saveFavorites}
                           >
                             <Heart size={14} className={isFav ? 'fill-current' : ''} />
                           </button>
@@ -1515,15 +1499,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           <div className="max-w-4xl mx-auto space-y-4 w-full min-w-0">
             <h3 className="text-sm sm:text-base font-bold flex items-center gap-2">
               <Heart size={18} className="text-red-500 fill-current" />
-              <span>შენახული რჩეული ეპიზოდები</span>
-              <span className="text-xs font-semibold text-[var(--text-muted)] bg-[var(--surface)] px-2.5 py-0.5 rounded-full border border-[var(--border-color)]">
+              <span>{tr.podcast.savedFavoriteEpisodes}</span>
+              <span className={ui.pill}>
                 {favoriteEpisodes.length}
               </span>
             </h3>
 
             {favoriteEpisodes.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[var(--text-muted)] rounded-2xl bg-[var(--surface)] border border-[var(--border-color)]">
-                რჩეულებში ეპიზოდები ჯერ არ გაქვთ დამატებული.
+              <div className={ui.emptyState}>
+                {tr.podcast.havenTAddedAny}
               </div>
             ) : (
               <div className="space-y-2.5 w-full min-w-0">
@@ -1560,17 +1544,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         )}
                       </button>
 
-                      <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1 overflow-hidden">
+                      <div className={ui.textStack}>
                         <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[var(--text-muted)] flex-wrap overflow-hidden">
                           <span className="font-bold text-orange-600 truncate">{episode.podcastTitle}</span>
                           {episode.publishedAt && (
-                            <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                            <span className={ui.inlineShrink}>
                               <Calendar size={11} />
                               <span>{episode.publishedAt}</span>
                             </span>
                           )}
                           {epDuration > 0 && (
-                            <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                            <span className={ui.inlineShrink}>
                               <Clock size={11} />
                               <span>{formatDuration(epDuration)}</span>
                             </span>
@@ -1597,17 +1581,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
                       <div className="flex flex-col items-end justify-center shrink-0 gap-1 min-w-[50px] sm:min-w-[65px]">
                         {percent >= 98 ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="დასრულებულია">
+                          <span className={ui.badgeGreen} title={getTranslations().podcast.completed}>
                             <Check size={10} />
                             <span>100%</span>
                           </span>
                         ) : percent >= 1 ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის პროგრესი">
+                          <span className={ui.badgeOrange} title={getTranslations().podcast.listeningProgress}>
                             <Headphones size={10} />
                             <span>{Math.round(percent)}%</span>
                           </span>
                         ) : progress > 5 ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-orange-600 bg-orange-500/10 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="მოსმენის დრო">
+                          <span className={ui.badgeOrange} title={getTranslations().podcast.listeningTime}>
                             <Headphones size={10} />
                             <span>{formatDuration(progress)}</span>
                           </span>
@@ -1616,8 +1600,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         <div className="flex items-center gap-1 sm:gap-1.5">
                           <button
                             onClick={() => setSelectedEpisodeForDetails(episode)}
-                            className="p-1.5 sm:p-2 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                            title="ეპიზოდის დეტალები"
+                            className={ui.toolBtn}
+                            title={getTranslations().podcast.episodeDetails}
                           >
                             <BookOpen size={14} />
                           </button>
@@ -1625,7 +1609,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                           <button
                             onClick={() => togglePodcastFavorite(episode.id)}
                             className="p-1.5 sm:p-2 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-red-500 transition-colors"
-                            title="რჩეულებიდან ამოშლა"
+                            title={getTranslations().common.removeFavorites}
                           >
                             <Heart size={14} className="fill-current" />
                           </button>
@@ -1653,7 +1637,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               handleSeek({ target: { value: String(newTime) } } as any);
             }}
             className="w-full h-1 bg-[var(--border-color)] hover:h-1.5 cursor-pointer transition-all relative overflow-hidden group"
-            title="გადახვევა"
+            title={tr.podcast.seek}
           >
             <div 
               className="h-full bg-orange-600 group-hover:bg-orange-500 transition-all rounded-r-full"
@@ -1687,7 +1671,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         <AlertCircle size={11} /> {playbackError}
                       </span>
                     ) : isBuffering ? (
-                      <span className="text-[10px] text-orange-500 animate-pulse font-medium">იტვირთება...</span>
+                      <span className="text-[10px] text-orange-500 animate-pulse font-medium">{tr.common.loading}</span>
                     ) : null}
                   </div>
                 </div>
@@ -1697,7 +1681,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   <button
                     onClick={() => setSelectedEpisodeForDetails(currentEpisode)}
                     className="w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors"
-                    title="ეპიზოდის დეტალები"
+                    title={tr.podcast.episodeDetails}
                   >
                     <BookOpen size={14} />
                   </button>
@@ -1707,7 +1691,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                     className={`w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] flex items-center justify-center transition-colors ${
                       podcastFavorites.includes(currentEpisode.id) ? 'text-red-500' : 'text-[var(--text-muted)]'
                     }`}
-                    title="ფავორიტებში შენახვა"
+                    title={tr.podcast.saveFavorites2}
                   >
                     <Heart size={14} className={podcastFavorites.includes(currentEpisode.id) ? 'fill-current text-red-500' : ''} />
                   </button>
@@ -1718,7 +1702,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                       setCurrentEpisode(null);
                     }}
                     className="w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors"
-                    title="პლეიერის დახურვა"
+                    title={tr.podcast.closePlayer}
                   >
                     <X size={14} />
                   </button>
@@ -1731,7 +1715,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <button
                   onClick={cyclePlaybackRate}
                   className="w-8 h-8 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] font-bold text-[10px] text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
-                  title="დაკვრის სიჩქარე"
+                  title={tr.podcast.playbackSpeed}
                 >
                   {playbackRate}x
                 </button>
@@ -1740,7 +1724,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <button
                   onClick={() => handleSkip(-10)}
                   className="w-8 h-8 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-main)] transition-colors relative flex items-center justify-center shrink-0"
-                  title="10 წამით უკან"
+                  title={tr.podcast.back10Seconds}
                 >
                   <RotateCcw size={16} />
                   <span className="text-[7px] font-black absolute inset-0 flex items-center justify-center pt-0.5">
@@ -1760,7 +1744,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <button
                   onClick={() => handleSkip(30)}
                   className="w-8 h-8 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-main)] transition-colors relative flex items-center justify-center shrink-0"
-                  title="30 წამით წინ"
+                  title={tr.podcast.forward30Seconds}
                 >
                   <RotateCw size={16} />
                   <span className="text-[7px] font-black absolute inset-0 flex items-center justify-center pt-0.5">
@@ -1777,7 +1761,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         ? 'bg-red-500/20 text-red-500 border-red-500/30 font-bold' 
                         : 'bg-[var(--bg-main)] hover:bg-[var(--border-color)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
-                    title={showVideoPreview ? "ვიდეოს დამალვა" : "ვიდეოს ჩვენება"}
+                    title={showVideoPreview ? tr.common.hideVideo : tr.podcast.showVideo}
                   >
                     <Video size={14} />
                   </button>
@@ -1806,7 +1790,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <div 
                   onClick={() => setSelectedEpisodeForDetails(currentEpisode)}
                   className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-[var(--border-color)] bg-black/30 relative cursor-pointer group"
-                  title="ეპიზოდის დეტალები"
+                  title={tr.podcast.episodeDetails}
                 >
                   <img
                     src={currentEpisode.podcastArtwork}
@@ -1834,7 +1818,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                       <AlertCircle size={11} className="shrink-0" /> {playbackError}
                     </span>
                   ) : isBuffering ? (
-                    <span className="text-[10px] text-orange-500 animate-pulse font-medium">იტვირთება...</span>
+                    <span className="text-[10px] text-orange-500 animate-pulse font-medium">{tr.common.loading}</span>
                   ) : null}
                 </div>
 
@@ -1846,7 +1830,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                       ? 'text-red-500 hover:bg-red-500/10'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
                   }`}
-                  title={podcastFavorites.includes(currentEpisode.id) ? "რჩეულებიდან ამოშლა" : "რჩეულებში დამატება"}
+                  title={podcastFavorites.includes(currentEpisode.id) ? tr.common.removeFavorites : tr.common.addFavorites}
                 >
                   <Heart size={18} fill={podcastFavorites.includes(currentEpisode.id) ? "currentColor" : "none"} />
                 </button>
@@ -1860,7 +1844,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   <button
                     onClick={cyclePlaybackRate}
                     className="px-2 py-0.5 rounded-lg bg-[var(--bg-main)] hover:bg-[var(--card-hover)] border border-[var(--border-color)] font-bold text-[11px] text-[var(--text-main)] transition-colors shrink-0"
-                    title="დაკვრის სიჩქარე"
+                    title={tr.podcast.playbackSpeed}
                   >
                     {playbackRate}x
                   </button>
@@ -1869,7 +1853,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   <button
                     onClick={() => handleSkip(-10)}
                     className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-transform hover:scale-110 active:scale-95 relative flex items-center justify-center shrink-0"
-                    title="10 წამით უკან"
+                    title={tr.podcast.back10Seconds}
                   >
                     <RotateCcw size={18} />
                     <span className="text-[7px] font-black absolute inset-0 flex items-center justify-center pt-0.5">
@@ -1881,7 +1865,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   <button
                     onClick={() => setIsPlaying(!isPlaying)}
                     className="w-10 h-10 rounded-full bg-orange-600 hover:bg-orange-700 text-white flex items-center justify-center shadow-md shadow-orange-600/30 transition-transform hover:scale-105 active:scale-95 shrink-0 mx-1"
-                    title={isPlaying ? "დაპაუზება" : "დაკვრა"}
+                    title={isPlaying ? tr.common.pause : tr.player.play}
                   >
                     {isPlaying ? <Pause size={18} className="fill-current" /> : <Play size={18} className="fill-current ml-0.5" />}
                   </button>
@@ -1890,7 +1874,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   <button
                     onClick={() => handleSkip(30)}
                     className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-transform hover:scale-110 active:scale-95 relative flex items-center justify-center shrink-0"
-                    title="30 წამით წინ"
+                    title={tr.podcast.forward30Seconds}
                   >
                     <RotateCw size={18} />
                     <span className="text-[7px] font-black absolute inset-0 flex items-center justify-center pt-0.5">
@@ -1907,7 +1891,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                           ? 'bg-red-500/20 text-red-500 border-red-500/30 shadow-xs' 
                           : 'bg-[var(--bg-main)] hover:bg-[var(--card-hover)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                       }`}
-                      title={showVideoPreview ? "ვიდეოს დამალვა" : "ვიდეოს ჩვენება"}
+                      title={showVideoPreview ? tr.common.hideVideo : tr.podcast.showVideo}
                     >
                       <Video size={16} />
                     </button>
@@ -1915,7 +1899,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 </div>
 
                 {/* Scrubber timeline */}
-                <div className="w-full flex items-center gap-2.5 text-[11px] font-mono text-[var(--text-muted)]">
+                <div className={ui.timeRow}>
                   <span className="w-10 text-right select-none">{formatTime(currentTime)}</span>
                   <div className="relative flex-1 h-1.5 bg-[var(--bg-main)] rounded-full overflow-hidden group cursor-pointer">
                     <motion.div
@@ -1931,7 +1915,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                       max={duration || getEpisodeDuration(currentEpisode) || 100}
                       value={currentTime}
                       onChange={handleSeek}
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                      className={ui.clickOverlayTop}
                     />
                   </div>
                   <span className="w-10 text-left select-none">{formatTime(duration || getEpisodeDuration(currentEpisode))}</span>
@@ -1949,7 +1933,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         ? 'bg-orange-500/10 text-orange-600 shadow-xs'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
                     }`}
-                    title="ავტო გათიშვა (Sleep Timer)"
+                    title={tr.podcast.sleepTimer2}
                   >
                     <Clock size={17} />
                     {remainingTime && (
@@ -1968,14 +1952,14 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                           initial={{ opacity: 0, scale: 0.95, y: 10 }}
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                          className="absolute right-0 bottom-full mb-3 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden"
+                          className={ui.popoverUp}
                         >
-                          <div className="px-3 py-2 border-b border-[var(--border-color)] mb-1">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-                              ავტო გათიშვა
+                          <div className={ui.menuHeading}>
+                            <span className={ui.labelXs}>
+                              {tr.common.sleepTimer}
                             </span>
                             {remainingTime && (
-                              <p className="text-orange-600 text-xs font-bold mt-1">{remainingTime} დარჩა</p>
+                              <p className="text-orange-600 text-xs font-bold mt-1">{fmt(tr.common.timeLeft, { remainingTime })}</p>
                             )}
                           </div>
                           <div className="space-y-1">
@@ -1985,16 +1969,16 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                                 onClick={() => { setSleepTimer(mins); setIsSleepMenuOpen(false); }}
                                 className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group text-left"
                               >
-                                <span className="text-xs font-bold text-[var(--text-main)]">{mins} წუთი</span>
+                                <span className="text-xs font-bold text-[var(--text-main)]">{fmt(getTranslations().common.minutes, { mins })}</span>
                                 <Timer size={14} className="text-[var(--text-muted)] group-hover:text-orange-500 transition-colors" />
                               </button>
                             ))}
                             {sleepTimerEndTime && (
                               <button
                                 onClick={() => { setSleepTimer(null); setIsSleepMenuOpen(false); }}
-                                className="w-full flex items-center justify-between px-3 py-2 hover:bg-red-500/10 text-red-500 rounded-xl transition-colors mt-2"
+                                className={ui.menuDangerItem}
                               >
-                                <span className="text-xs font-bold">გაუქმება</span>
+                                <span className="text-xs font-bold">{tr.common.cancel}</span>
                                 <X size={14} />
                               </button>
                             )}
@@ -2009,7 +1993,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <button
                   onClick={() => setSelectedEpisodeForDetails(currentEpisode)}
                   className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-all"
-                  title="ეპიზოდის დეტალები და აღწერა"
+                  title={tr.podcast.episodeDetailsDescription}
                 >
                   <BookOpen size={17} />
                 </button>
@@ -2018,8 +2002,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <div className="flex items-center gap-2 pl-1 border-l border-[var(--border-color)]/60">
                   <button
                     onClick={() => setVolume(volume > 0 ? 0 : 80)}
-                    className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-lg transition-colors"
-                    title={volume === 0 ? "ხმის ჩართვა" : "დადუმება"}
+                    className={ui.iconBtnXs}
+                    title={volume === 0 ? tr.common.unmute : tr.common.mute}
                   >
                     {volume === 0 ? <VolumeX size={17} /> : <Volume2 size={17} />}
                   </button>
@@ -2034,8 +2018,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                       max="100"
                       value={volume}
                       onChange={(e) => setVolume(Number(e.target.value))}
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      title={`ხმა: ${volume}%`}
+                      className={ui.clickOverlay}
+                      title={fmt(tr.common.volume, { volume })}
                     />
                   </div>
                   <span className="text-[10px] font-mono text-[var(--text-muted)] w-6 text-right select-none hidden lg:inline-block">
@@ -2050,7 +2034,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                     setCurrentEpisode(null);
                   }}
                   className="p-2 rounded-xl text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors ml-1"
-                  title="ფლეიერის დახურვა"
+                  title={tr.podcast.closePlayer2}
                 >
                   <X size={16} />
                 </button>
@@ -2063,7 +2047,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       {/* CONFIRM DELETE / UNSUBSCRIBE MODAL */}
       <AnimatePresence>
         {podcastToDelete && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className={ui.modalRoot}>
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -2081,9 +2065,9 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                 <Trash2 size={24} />
               </div>
               <div className="text-center space-y-1">
-                <h3 className="text-base font-bold">გამოწერის გაუქმება</h3>
+                <h3 className="text-base font-bold">{tr.podcast.unsubscribe}</h3>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  ნამდვილად გსურთ <span className="font-bold text-[var(--text-main)]">„{podcastToDelete.title}“</span>-ის წაშლა თქვენი ბიბლიოთეკიდან?
+                  {tr.podcast.sureWantDelete} <span className="font-bold text-[var(--text-main)]">„{podcastToDelete.title}“</span>{tr.podcast.library}
                 </p>
               </div>
               <div className="flex items-center gap-3 pt-2">
@@ -2091,13 +2075,13 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   onClick={() => setPodcastToDelete(null)}
                   className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-xs font-bold transition-colors cursor-pointer"
                 >
-                  გაუქმება
+                  {tr.common.cancel}
                 </button>
                 <button
                   onClick={() => confirmDeletePodcast(podcastToDelete)}
                   className="flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
                 >
-                  წაშლა
+                  {tr.common.delete}
                 </button>
               </div>
             </motion.div>
@@ -2147,8 +2131,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
       {/* CAR MODE FULLSCREEN */}
       <CarMode
-        currentTitle={currentEpisode ? currentEpisode.title : (useStore.getState().language === 'ka' ? 'პოდკასტი არ უკრავს' : 'Podcast sin reproducir')}
-        currentArtist={currentEpisode ? currentEpisode.podcastTitle : (selectedPodcast ? selectedPodcast.title : (useStore.getState().language === 'ka' ? 'პოდკასტები' : 'Podcasts'))}
+        currentTitle={currentEpisode ? currentEpisode.title : (tr.podcast.noPodcastPlaying)}
+        currentArtist={currentEpisode ? currentEpisode.podcastTitle : (selectedPodcast ? selectedPodcast.title : (tr.common.podcasts))}
         onPlayToggle={() => {
           if (currentEpisode) {
             setIsPlaying(!isPlaying);

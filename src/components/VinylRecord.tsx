@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React,{ useEffect } from 'react';
 import { motion } from 'motion/react';
 
 /**
@@ -16,34 +16,35 @@ export const DEFAULT_VINYL_IMAGES = {
 
 export interface VinylPresetTheme {
   id: string;
-  name: string;
+  /** გასაღები tr.vinylRecord-ში */
+  nameKey: 'design1Default' | 'design2' | 'design3' | 'design4' | 'design5';
   diskImage: string;
 }
 
 export const VINYL_PRESET_DISKS: VinylPresetTheme[] = [
   {
     id: 'preset-1',
-    name: 'დიზაინი 1 (ნაგულისხმევი)',
+    nameKey: 'design1Default',
     diskImage: "https://i.postimg.cc/9XYpf3BP/Disk-Design-1.png",
   },
   {
     id: 'preset-2',
-    name: 'დიზაინი 2',
+    nameKey: 'design2',
     diskImage: "https://i.postimg.cc/mZywrxSS/Disk-Design-2.png",
   },
   {
     id: 'preset-3',
-    name: 'დიზაინი 3',
+    nameKey: 'design3',
     diskImage: "https://i.postimg.cc/gcHD09KD/Disk-Design-3.png",
   },
   {
     id: 'preset-4',
-    name: 'დიზაინი 4',
+    nameKey: 'design4',
     diskImage: "https://i.postimg.cc/h41rGF0s/Disk-Design-4.png",
   },
   {
     id: 'preset-5',
-    name: 'დიზაინი 5',
+    nameKey: 'design5',
     diskImage: "https://i.postimg.cc/XNk8vMg2/Disk-Design-5.png",
   },
 ];

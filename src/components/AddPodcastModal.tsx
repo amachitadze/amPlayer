@@ -1,13 +1,14 @@
-import React, { useState, useRef } from 'react';
-import { 
-  X, Rss, Plus, Check, Loader2, 
-  HelpCircle, ChevronDown, ChevronUp, Clipboard,
-  Youtube, Sparkles, Radio, Music
+import React,{ useState,useRef } from 'react';
+import {
+X,Rss,Plus,Check,Loader2,ChevronDown,ChevronUp,Clipboard,
+Youtube,Sparkles,Radio,Music
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion,AnimatePresence } from 'motion/react';
 import { parsePodcastFeed } from '../lib/podcastParser';
 import { Podcast } from '../types/podcast';
 import { useStore } from '../store/useStore';
+import { useT,getTranslations,fmt } from '../locales';
+import { ui } from '../styles/ui';
 
 interface AddPodcastModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
   onClose,
   onPodcastAdded,
 }) => {
+  const tr = useT();
   const addPodcast = useStore((state) => state.addPodcast);
 
   // Single Unified Input State
@@ -53,7 +55,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
       inputRef.current.focus();
       inputRef.current.select();
     }
-    setError('თუ ბრაუზერმა დაბლოკა ავტომატური წვდომა, გთხოვთ ჩასვათ ხელით (Ctrl+V ან ჩააჭიროთ თითი ველს).');
+    setError(getTranslations().addPodcast.ifBrowserBlocked);
     setTimeout(() => setError(null), 4000);
   };
 
@@ -61,7 +63,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
     if (e) e.preventDefault();
     const targetUrl = urlInput.trim();
     if (!targetUrl) {
-      setError('გთხოვთ ჩასვათ YouTube არხის, RSS-ის ან პოდკასტის ბმული');
+      setError(getTranslations().addPodcast.pasteYoutubeChannel);
       return;
     }
 
@@ -72,7 +74,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
     try {
       const parsed = await parsePodcastFeed(targetUrl);
       addPodcast(parsed);
-      setSuccessMessage(`„${parsed.title}“ წარმატებით დაემატა (${parsed.episodes.length} ეპიზოდი)!`);
+      setSuccessMessage(fmt(getTranslations().addPodcast.addedSuccessfullyEpisodes, { title: parsed.title, count: parsed.episodes.length }));
       setUrlInput('');
       if (onPodcastAdded) {
         onPodcastAdded(parsed);
@@ -84,9 +86,9 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
     } catch (err: any) {
       console.error('Failed to parse podcast:', err);
       const rawMsg = err?.message || '';
-      let friendlyError = 'პოდკასტის დამატება ვერ მოხერხდა. გადაამოწმეთ ბმული.';
+      let friendlyError = getTranslations().addPodcast.couldNotAdd;
       if (rawMsg.includes('abort') || rawMsg.includes('signal') || rawMsg.includes('timeout')) {
-        friendlyError = 'ჩატვირთვის დრო ამოიწურა. გთხოვთ გადაამოწმოთ YouTube არხის ან პოდკასტის ბმული.';
+        friendlyError = getTranslations().addPodcast.loadingTimedOut;
       } else if (rawMsg) {
         friendlyError = rawMsg;
       }
@@ -97,7 +99,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className={ui.modalRoot}>
       {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
@@ -121,8 +123,8 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
               <Rss size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-bold">პოდკასტის დამატება</h2>
-              <p className="text-xs text-[var(--text-muted)]">YouTube არხი / Handle, RSS Feed ან Apple Podcasts</p>
+              <h2 className="text-lg font-bold">{tr.addPodcast.addPodcast}</h2>
+              <p className="text-xs text-[var(--text-muted)]">{tr.addPodcast.youtubeChannelHandle}</p>
             </div>
           </div>
           <button
@@ -163,7 +165,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
           <form onSubmit={handleAddPodcast} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">
-                პოდკასტის ან YouTube არხის ბმული
+                {tr.addPodcast.podcastYoutubeChannel}
               </label>
               <div className="relative flex items-center">
                 <input
@@ -171,7 +173,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
                   type="text"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
-                  placeholder="მაგ: https://youtube.com/@Sasha-Katsman ან RSS / Apple..."
+                  placeholder={tr.addPodcast.urlPlaceholder}
                   className="w-full py-3.5 pl-3.5 pr-24 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] text-sm text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50 focus:outline-none focus:border-orange-500 transition-colors"
                   disabled={isLoading}
                   autoFocus
@@ -179,11 +181,11 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
                 <button
                   type="button"
                   onClick={handlePasteClipboard}
-                  title="ბუფერიდან ჩასმა"
+                  title={tr.addPodcast.pasteClipboard}
                   className="absolute right-2.5 px-2.5 py-1.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] text-xs font-semibold flex items-center gap-1 border border-[var(--border-color)] transition-colors"
                 >
                   <Clipboard size={13} />
-                  <span>ჩასმა</span>
+                  <span>{tr.addPodcast.paste}</span>
                 </button>
               </div>
             </div>
@@ -192,7 +194,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className="px-2 py-0.5 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 font-bold inline-flex items-center gap-1">
                 <Youtube size={12} />
-                <span>YouTube არხი (@handle)</span>
+                <span>{tr.addPodcast.youtubeChannelHandleShort}</span>
               </span>
               <span className="px-2 py-0.5 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold inline-flex items-center gap-1">
                 <Rss size={12} />
@@ -204,7 +206,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
               </span>
               <span className="px-2 py-0.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold inline-flex items-center gap-1">
                 <Music size={12} />
-                <span>MP3 აუდიო</span>
+                <span>{tr.addPodcast.mp3Audio}</span>
               </span>
             </div>
 
@@ -216,12 +218,12 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
               {isLoading ? (
                 <>
                   <Loader2 size={18} className="animate-spin" />
-                  <span>პოდკასტი მუშავდება და ემატება...</span>
+                  <span>{tr.addPodcast.processingAddingPodcast}</span>
                 </>
               ) : (
                 <>
                   <Plus size={18} />
-                  <span>პოდკასტის დამატება</span>
+                  <span>{tr.addPodcast.addPodcast}</span>
                 </>
               )}
             </button>
@@ -236,7 +238,7 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
             >
               <div className="flex items-center gap-2">
                 <Sparkles size={15} className="text-orange-500 shrink-0" />
-                <span>ავტომატური ამოცნობის შესაძლებლობები</span>
+                <span>{tr.addPodcast.autoDetectionCapabilities}</span>
               </div>
               {showInstructions ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
@@ -248,10 +250,10 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
                 className="pt-2.5 space-y-2.5 text-xs text-[var(--text-muted)] leading-relaxed border-t border-[var(--border-color)] mt-2"
               >
                 <p className="text-[11.5px] leading-relaxed">
-                  ჩასვით YouTube არხის ნებისმიერი ბმული ან handle (მაგ. <code>https://m.youtube.com/@Sasha-Katsman</code> ან <code>@Sasha-Katsman</code>) — აპლიკაცია ავტომატურად გადაიყვანს მას საჯარო RSS ნაკადად და მომენტალურად დაამატებს ყველა ეპიზოდს.
+                  {tr.addPodcast.pasteAnyYoutube} <code>https://m.youtube.com/@Sasha-Katsman</code> {tr.addPodcast.or} <code>@Sasha-Katsman</code>{tr.addPodcast.appAutomaticallyConvert}
                 </p>
                 <p className="text-[11.5px] leading-relaxed">
-                  ასევე მხარდაჭერილია Apple Podcasts-ის გაზიარების ბმულები, ნებისმიერი საჯარო RSS/XML ფიდი და პირდაპირი MP3 ბმულები.
+                  {tr.addPodcast.applePodcastsShare}
                 </p>
               </motion.div>
             )}

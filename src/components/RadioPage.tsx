@@ -1,13 +1,17 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React,{ useState,useRef,useEffect,useMemo } from 'react';
+import { useSleepCountdown } from '../hooks/useSleepCountdown';
 import { Logo } from './Logo';
-import { Search, Play, Pause, Heart, Volume2, VolumeX, ArrowLeft, Radio as RadioIcon, Music4, Menu, X, Settings as SettingsIcon, Clock, Moon, Timer, Car, ChevronLeft, ChevronRight, ChevronDown, Globe, Music } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { Search,Play,Pause,Heart,Volume2,VolumeX,Radio as RadioIcon,Menu,X,Settings as SettingsIcon,Clock,Timer,Car,ChevronLeft,ChevronRight,ChevronDown } from 'lucide-react';
+import { motion,AnimatePresence } from 'motion/react';
 import Hls from 'hls.js';
 import { useStore } from '../store/useStore';
-import { GEORGIAN_RADIO_STATIONS, RadioStation } from '../data/radioStations';
+import { GEORGIAN_RADIO_STATIONS,RadioStation } from '../data/radioStations';
 import { Settings } from './Settings';
 import { CarMode } from './CarMode';
-import { setSafeMediaSession, clearSafeMediaSessionHandlers } from '../lib/utils';
+import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
+import { useT,getTranslations,fmt } from '../locales';
+import { GEORGIAN_NAME_HINT } from '../lib/constants';
+import { ui } from '../styles/ui';
 
 interface RadioPageProps {
   onBack: () => void;
@@ -34,13 +38,11 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const appMode = useStore((state) => state.appMode);
   const setAppMode = useStore((state) => state.setAppMode);
   const theme = useStore((state) => state.theme);
-  const translations = useStore((state) => state.t());
+  const translations = useT();
   const sleepTimerEndTime = useStore((state) => state.sleepTimerEndTime);
   const setSleepTimer = useStore((state) => state.setSleepTimer);
   const isCarModeOpen = useStore((state) => state.isCarModeOpen);
   const setCarModeOpen = useStore((state) => state.setCarModeOpen);
-
-  const [remainingTime, setRemainingTime] = useState<string | null>(null);
   const [isDesktopStationsOpen, setIsDesktopStationsOpen] = useState(false);
   const [isSleepMenuOpen, setIsSleepMenuOpen] = useState(false);
   const [prevVolume, setPrevVolume] = useState(80);
@@ -200,35 +202,12 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
     }
   }, [stations]);
 
-  useEffect(() => {
-    if (!sleepTimerEndTime) {
-      setRemainingTime(null);
-      return;
-    }
-
-    const updateTimer = () => {
-      const now = Date.now();
-      const diff = sleepTimerEndTime - now;
-
-      if (diff <= 0) {
-        if (audioRef.current) {
-          audioRef.current.pause();
-          audioRef.current.removeAttribute('src');
-        }
-        setIsPlaying(false);
-        setSleepTimer(null);
-        return;
-      }
-
-      const minutes = Math.floor(diff / 1000 / 60);
-      const seconds = Math.floor((diff / 1000) % 60);
-      setRemainingTime(`${minutes}:${seconds.toString().padStart(2, '0')}`);
-    };
-
-    updateTimer();
-    const interval = setInterval(updateTimer, 1000);
-    return () => clearInterval(interval);
-  }, [sleepTimerEndTime, setSleepTimer]);
+  const remainingTime = useSleepCountdown(sleepTimerEndTime, () => {
+    audioRef.current?.pause();
+    audioRef.current?.removeAttribute('src');
+    setIsPlaying(false);
+    setSleepTimer(null);
+  });
 
   // Fetch more stations from Radio Browser API with multi-mirror resilience
   useEffect(() => {
@@ -292,7 +271,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             
             const isGeorgian = languageLower.includes('georgian') || 
                                tagsLower.includes('georgian') ||
-                               nameLower.includes('ქართული') ||
+                               nameLower.includes(GEORGIAN_NAME_HINT) ||
                                nameLower.includes('georgia') ||
                                tagsLower.includes('tbilisi') ||
                                tagsLower.includes('kutaisi') ||
@@ -319,7 +298,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             name: s.name.trim(),
             url: s.url_resolved,
             logo: s.favicon || '',
-            description: s.tags ? s.tags.split(',').slice(0, 3).join(', ') : 'ქართული რადიო'
+            description: s.tags ? s.tags.split(',').slice(0, 3).join(', ') : getTranslations().common.georgianRadio
           }));
 
         // Merge with static stations, avoid duplicates by URL OR Name
@@ -381,7 +360,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             return;
           }
           console.error("Playback error:", errMsg);
-          setErrorStatus('ვერ მოხერხდა დაკვრა');
+          setErrorStatus(getTranslations().radio.playbackFailed);
           setIsConnecting(false);
         });
       }
@@ -425,7 +404,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                 hls.recoverMediaError();
                 break;
               default:
-                setErrorStatus('ვერ მოხერხდა ჩართვა');
+                setErrorStatus(getTranslations().radio.couldNotStart);
                 setIsConnecting(false);
                 hls.destroy();
                 break;
@@ -439,7 +418,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           const errMsg = err?.message || String(err);
           if (err?.name === 'AbortError' || errMsg.includes('interrupted') || errMsg.includes('pause')) return;
           console.warn("Native Play error:", errMsg);
-          setErrorStatus('ნაკადის შეცდომა');
+          setErrorStatus(getTranslations().radio.streamError);
           setIsConnecting(false);
         });
       }
@@ -488,12 +467,16 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
   // Sync with device Media Session API (lockscreen and background playback widget controls)
   useEffect(() => {
+    setSafePlaybackState(isPlaying);
+  }, [isPlaying]);
+
+  useEffect(() => {
     if (!currentStation) return;
 
     setSafeMediaSession({
       title: currentStation.name,
-      artist: currentStation.description || "ქართული რადიო",
-      album: "ავმა რადიო",
+      artist: currentStation.description || getTranslations().common.georgianRadio,
+      album: getTranslations().radio.avmaRadio,
       artwork: [
         { src: currentStation.logo || "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
       ],
@@ -569,7 +552,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         initial={{ x: '-100%' }}
         animate={{ x: isMenuOpen ? 0 : '-100%' }}
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className="fixed inset-y-0 left-0 w-[320px] bg-[var(--surface)] border-r border-[var(--border-color)] z-[110] flex flex-col shadow-2xl"
+        className={ui.sidebarPanel}
       >
         <div className="h-[60px] flex items-center px-2 border-b border-[var(--border-color)] gap-2">
            <Logo className="h-[55px]" />
@@ -582,13 +565,13 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           {/* Top Section: Auto-Off Sleep Timer on a single horizontal scrolling row */}
           <div className="px-3 pb-3 border-b border-[var(--border-color)] shrink-0">
             <div className="px-1 flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] flex items-center gap-1.5">
+              <h3 className={ui.sectionTitle}>
                 <Timer size={13} className="text-blue-500" />
-                <span>ავტო გათიშვა</span>
+                <span>{translations.common.sleepTimer}</span>
               </h3>
               {remainingTime && (
                 <span className="text-[10px] font-bold text-blue-500 animate-pulse bg-blue-500/10 px-2 py-0.5 rounded-full">
-                  {remainingTime} დარჩა
+                  {fmt(translations.common.timeLeft, { remainingTime })}
                 </span>
               )}
             </div>
@@ -606,7 +589,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                         : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-blue-500/50 hover:text-[var(--text-main)]'
                     }`}
                   >
-                    {mins}წთ
+                    {fmt(getTranslations().radio.min, { mins })}
                   </button>
                 );
               })}
@@ -614,11 +597,11 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               {sleepTimerEndTime && (
                 <button
                   onClick={() => setSleepTimer(null)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-red-500 bg-red-500/10 hover:bg-red-500/20 transition-colors shrink-0 flex items-center gap-1"
-                  title="გაუქმება"
+                  className={ui.chipDanger}
+                  title={translations.common.cancel}
                 >
                   <X size={13} />
-                  <span>გაუქმება</span>
+                  <span>{translations.common.cancel}</span>
                 </button>
               )}
             </div>
@@ -627,9 +610,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           {/* Bottom Section: Radio Stations List */}
           <div className="flex-1 overflow-y-auto px-3 pt-3 space-y-2 no-scrollbar">
             <div className="px-1 flex items-center justify-between mb-1">
-              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] flex items-center gap-1.5">
+              <h3 className={ui.sectionTitle}>
                 <RadioIcon size={13} className="text-blue-500" />
-                <span>რადიო სადგურები</span>
+                <span>{translations.common.radioStations}</span>
               </h3>
               <span className="text-[10px] font-black text-[var(--text-muted)] bg-[var(--bg-main)] px-2 py-0.5 rounded-full">
                 {sortedStations.length}
@@ -734,11 +717,11 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           const errorCode = audioRef.current?.error?.code;
           console.warn("Audio playback error code:", errorCode);
           
-          if (errorCode === 1) setErrorStatus("შეწყდა");
-          else if (errorCode === 2) setErrorStatus("ქსელის შეცდომა");
-          else if (errorCode === 3) setErrorStatus("დეკოდირების შეცდომა");
-          else if (errorCode === 4) setErrorStatus("ფორმატი არ არის მხარდაჭერილი");
-          else setErrorStatus('შეცდომა');
+          if (errorCode === 1) setErrorStatus(getTranslations().common.stopped);
+          else if (errorCode === 2) setErrorStatus(getTranslations().common.networkError);
+          else if (errorCode === 3) setErrorStatus(getTranslations().common.decodingError);
+          else if (errorCode === 4) setErrorStatus(getTranslations().common.formatNotSupported);
+          else setErrorStatus(getTranslations().common.error);
           
           setIsPlaying(false);
           setIsConnecting(false);
@@ -762,7 +745,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               >
                 <button 
                   onClick={() => setIsMenuOpen(true)}
-                  className="p-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)]"
+                  className={ui.headerBtnAlt}
                 >
                   <Menu size={24} />
                 </button>
@@ -796,11 +779,11 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                 className="flex-1 flex items-center gap-4"
               >
                 <div className="flex-1 relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={18} />
+                  <Search className={ui.searchIcon} size={18} />
                   <input
                     ref={searchInputRef}
                     type="text"
-                    placeholder="მოძებნე რადიო სადგური..."
+                    placeholder={translations.radio.searchRadioStation}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full h-11 pl-12 pr-4 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all font-medium"
@@ -836,7 +819,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           {/* Tuner frequency read-out header */}
           <div className="flex flex-col items-center mb-4 relative z-10">
             <span className="text-[10px] uppercase font-black tracking-[0.2em] text-[var(--text-muted)] mb-1">
-              რადიო მარეგულირებელი
+              {translations.radio.radioTuner}
             </span>
             <div className="flex items-baseline gap-1">
               <span className="text-4xl font-black text-[var(--text-main)] font-mono tracking-tight">
@@ -1000,19 +983,19 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                             isConnecting ? (
                               <span className="text-blue-500 text-[10px] font-bold flex items-center gap-1">
                                 <span className="w-1.5 h-1.5 border border-blue-500 border-t-transparent rounded-full animate-spin shrink-0" />
-                                ჩართვა...
+                                {getTranslations().common.tuning}
                               </span>
                             ) : isPlaying ? (
                               <span className="text-emerald-500 text-[10px] font-bold flex items-center gap-1">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                                ეთერში
+                                {getTranslations().common.onAir}
                               </span>
                             ) : null
                           )}
                           
                           {errorStatus && isCurrent && (
                             <span className="text-red-500 text-[10px] font-bold">
-                              შეცდომა
+                              {getTranslations().common.error}
                             </span>
                           )}
                         </div>
@@ -1044,7 +1027,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   <div className="flex items-center justify-center gap-3 w-full py-1 z-10">
                     <div className="w-2 h-2 rounded-full bg-[var(--text-muted)] animate-pulse shrink-0" />
                     <span className="text-xs font-bold text-[var(--text-muted)] truncate">
-                      სტატიკური ხმაური (თეთრი ხმაური)
+                      {getTranslations().radio.staticNoiseWhite}
                     </span>
                   </div>
                 )}
@@ -1059,7 +1042,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           {isLoading && stations.length <= GEORGIAN_RADIO_STATIONS.length ? (
             <div className="flex flex-col items-center justify-center py-20 text-[var(--text-muted)]">
               <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
-              <p className="text-base font-medium">მიმდინარეობს რადიო სადგურების ძიება...</p>
+              <p className="text-base font-medium">{translations.common.searchingRadio}</p>
             </div>
           ) : null}
 
@@ -1067,9 +1050,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
           {searchQuery !== '' ? (
             <section>
               <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 px-2">
-                ძიების შედეგები
+                {translations.common.searchResults}
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className={ui.cardGrid}>
                 {sortedStations.map(station => (
                   <RadioCard 
                     key={station.id} 
@@ -1097,7 +1080,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   }`}
                 >
                   <RadioIcon size={14} />
-                  <span>სადგურები</span>
+                  <span>{translations.common.stations}</span>
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
                     {stations.length}
                   </span>
@@ -1111,7 +1094,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   }`}
                 >
                   <Heart size={14} />
-                  <span>ფავორიტები</span>
+                  <span>{translations.common.favorites}</span>
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${activeTab === 'favorites' ? 'bg-white/20 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
                     {radioFavorites.length}
                   </span>
@@ -1121,7 +1104,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               {/* Render Tab Contents */}
               {activeTab === 'favorites' ? (
                 <section>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className={ui.cardGrid}>
                     {sortedStations.filter(s => radioFavorites.includes(s.id)).map(station => (
                       <RadioCard 
                         key={station.id} 
@@ -1138,16 +1121,16 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   {radioFavorites.length === 0 && (
                     <div className="flex flex-col items-center justify-center py-16 text-[var(--text-muted)] border border-dashed border-[var(--border-color)] rounded-3xl p-6 text-center max-w-md mx-auto mt-4">
                       <Heart size={32} className="text-red-500/40 mb-3" />
-                      <p className="text-sm font-semibold text-[var(--text-main)] mb-1">ფავორიტები ცარიელია</p>
+                      <p className="text-sm font-semibold text-[var(--text-main)] mb-1">{translations.common.favoritesEmpty}</p>
                       <p className="text-xs text-[var(--text-muted)] max-w-[280px]">
-                        ჯერ არ გაგიფავორიტებია სადგურები. დაამატე სადგურები სიიდან გულის ღილაკზე დაჭერით.
+                        {translations.common.noFavoriteStations}
                       </p>
                     </div>
                   )}
                 </section>
               ) : (
                 <section>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className={ui.cardGrid}>
                     {sortedStations.map(station => (
                       <RadioCard 
                         key={station.id} 
@@ -1171,7 +1154,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
 
       {/* Desktop & Tablet Bottom Pinned Console + Docked Stations Tray (md:) */}
-      <div className="hidden md:flex flex-col absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/95 backdrop-blur-2xl border-t border-[var(--border-color)] shadow-2xl">
+      <div className={ui.desktopPlayerBar}>
         {/* Docked Horizontal Stations Tray */}
         <AnimatePresence initial={false}>
           {isDesktopStationsOpen && (
@@ -1180,38 +1163,38 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.25, ease: 'easeInOut' }}
-              className="overflow-hidden border-b border-[var(--border-color)]/60 bg-[var(--bg-main)]/50"
+              className={ui.sectionBand}
             >
-              <div className="px-6 py-2 flex items-center justify-between text-xs border-b border-[var(--border-color)]/30">
+              <div className={ui.infoBar}>
                 <div className="flex items-center gap-2">
                   <RadioIcon size={15} className="text-blue-500" />
-                  <span className="font-bold text-[var(--text-main)] text-xs">სადგურების სია</span>
-                  <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                    ({sortedStations.length} სადგური)
+                  <span className="font-bold text-[var(--text-main)] text-xs">{translations.common.stationList}</span>
+                  <span className={ui.monoXs}>
+                    {fmt(translations.radio.stations2, { count: sortedStations.length })}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => scrollStations('left')}
-                    className="p-1 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                    title="მარცხნივ გადახვევა"
+                    className={ui.iconBtnSm}
+                    title={translations.common.scrollLeft}
                   >
                     <ChevronLeft size={16} />
                   </button>
                   <button
                     onClick={() => scrollStations('right')}
-                    className="p-1 rounded-lg hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                    title="მარჯვნივ გადახვევა"
+                    className={ui.iconBtnSm}
+                    title={translations.common.scrollRight}
                   >
                     <ChevronRight size={16} />
                   </button>
                   <button
                     onClick={() => setIsDesktopStationsOpen(false)}
-                    className="ml-2 px-2 py-0.5 rounded-lg text-[10px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-colors flex items-center gap-1"
-                    title="დაკეცვა"
+                    className={ui.chipBtn}
+                    title={translations.common.collapse}
                   >
-                    <span>დაკეცვა</span>
+                    <span>{translations.common.collapse}</span>
                     <ChevronDown size={13} />
                   </button>
                 </div>
@@ -1289,7 +1272,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                             ? 'text-red-500 bg-red-500/10'
                             : 'opacity-0 group-hover:opacity-100 text-[var(--text-muted)] hover:text-red-500'
                         }`}
-                        title={radioFavorites.includes(station.id) ? "ფავორიტებიდან ამოშლა" : "ფავორიტებში დამატება"}
+                        title={radioFavorites.includes(station.id) ? getTranslations().common.removeFavorites : getTranslations().common.addFavorites}
                       >
                         <Heart size={14} fill={radioFavorites.includes(station.id) ? "currentColor" : "none"} />
                       </button>
@@ -1302,13 +1285,13 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         </AnimatePresence>
 
         {/* Compact Media Console (76px Height) */}
-        <div className="h-20 px-6 flex items-center justify-between gap-6">
+        <div className={ui.barH20}>
           {/* Zone 1: Current Station Info (Left) */}
           <div className="w-56 lg:w-72 flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
             <button
               onClick={() => setIsMenuOpen(true)}
-              className="p-2 text-[var(--text-main)] hover:bg-[var(--card-hover)] rounded-xl transition-all active:scale-90 lg:hidden shrink-0"
-              title="მენიუ"
+              className={ui.mobileMenuBtn}
+              title={translations.common.menu}
             >
               <Menu size={20} />
             </button>
@@ -1328,8 +1311,8 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             </div>
 
             <div className="flex-1 min-w-0">
-              <h4 className="text-xs font-bold text-[var(--text-main)] truncate leading-snug">
-                {currentStation ? currentStation.name : "აირჩიეთ რადიო"}
+              <h4 className={ui.titleXs}>
+                {currentStation ? currentStation.name : translations.common.chooseRadio}
               </h4>
               <div className="flex items-center gap-1.5 mt-0.5">
                 {currentStation ? (
@@ -1338,12 +1321,12 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                       FM {getStationFrequency(currentStation).toFixed(1)}
                     </span>
                     <span className="text-[10px] text-[var(--text-muted)] truncate">
-                      · {currentStation.description || "ქართული რადიო"}
+                      · {currentStation.description || translations.common.georgianRadio}
                     </span>
                   </>
                 ) : (
                   <span className="text-[10px] text-[var(--text-muted)]">
-                    სადგური გამორთულია
+                    {translations.common.stationOff}
                   </span>
                 )}
               </div>
@@ -1357,7 +1340,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                     ? 'text-red-500 hover:bg-red-500/10'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
                 }`}
-                title={radioFavorites.includes(currentStation.id) ? "ფავორიტებიდან ამოშლა" : "ფავორიტებში დამატება"}
+                title={radioFavorites.includes(currentStation.id) ? translations.common.removeFavorites : translations.common.addFavorites}
               >
                 <Heart size={18} fill={radioFavorites.includes(currentStation.id) ? "currentColor" : "none"} />
               </button>
@@ -1369,8 +1352,8 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             <div className="flex items-center gap-5">
               <button
                 onClick={playPrevStation}
-                className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-transform hover:scale-110 active:scale-95 p-1"
-                title="წინა სადგური"
+                className={ui.iconZoomP}
+                title={translations.common.previousStation}
               >
                 <ChevronLeft size={22} />
               </button>
@@ -1384,10 +1367,10 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   }
                 }}
                 className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-105 active:scale-95 bg-blue-600 text-white shadow-blue-500/30"
-                title={isPlaying ? "პაუზა" : "დაკვრა"}
+                title={isPlaying ? translations.player.pause : translations.player.play}
               >
                 {isConnecting ? (
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className={ui.spinner} />
                 ) : isPlaying ? (
                   <Pause size={18} fill="currentColor" />
                 ) : (
@@ -1397,8 +1380,8 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
               <button
                 onClick={playNextStation}
-                className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-transform hover:scale-110 active:scale-95 p-1"
-                title="შემდეგი სადგური"
+                className={ui.iconZoomP}
+                title={translations.common.nextStation}
               >
                 <ChevronRight size={22} />
               </button>
@@ -1409,17 +1392,17 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               {isConnecting ? (
                 <span className="text-blue-500 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 border border-blue-500 border-t-transparent rounded-full animate-spin" />
-                  მიერთება...
+                  {translations.common.connecting}
                 </span>
               ) : isPlaying ? (
                 <span className="text-emerald-500 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-sm shadow-emerald-500/50" />
-                  LIVE · ეთერში
+                  {translations.common.liveAir}
                 </span>
               ) : errorStatus ? (
                 <span className="text-red-500">{errorStatus}</span>
               ) : (
-                <span>დაპაუზებულია</span>
+                <span>{translations.common.paused}</span>
               )}
               <span className="text-[var(--border-color)]">|</span>
               <span className="font-mono text-[var(--text-main)]">
@@ -1439,7 +1422,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                     ? 'bg-blue-500/10 text-blue-500 shadow-sm'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
                 }`}
-                title="ავტო გათიშვა (ტაიმერი)"
+                title={translations.common.sleepTimerMenu}
               >
                 <Clock size={18} />
                 {remainingTime && (
@@ -1456,7 +1439,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                     className="absolute right-0 bottom-full mb-3 w-44 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl p-2 shadow-2xl z-50 backdrop-blur-xl"
                   >
                     <div className="px-2 py-1.5 text-[10px] font-black uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-color)] mb-1 flex items-center justify-between">
-                      <span>ავტო გათიშვა</span>
+                      <span>{translations.common.sleepTimer}</span>
                       {remainingTime && (
                         <span className="text-blue-500 font-bold">{remainingTime}</span>
                       )}
@@ -1477,7 +1460,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
                             }`}
                           >
-                            {mins} წთ
+                            {fmt(getTranslations().common.minutesShort, { mins })}
                           </button>
                         );
                       })}
@@ -1491,7 +1474,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                         className="w-full mt-1 px-2 py-1.5 rounded-lg text-xs font-bold text-red-500 hover:bg-red-500/10 transition-colors flex items-center justify-center gap-1 border-t border-[var(--border-color)]"
                       >
                         <X size={12} />
-                        <span>გაუქმება</span>
+                        <span>{translations.common.cancel}</span>
                       </button>
                     )}
                   </motion.div>
@@ -1504,7 +1487,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               <button
                 onClick={toggleMute}
                 className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
-                title={volume === 0 ? "ხმის ჩართვა" : "დადუმება"}
+                title={volume === 0 ? translations.common.unmute : translations.common.mute}
               >
                 {volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
               </button>
@@ -1528,7 +1511,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                   ? 'bg-blue-500 text-white shadow-md shadow-blue-500/20'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)]'
               }`}
-              title={isDesktopStationsOpen ? "სიის დაკეცვა" : "სადგურების სია"}
+              title={isDesktopStationsOpen ? translations.common.collapseList : translations.common.stationList}
             >
               <RadioIcon size={18} />
               <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isDesktopStationsOpen ? 'bg-white/20 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>
@@ -1540,8 +1523,8 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       </div>
 
       <CarMode
-        currentTitle={currentStation ? currentStation.name : (useStore.getState().language === 'ka' ? 'რადიო არ არის არჩეული' : 'Sin Emisora')}
-        currentArtist={currentStation ? (currentStation.description || "ონლაინ რადიო") : "ქართული რადიო"}
+        currentTitle={currentStation ? currentStation.name : (translations.radio.noRadioSelected)}
+        currentArtist={currentStation ? (currentStation.description || translations.common.onlineRadio) : translations.common.georgianRadio}
         onPlayToggle={() => {
           if (currentStation) {
             handlePlayStation(currentStation);
@@ -1691,6 +1674,7 @@ const RadioCard: React.FC<{
   onPlay: () => void;
   onFavorite: () => void;
 }> = ({ station, currentStationId, isPlaying, isConnecting, isFavorite, onPlay, onFavorite }) => {
+  const tr = useT();
   const isCurrent = currentStationId === station.id;
 
   return (
@@ -1723,7 +1707,7 @@ const RadioCard: React.FC<{
 
       <div className="flex-1 min-w-0">
         <h3 className="font-bold text-[var(--text-main)] truncate text-base leading-tight">{station.name}</h3>
-        <p className="text-[var(--text-muted)] text-xs mt-1 line-clamp-1">{station.description || 'ქართული რადიო'}</p>
+        <p className="text-[var(--text-muted)] text-xs mt-1 line-clamp-1">{station.description || tr.common.georgianRadio}</p>
       </div>
 
       <div className="flex flex-col items-center gap-2 shrink-0">
@@ -1738,7 +1722,7 @@ const RadioCard: React.FC<{
         </button>
         <div className={`p-2.5 rounded-full ${isCurrent ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'bg-[var(--bg-main)] text-[var(--text-muted)] opacity-0 group-hover:opacity-100 flex items-center justify-center'}`}>
           {isCurrent && isConnecting ? (
-            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            <div className={ui.spinner} />
           ) : isCurrent && isPlaying ? (
             <Pause size={20} fill="currentColor" />
           ) : (

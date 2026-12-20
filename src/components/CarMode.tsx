@@ -1,12 +1,14 @@
-import React, { useState, useMemo } from 'react';
+import React,{ useState,useMemo } from 'react';
 import { useStore } from '../store/useStore';
 import { GEORGIAN_RADIO_STATIONS } from '../data/radioStations';
 import { WORLD_RADIO_STATIONS } from '../data/worldRadioStations';
-import { 
-  Play, Pause, SkipForward, SkipBack, 
-  X, Moon, Radio, Music, FolderHeart, ChevronDown, Heart, HelpCircle, Globe, Rss
+import {
+Play,Pause,SkipForward,SkipBack,
+X,Moon,Radio,Music,FolderHeart,ChevronDown,Heart,Globe,Rss
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion,AnimatePresence } from 'motion/react';
+import { useT,getTranslations,fmt } from '../locales';
+import { ui } from '../styles/ui';
 
 interface CarModeProps {
   currentTitle: string;
@@ -29,13 +31,13 @@ export const CarMode: React.FC<CarModeProps> = ({
   currentStationId,
   onSelectRadioStation
 }) => {
+  const tr = useT();
   const { 
     isPlaying,
     appMode, 
     setAppMode,
     isCarModeOpen, 
     setCarModeOpen,
-    language,
     playlists,
     localPlaylists,
     youtubePlaylistId,
@@ -49,7 +51,6 @@ export const CarMode: React.FC<CarModeProps> = ({
   const [isPlaylistDrawerOpen, setIsPlaylistDrawerOpen] = useState(false);
 
   // Localization
-  const isKa = language === 'ka';
 
   // Compute radio stations list - prioritizing radio favorites
   const carRadioStations = useMemo(() => {
@@ -68,45 +69,45 @@ export const CarMode: React.FC<CarModeProps> = ({
   const hasWorldRadioFavorites = worldRadioFavorites && worldRadioFavorites.length > 0;
 
   const t = {
-    title: isKa ? 'მანქანის რეჟიმი' : 'Modo de Coche',
-    exit: isKa ? 'გამოსვლა' : 'Salir',
-    dimScreen: isKa ? 'ეკრანის ჩაქრობა' : 'Atenuar Pantalla',
-    dimmedTip: isKa ? 'ეკრანი ჩამქრალია • გასაღვიძებლად შეეხეთ ნებისმიერ ადგილას' : 'Pantalla atenuada • Toque en cualquier lugar para activar',
-    nowPlaying: isKa ? 'ახლა უკრავს' : 'Reproduciendo ahora',
-    emptyPlay: isKa ? 'არაფერი უკრავს' : 'Nada reproduciendo',
-    chooseSource: isKa ? 'წყაროს არჩევა' : 'Seleccionar origen',
-    sourceYt: isKa ? 'YouTube' : 'YouTube',
-    sourceRadio: isKa ? 'რადიო' : 'Radio',
-    sourceWorldRadio: isKa ? 'მსოფლიო' : 'Mundial',
-    sourcePodcast: isKa ? 'პოდკასტი' : 'Podcast',
-    sourceLocal: isKa ? 'ლოკალური' : 'Reproductor Local',
-    selectPlaylist: isKa ? 'პლეილისტის არჩევა' : 'Seleccionar Playlist',
-    noPlaylists: isKa ? 'პლეილისტები არ არის' : 'Sin Listas',
-    unknownPlaylist: isKa ? 'კრებული' : 'Playlist'
+    title: tr.common.carMode,
+    exit: tr.carMode.exit,
+    dimScreen: tr.carMode.dimScreen,
+    dimmedTip: tr.carMode.screenDimmedTap,
+    nowPlaying: tr.common.nowPlaying,
+    emptyPlay: tr.carMode.nothingPlaying,
+    chooseSource: tr.carMode.chooseSource,
+    sourceYt: 'YouTube',
+    sourceRadio: tr.carMode.radio,
+    sourceWorldRadio: tr.carMode.world,
+    sourcePodcast: tr.common.podcast,
+    sourceLocal: tr.common.local,
+    selectPlaylist: tr.carMode.choosePlaylist,
+    noPlaylists: tr.common.noPlaylists,
+    unknownPlaylist: tr.carMode.collection
   };
 
   // Resolve current active playlist name for badge display
   let currentActivePlaylistName = '';
   if (appMode === 'youtube') {
     if (youtubePlaylistId === 'favorites') {
-      currentActivePlaylistName = isKa ? '⭐ რჩეულები' : '⭐ Favoritos';
+      currentActivePlaylistName = tr.carMode.favorites;
     } else {
       const active = playlists.find(p => p.id === youtubePlaylistId);
-      currentActivePlaylistName = active ? active.title : (isKa ? 'YouTube კრებული' : 'YouTube Music');
+      currentActivePlaylistName = active ? active.title : (tr.carMode.youtubeCollection);
     }
   } else if (appMode === 'local') {
     const active = localPlaylists.find(p => p.id === localPlaylistId);
-    currentActivePlaylistName = active ? active.title : (isKa ? 'საქაღალდე ცარიელია' : 'Carpeta Local');
+    currentActivePlaylistName = active ? active.title : (tr.carMode.folderEmpty);
   } else if (appMode === 'radio') {
     currentActivePlaylistName = hasRadioFavorites 
-      ? (isKa ? `⭐ ფავორიტი რადიოები (${carRadioStations.length})` : `⭐ Favoritas (${carRadioStations.length})`)
-      : (currentTitle || (isKa ? 'ქართული რადიო' : 'Radio Georgiana'));
+      ? (fmt(tr.carMode.favoriteRadios, { count: carRadioStations.length }))
+      : (currentTitle || (tr.common.georgianRadio));
   } else if (appMode === 'world_radio') {
     currentActivePlaylistName = hasWorldRadioFavorites 
-      ? (isKa ? `⭐ ფავორიტი მსოფლიო რადიოები (${carRadioStations.length})` : `⭐ Mundiales Favoritas (${carRadioStations.length})`)
-      : (currentTitle || (isKa ? 'მსოფლიო რადიოები' : 'Radio Mundial'));
+      ? (fmt(tr.carMode.favoriteWorldRadios, { count: carRadioStations.length }))
+      : (currentTitle || (tr.carMode.worldRadios));
   } else if (appMode === 'podcast') {
-    currentActivePlaylistName = isKa ? 'პოდკასტები' : 'Podcasts';
+    currentActivePlaylistName = tr.common.podcasts;
   }
 
   if (!isCarModeOpen) return null;
@@ -158,12 +159,12 @@ export const CarMode: React.FC<CarModeProps> = ({
               <h3 className="text-lg font-black text-white tracking-tight uppercase text-center mb-5 flex items-center justify-center gap-2">
                 {appMode === 'radio' ? (
                   hasRadioFavorites 
-                    ? (isKa ? '⭐ ფავორიტი რადიოსადგურები' : '⭐ Emisoras Favoritas') 
-                    : (isKa ? 'რადიო სადგურები' : 'Emisoras de Radio')
+                    ? (tr.carMode.favoriteRadioStations) 
+                    : (tr.common.radioStations)
                 ) : appMode === 'world_radio' ? (
                   hasWorldRadioFavorites
-                    ? (isKa ? '⭐ ფავორიტი საერთაშორისო რადიოები' : '⭐ Emisoras Mundiales Favoritas')
-                    : (isKa ? 'საერთაშორისო რადიოსადგურები' : 'Emisoras Mundiales')
+                    ? (tr.carMode.favoriteInternationalRadios)
+                    : (tr.carMode.internationalRadioStations)
                 ) : t.selectPlaylist}
               </h3>
               
@@ -185,7 +186,7 @@ export const CarMode: React.FC<CarModeProps> = ({
                     >
                       <div className="flex items-center gap-3">
                         <Heart size={20} className={youtubePlaylistId === 'favorites' ? 'text-red-500' : 'text-slate-400'} fill={youtubePlaylistId === 'favorites' ? 'currentColor' : 'none'} />
-                        <span className="text-base font-bold truncate">{isKa ? '⭐ რჩეულები' : 'Favorites'}</span>
+                        <span className="text-base font-bold truncate">{tr.carMode.favorites2}</span>
                       </div>
                       <ChevronDown size={16} className="-rotate-90 text-slate-500" />
                     </button>
@@ -282,7 +283,7 @@ export const CarMode: React.FC<CarModeProps> = ({
                             <div className="text-left min-w-0">
                               <h4 className="text-base font-bold truncate text-white">{station.name}</h4>
                               <p className="text-xs text-slate-400 truncate">
-                                {station.description || (appMode === 'world_radio' ? 'საერთაშორისო რადიო' : 'ქართული რადიო')}
+                                {station.description || (appMode === 'world_radio' ? getTranslations().common.internationalRadio : getTranslations().common.georgianRadio)}
                               </p>
                             </div>
                           </div>
@@ -298,7 +299,7 @@ export const CarMode: React.FC<CarModeProps> = ({
 
                     {carRadioStations.length === 0 && (
                       <div className="text-center py-8 text-sm text-slate-500">
-                        {isKa ? 'რადიოსადგურები ვერ მოიძებნა' : 'No se encontraron emisoras'}
+                        {tr.carMode.noRadioStations}
                       </div>
                     )}
                   </>
@@ -354,7 +355,7 @@ export const CarMode: React.FC<CarModeProps> = ({
         {/* Big Metadata Panel */}
         <div className="space-y-2 w-full px-4 overflow-hidden select-none">
           <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight leading-tight line-clamp-2 uppercase">
-            {currentTitle || (appMode === 'radio' || appMode === 'world_radio' ? (isKa ? 'გთხოვთ აირჩიოთ' : 'Seleccione') : t.emptyPlay)}
+            {currentTitle || (appMode === 'radio' || appMode === 'world_radio' ? (tr.carMode.choose) : t.emptyPlay)}
           </h1>
           <p className="text-base md:text-xl text-slate-400 font-bold tracking-wide truncate">
             {currentArtist || (appMode === 'world_radio' ? t.sourceWorldRadio : appMode === 'radio' ? t.sourceRadio : 'AvMa Play')}
@@ -443,7 +444,7 @@ export const CarMode: React.FC<CarModeProps> = ({
               <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.517 3.545 12 3.545 12 3.545s-7.517 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.871.508 9.388.508 9.388.508s7.517 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837z" fill="currentColor" />
               <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#090d14" />
             </svg>
-            <span className="text-[11px] font-bold truncate max-w-full">{t.sourceYt}</span>
+            <span className={ui.truncateBold}>{t.sourceYt}</span>
           </button>
 
           {/* 2. Radio (Georgian) */}
@@ -458,7 +459,7 @@ export const CarMode: React.FC<CarModeProps> = ({
             }`}
           >
             <Radio size={20} className="shrink-0" />
-            <span className="text-[11px] font-bold truncate max-w-full">{t.sourceRadio}</span>
+            <span className={ui.truncateBold}>{t.sourceRadio}</span>
           </button>
 
           {/* 3. World Radio */}
@@ -473,7 +474,7 @@ export const CarMode: React.FC<CarModeProps> = ({
             }`}
           >
             <Globe size={20} className="shrink-0" />
-            <span className="text-[11px] font-bold truncate max-w-full">{t.sourceWorldRadio}</span>
+            <span className={ui.truncateBold}>{t.sourceWorldRadio}</span>
           </button>
 
           {/* 4. Podcasts */}
@@ -488,7 +489,7 @@ export const CarMode: React.FC<CarModeProps> = ({
             }`}
           >
             <Rss size={20} className="shrink-0" />
-            <span className="text-[11px] font-bold truncate max-w-full">{t.sourcePodcast}</span>
+            <span className={ui.truncateBold}>{t.sourcePodcast}</span>
           </button>
 
           {/* 5. Local Player */}
@@ -503,7 +504,7 @@ export const CarMode: React.FC<CarModeProps> = ({
             }`}
           >
             <FolderHeart size={20} className="shrink-0" />
-            <span className="text-[11px] font-bold truncate max-w-full">{t.sourceLocal}</span>
+            <span className={ui.truncateBold}>{t.sourceLocal}</span>
           </button>
         </div>
       </footer>

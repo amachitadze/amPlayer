@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">AvMa Play</string>
+    <string name="channel_playback">დაკვრა</string>
+    <string name="action_previous">წინა</string>
+    <string name="action_next">შემდეგი</string>
+    <string name="action_play">დაკვრა</string>
+    <string name="action_pause">პაუზა</string>
+    <string name="action_close">დახურვა</string>
+    <string name="file_chooser">აირჩიეთ ფაილები</string>
+</resources>

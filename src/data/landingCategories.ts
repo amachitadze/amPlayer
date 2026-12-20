@@ -1,3 +1,4 @@
+import type { Translations } from '../locales';
 export interface LandingCategory {
   id: 'youtube' | 'radio' | 'local' | 'world_radio' | 'podcast';
   title: string;
@@ -30,18 +31,19 @@ export interface LandingPageConfig {
   categories: LandingCategory[];
 }
 
-export const LANDING_PAGE_CONFIG: LandingPageConfig = {
+/** ტექსტები მიმდინარე ენიდან იკითხება: buildLandingConfig(useT()) */
+export const buildLandingConfig = (tr: Translations): LandingPageConfig => ({
   headerBadge: 'PREMIUM AUDIO PLAYER',
   mainTitle: 'avma Player',
-  subtitle: 'აირჩიეთ სასურველი რეჟიმი და დაიწყეთ მუსიკალური მოგზაურობა',
-  footerText: 'ისიამოვნეთ უწყვეტი დაკვრით • avma Play',
+  subtitle: tr.landingCategories.choosePreferredMode,
+  footerText: tr.landingCategories.enjoyUninterruptedPlayback,
   
   categories: [
     {
       id: 'youtube',
       title: 'YouTube Music',
-      subtitle: 'ონლაინ პლეილისტები & ვიდეო',
-      badge: 'ონლაინ მუსიკა',
+      subtitle: tr.landingCategories.onlinePlaylistsVideo,
+      badge: tr.landingCategories.onlineMusic,
       statusBadge: 'HQ AUDIO',
       iconType: 'youtube',
       iconBgColor: 'bg-[#DC2626]',
@@ -52,21 +54,21 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
       badgeBg: 'bg-red-500/10 border-red-500/25',
       badgeText: 'text-red-500 dark:text-red-400',
       modalTitle: 'YouTube Music',
-      modalSubtitle: 'ონლაინ პლეილისტები & ვიდეო',
-      modalDescription: 'YouTube მუსიკალური რეჟიმი გაძლევთ საშუალებას მოუსმინოთ და უყუროთ სასურველ ტრეკებს, შექმნათ მორგებული ფლეილისტები და გაუშვათ ფონურ რეჟიმში.',
+      modalSubtitle: tr.landingCategories.onlinePlaylistsVideo,
+      modalDescription: tr.landingCategories.youtubeMusicMode,
       modalFeatures: [
-        'ულიმიტო მორგებული ფლეილისტების შექმნა',
-        'YouTube ბმულების სწრაფი დამატება და გაზიარება',
-        'ფონური დაკვრა და ეკრანის დაბლოკვისას მოსმენა',
-        'ძილის ტაიმერი (Auto Sleep Timer)',
-        'Shuffle და Loop რეჟიმები'
+        tr.landingCategories.unlimitedCustomPlaylists,
+        tr.landingCategories.quicklyAddShare,
+        tr.landingCategories.backgroundPlaybackListening,
+        tr.landingCategories.autoSleepTimer,
+        tr.landingCategories.shuffleLoopModes
       ]
     },
     {
       id: 'radio',
-      title: 'ქართული რადიო',
-      subtitle: 'საქართველოს FM პირდაპირი ეთერი',
-      badge: 'FM სადგურები',
+      title: tr.common.georgianRadio,
+      subtitle: tr.landingCategories.liveFmBroadcasts,
+      badge: tr.landingCategories.fmStations,
       statusBadge: 'LIVE FM',
       iconType: 'radio',
       iconBgColor: 'bg-[#2563EB]',
@@ -76,22 +78,22 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
       bgTint: 'bg-blue-500/[0.03] dark:bg-blue-500/[0.04]',
       badgeBg: 'bg-blue-500/10 border-blue-500/25',
       badgeText: 'text-blue-500 dark:text-blue-400',
-      modalTitle: 'ქართული რადიო',
-      modalSubtitle: 'საქართველოს FM პირდაპირი ეთერი',
-      modalDescription: 'საქართველოს ყველა წამყვანი FM და ონლაინ რადიოსადგურის პირდაპირი ეთერი. ისარგებლეთ ანალოგური ტუნერით და Car Mode რეჟიმით.',
+      modalTitle: tr.common.georgianRadio,
+      modalSubtitle: tr.landingCategories.liveFmBroadcasts,
+      modalDescription: tr.landingCategories.liveBroadcastsAll,
       modalFeatures: [
-        'ავთენტური ანალოგური FM ტუნერის სკალა',
-        'ყველა პოპულარული ქართული რადიოსადგური',
-        'Car Mode — მანქანაში უსაფრთხო მართვისთვის',
-        'ფავორიტი რადიოების სია',
-        'ავტო-გათიშვის ტაიმერი (Sleep Timer)'
+        tr.landingCategories.authenticAnalogFm,
+        tr.landingCategories.allPopularGeorgian,
+        tr.landingCategories.carModeSafe,
+        tr.landingCategories.favoriteRadiosList,
+        tr.landingCategories.autoSleepTimer2
       ]
     },
     {
       id: 'world_radio',
-      title: 'საერთაშორისო რადიო',
-      subtitle: 'ესპანური, ლათინო & მსოფლიო',
-      badge: 'გლობალური ეთერი',
+      title: tr.common.internationalRadio,
+      subtitle: tr.landingCategories.spanishLatinWorld,
+      badge: tr.landingCategories.globalBroadcast,
       statusBadge: 'GLOBAL LIVE',
       iconType: 'world_radio',
       iconBgColor: 'bg-[#9333EA]',
@@ -101,22 +103,22 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
       bgTint: 'bg-purple-500/[0.03] dark:bg-purple-500/[0.04]',
       badgeBg: 'bg-purple-500/10 border-purple-500/25',
       badgeText: 'text-purple-500 dark:text-purple-400',
-      modalTitle: 'საერთაშორისო რადიო',
-      modalSubtitle: 'ესპანური, ლათინო & მსოფლიო ჟანრები',
-      modalDescription: 'მსოფლიო და ესპანური რადიოსადგურების მრავალფეროვანი კოლექცია ჟანრობრივი დაჯგუფებით (ესპანეთი, ლათინური ამერიკა, ევროპა, აშშ).',
+      modalTitle: tr.common.internationalRadio,
+      modalSubtitle: tr.landingCategories.spanishLatinWorldGenres,
+      modalDescription: tr.landingCategories.diverseCollectionWorld,
       modalFeatures: [
-        'ესპანური (Spain Hits, Los 40, SER, Dial, Kiss FM)',
-        'ლათინო ამერიკული (Reggaeton, Salsa, Bachata, Cumbia)',
+        tr.landingCategories.spanishSpainHits,
+        tr.landingCategories.latinAmericanReggaeton,
         'Jazz & Blues, Deep House, Rock Classics, Lo-Fi, Retro',
-        'გლობალური FM ტუნერის სკალა და ჟანრების მენიუ',
-        'Car Mode და რჩეული სადგურების სია'
+        tr.landingCategories.globalFmTuner,
+        tr.landingCategories.carModeFavorite
       ]
     },
     {
       id: 'podcast',
-      title: 'პოდკასტები',
-      subtitle: 'RSS, Apple & აუდიო შოუები',
-      badge: 'ეპიზოდები',
+      title: tr.common.podcasts,
+      subtitle: tr.landingCategories.rssAppleAudio,
+      badge: tr.common.episodes,
       statusBadge: 'NEW EPISODES',
       iconType: 'podcast',
       iconBgColor: 'bg-[#EA580C]',
@@ -126,22 +128,22 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
       bgTint: 'bg-orange-500/[0.03] dark:bg-orange-500/[0.04]',
       badgeBg: 'bg-orange-500/10 border-orange-500/25',
       badgeText: 'text-orange-500 dark:text-orange-400',
-      modalTitle: 'პოდკასტები (Podcasts)',
-      modalSubtitle: 'RSS & აუდიო ეპიზოდების ფლეიერი',
-      modalDescription: 'მოუსმინეთ თქვენს საყვარელ პოდკასტებს. ჩასვით ნებისმიერი RSS ან Apple Podcast ბმული, მოძებნეთ გლობალურ კატალოგში და შეინახეთ თქვენს პირად ბიბლიოთეკაში.',
+      modalTitle: tr.landingCategories.podcasts2,
+      modalSubtitle: tr.landingCategories.rssAudioEpisode,
+      modalDescription: tr.landingCategories.listenFavoritePodcasts,
       modalFeatures: [
-        'ნებისმიერი RSS Feed და Apple Podcasts ბმულის მხარდაჭერა',
-        'პოდკასტების ონლაინ ძიება და 1-დაწკაპუნებით გამოწერა',
-        'მოსმენის პროგრესის დამახსოვრება (Resume Playback)',
-        'გადახვევის კონტროლი (-10წმ / +30წმ) და სიჩქარის რეგულირება (1x-2x)',
-        'ფავორიტი ეპიზოდების შენახვა და ძილის ტაიმერი'
+        tr.landingCategories.supportAnyRss,
+        tr.landingCategories.onlinePodcastSearch,
+        tr.landingCategories.resumePlaybackWhere,
+        tr.landingCategories.seekControls10s,
+        tr.landingCategories.saveFavoriteEpisodes
       ]
     },
     {
       id: 'local',
-      title: 'ლოკალური მუსიკა',
-      subtitle: 'ფაილები მოწყობილობიდან',
-      badge: 'ინტერნეტის გარეშე',
+      title: tr.common.localMusic,
+      subtitle: tr.landingCategories.filesDevice,
+      badge: tr.landingCategories.noInternetNeeded,
       statusBadge: '100% OFFLINE',
       iconType: 'local',
       iconBgColor: 'bg-[#059669]',
@@ -151,16 +153,16 @@ export const LANDING_PAGE_CONFIG: LandingPageConfig = {
       bgTint: 'bg-emerald-500/[0.03] dark:bg-emerald-500/[0.04]',
       badgeBg: 'bg-emerald-500/10 border-emerald-500/25',
       badgeText: 'text-emerald-500 dark:text-emerald-400',
-      modalTitle: 'ლოკალური მუსიკა',
-      modalSubtitle: 'მოწყობილობის აუდიო ფლეიერი',
-      modalDescription: 'მოუსმინეთ თქვენს ტელეფონში ან კომპიუტერში შენახულ მუსიკალურ კოლექციას სრულიად ოფლაინ, მაღალი ხარისხით.',
+      modalTitle: tr.common.localMusic,
+      modalSubtitle: tr.landingCategories.deviceAudioPlayer,
+      modalDescription: tr.landingCategories.listenMusicCollection,
       modalFeatures: [
-        'MP3, WAV, FLAC, AAC, M4A ფორმატების მხარდაჭერა',
-        '100% ოფლაინ მუშაობა ინტერნეტის გარეშე',
-        'საქაღალდეებისა და ფაილების მარტივი იმპორტი',
-        'ლოკალური ფლეილისტების მართვა',
-        'ხმის სუფთა და უწყვეტი დაკვრა'
+        tr.landingCategories.supportsMp3Wav,
+        tr.landingCategories.n100OfflineNo,
+        tr.landingCategories.easyImportFolders,
+        tr.landingCategories.manageLocalPlaylists,
+        tr.landingCategories.cleanUninterruptedSound
       ]
     }
   ]
-};
+});
