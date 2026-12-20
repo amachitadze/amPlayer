@@ -874,7 +874,7 @@ export const WorldRadioPage: React.FC<WorldRadioPageProps> = ({ onBack }) => {
                         height="100%"
                         style={{ width: "calc(100% - 1px)", height: "calc(100% - 1px)" }}
                         rx="32"
-                        stroke="#ef4444"
+                        stroke="#c96054"
                         strokeOpacity="0.4"
                         strokeWidth="1.5"
                         strokeLinecap="round"

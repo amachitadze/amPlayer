@@ -6,10 +6,10 @@ export const Logo = ({ className = "" }: { className?: string }) => {
   const getDotColor = () => {
     switch (appMode) {
       case 'youtube': return 'bg-[#fdc202] shadow-[#fdc202]/50';
-      case 'radio': return 'bg-[#2563eb] shadow-[#2563eb]/50';
-      case 'world_radio': return 'bg-[#8b5cf6] shadow-[#8b5cf6]/50';
-      case 'local': return 'bg-[#10b981] shadow-[#10b981]/50';
-      case 'podcast': return 'bg-[#ea580c] shadow-[#ea580c]/50';
+      case 'radio': return 'bg-blue-600 shadow-blue-600/50';
+      case 'world_radio': return 'bg-purple-500 shadow-purple-500/50';
+      case 'local': return 'bg-emerald-500 shadow-emerald-500/50';
+      case 'podcast': return 'bg-orange-600 shadow-orange-600/50';
       default: return 'bg-gray-400 opacity-0';
     }
   };

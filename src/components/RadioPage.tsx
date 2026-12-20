@@ -943,7 +943,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                         height="100%"
                         style={{ width: "calc(100% - 1px)", height: "calc(100% - 1px)" }}
                         rx="32"
-                        stroke="#ef4444"
+                        stroke="#c96054"
                         strokeOpacity="0.3"
                         strokeWidth="1"
                         strokeLinecap="round"

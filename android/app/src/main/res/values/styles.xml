@@ -1,6 +1,6 @@
 <resources>
     <color name="brand">#FDC202</color>
-    <color name="surface">#F7F9FA</color>
+    <color name="surface">#FAF6EF</color>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/surface</item>
         <item name="android:statusBarColor">@color/surface</item>

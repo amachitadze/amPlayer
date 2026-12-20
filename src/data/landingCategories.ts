@@ -8,8 +8,8 @@ export interface LandingCategory {
   iconType: 'youtube' | 'radio' | 'local' | 'world_radio' | 'podcast';
   
   // Styling (No drop shadows, delicate warm subtle borders & tints)
-  iconBgColor: string;     // e.g. 'bg-[#E11D48]'
-  accentColor: string;     // e.g. 'text-[#E11D48]'
+  iconBgColor: string;     // e.g. 'bg-red-600'
+  accentColor: string;     // e.g. 'text-red-500'
   borderColor: string;     // subtle calm border
   hoverBorderColor: string;// subtle hover border
   bgTint: string;          // very subtle background tint
@@ -46,8 +46,8 @@ export const buildLandingConfig = (tr: Translations): LandingPageConfig => ({
       badge: tr.landingCategories.onlineMusic,
       statusBadge: 'HQ AUDIO',
       iconType: 'youtube',
-      iconBgColor: 'bg-[#DC2626]',
-      accentColor: 'text-[#EF4444]',
+      iconBgColor: 'bg-red-600',
+      accentColor: 'text-red-500',
       borderColor: 'border-red-500/25 dark:border-red-500/30',
       hoverBorderColor: 'hover:border-red-500/60',
       bgTint: 'bg-red-500/[0.03] dark:bg-red-500/[0.04]',
@@ -71,8 +71,8 @@ export const buildLandingConfig = (tr: Translations): LandingPageConfig => ({
       badge: tr.landingCategories.fmStations,
       statusBadge: 'LIVE FM',
       iconType: 'radio',
-      iconBgColor: 'bg-[#2563EB]',
-      accentColor: 'text-[#3B82F6]',
+      iconBgColor: 'bg-blue-600',
+      accentColor: 'text-blue-500',
       borderColor: 'border-blue-500/25 dark:border-blue-500/30',
       hoverBorderColor: 'hover:border-blue-500/60',
       bgTint: 'bg-blue-500/[0.03] dark:bg-blue-500/[0.04]',
@@ -96,8 +96,8 @@ export const buildLandingConfig = (tr: Translations): LandingPageConfig => ({
       badge: tr.landingCategories.globalBroadcast,
       statusBadge: 'GLOBAL LIVE',
       iconType: 'world_radio',
-      iconBgColor: 'bg-[#9333EA]',
-      accentColor: 'text-[#A855F7]',
+      iconBgColor: 'bg-purple-600',
+      accentColor: 'text-purple-500',
       borderColor: 'border-purple-500/25 dark:border-purple-500/30',
       hoverBorderColor: 'hover:border-purple-500/60',
       bgTint: 'bg-purple-500/[0.03] dark:bg-purple-500/[0.04]',
@@ -121,8 +121,8 @@ export const buildLandingConfig = (tr: Translations): LandingPageConfig => ({
       badge: tr.common.episodes,
       statusBadge: 'NEW EPISODES',
       iconType: 'podcast',
-      iconBgColor: 'bg-[#EA580C]',
-      accentColor: 'text-[#F97316]',
+      iconBgColor: 'bg-orange-600',
+      accentColor: 'text-orange-500',
       borderColor: 'border-orange-500/25 dark:border-orange-500/30',
       hoverBorderColor: 'hover:border-orange-500/60',
       bgTint: 'bg-orange-500/[0.03] dark:bg-orange-500/[0.04]',
@@ -146,8 +146,8 @@ export const buildLandingConfig = (tr: Translations): LandingPageConfig => ({
       badge: tr.landingCategories.noInternetNeeded,
       statusBadge: '100% OFFLINE',
       iconType: 'local',
-      iconBgColor: 'bg-[#059669]',
-      accentColor: 'text-[#10B981]',
+      iconBgColor: 'bg-emerald-600',
+      accentColor: 'text-emerald-500',
       borderColor: 'border-emerald-500/25 dark:border-emerald-500/30',
       hoverBorderColor: 'hover:border-emerald-500/60',
       bgTint: 'bg-emerald-500/[0.03] dark:bg-emerald-500/[0.04]',
