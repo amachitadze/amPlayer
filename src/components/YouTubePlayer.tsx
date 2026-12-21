@@ -10,6 +10,8 @@ Search,Youtube,Volume2,VolumeX
 } from 'lucide-react';
 import { motion,AnimatePresence } from 'motion/react';
 import { VinylRecord,DEFAULT_VINYL_IMAGES } from './VinylRecord';
+import { CrateRow,swipeHandlers } from './CrateRow';
+import { getCoverColor,sleeveColor } from '../lib/coverColor';
 import { CarMode } from './CarMode';
 import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
 import { useT,getTranslations,fmt } from '../locales';
@@ -180,6 +182,15 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   }, [playlistItems, trackTitlesMap]);
 
   const currentVideoId = playlistItems[currentIndex] || null;
+  const coverUrl = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+  const [accent, setAccent] = useState('hsl(14 80% 55%)');
+  useEffect(() => {
+    if (!currentVideoId) return;
+    let off = false;
+    setAccent(sleeveColor(currentVideoId));
+    getCoverColor(coverUrl(currentVideoId), currentVideoId).then((c) => { if (!off) setAccent(c); });
+    return () => { off = true; };
+  }, [currentVideoId]);
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
 
   const showNotification = (title: string, author: string) => {
@@ -660,7 +671,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         className="hidden"
         onTimeUpdate={handleAudioClockTick}
       />
-      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[260px] sm:pb-[310px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
+      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[330px] sm:pb-[380px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
         <header className={ui.mobileHeader}>
           <button onClick={onOpenMenu} className={ui.headerBtn}><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
@@ -691,14 +702,25 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         </header>
 
         <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 items-center justify-center pt-8 md:pt-0 lg:pt-0">
-          <div className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2 md:scale-90 lg:scale-90 xl:scale-95 transition-transform">
+          <div {...swipeHandlers(skipPrev, skipNext)} className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2 md:scale-90 lg:scale-90 xl:scale-95 transition-transform">
+            {!showVideo && (
+              <motion.div
+                key={accent}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.8 }}
+                className="absolute inset-0 pointer-events-none"
+                style={{ background: `radial-gradient(circle at 50% 50%, ${accent.replace(')', ' / 0.5)')} 0%, transparent 66%)` }}
+              />
+            )}
             <AnimatePresence mode="wait">
               {!showVideo && (
                 <VinylRecord 
+                  sizeClassName="w-[min(92vw,42vh)] h-[min(92vw,42vh)] sm:w-[520px] sm:h-[520px] lg:w-[640px] lg:h-[640px]"
                   isPlaying={isPlaying} 
                   isBuffering={isBuffering} 
                   diskImage={youtubeVinylDiskImage || DEFAULT_VINYL_IMAGES.youtubeDiskImage}
-                  centerArtwork={youtubeCenterArtwork}
+                  centerArtwork={youtubeCenterArtwork || (currentVideoId ? coverUrl(currentVideoId) : null)}
                 />
               )}
             </AnimatePresence>
@@ -737,6 +759,14 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       {/* Mobile-Only Bottom Bar (< md) */}
       <div className="md:hidden absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/85 backdrop-blur-3xl pb-6 sm:pb-10 pt-4 sm:pt-6 border-t border-[var(--border-color)]">
         <div className="max-w-4xl mx-auto px-6 sm:px-8">
+          <CrateRow
+            items={playlistItems.map((id) => ({ id, title: trackTitlesMap[id] || id, cover: coverUrl(id) }))}
+            currentIndex={currentIndex}
+            onSelect={playAt}
+            accent={accent}
+            label={translations.common.crate}
+          />
+
           {/* Track Title & Artist (Cleanly right above the progress bar line) */}
           {!showVideo && playerRef.current?.getVideoData?.()?.title && (
             <motion.div 
@@ -744,7 +774,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               animate={{ opacity: 1, y: 0 }} 
               className="text-center w-full mb-3 px-2 flex flex-col items-center"
             >
-              <h3 className="text-base sm:text-lg md:text-xl font-bold tracking-tight truncate leading-tight text-[var(--text-main)] max-w-2xl mx-auto">
+              <h3 className="text-base sm:text-lg md:text-xl font-bold tracking-tight truncate leading-tight text-[var(--text-main)] w-full max-w-2xl mx-auto">
                 {playerRef.current.getVideoData().title}
               </h3>
               <button
@@ -775,7 +805,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               <span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span>
             </div>
             <div className="relative h-1.5 sm:h-2 w-full bg-[var(--bg-main)] rounded-xl overflow-hidden">
-               <motion.div className="absolute top-0 left-0 h-full bg-primary-500" style={{ width: `${((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100}%`, boxShadow: `0 0 8px rgba(253,194,2,0.4)` }} />
+               <motion.div className="absolute top-0 left-0 h-full" style={{ background: accent, width: `${((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100}%`, boxShadow: `0 0 8px rgba(253,194,2,0.4)` }} />
                <input type="range" min="0" max={isNaN(duration) ? 0 : duration} value={isNaN(currentTime) ? 0 : currentTime} onChange={handleSeek} className={ui.clickOverlayTop} />
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { hueOf } from '../lib/coverColor';
 import React from "react";
 import { useSleepCountdown } from '../hooks/useSleepCountdown';
 import { Logo } from "./Logo";
@@ -92,7 +93,11 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
         }}
       >
         <div
-          className={`p-2 rounded-xl shrink-0 ${currentPlaylistId === playlist.id ? "bg-white/10" : "bg-[var(--bg-main)]"}`}
+          className="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center ml-0.5 mb-0.5"
+          style={{
+            background: `hsl(${hueOf(playlist.id)} 62% 52% / 0.22)`,
+            boxShadow: `3px -3px 0 -1px hsl(${hueOf(playlist.id)} 60% 62% / 0.45), 6px -6px 0 -2px hsl(${hueOf(playlist.id)} 60% 62% / 0.22)`,
+          }}
         >
           {playlist.type === "local" ? (
             <FolderHeart
@@ -124,8 +129,11 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
           )}
         </div>
         {!isCollapsed && (
-          <span className="ml-3 font-bold text-sm truncate pr-2">
-            {playlist.title}
+          <span className="ml-4 min-w-0 pr-2">
+            <span className="block font-bold text-sm truncate">{playlist.title}</span>
+            {playlist.tracks && playlist.tracks.length > 0 && (
+              <span className="block text-[11px] opacity-60 leading-tight">{playlist.tracks.length}</span>
+            )}
           </span>
         )}
       </div>
