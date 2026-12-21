@@ -18,7 +18,7 @@ export const Logo = ({ className = "" }: { className?: string }) => {
   return (
     <button 
       onClick={() => setAppMode('selection')}
-      className={`relative inline-flex items-center group transition-transform active:scale-95 ${className}`}
+      className={`relative inline-flex items-center group transition-transform active:scale-95 pointer-events-auto ${className}`}
     >
       <BrandLogo className="h-full w-auto" />
       {appMode !== 'selection' && (
