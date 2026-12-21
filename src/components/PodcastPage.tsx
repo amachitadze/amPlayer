@@ -985,51 +985,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               <ArrowLeft size={18} />
             </button>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={(e) => handleCopySource(e, selectedPodcast, selectedPodcast.title)}
-                className={`p-2 rounded-xl border text-[11px] font-bold flex items-center justify-center transition-all ${
-                  copiedFeedUrl === selectedPodcast.feedUrl
-                    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
-                    : 'bg-[var(--bg-main)] hover:bg-[var(--border-color)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-orange-600'
-                }`}
-                title={tr.podcast.copySourceLink}
-              >
-                {copiedFeedUrl === selectedPodcast.feedUrl ? (
-                  <Check size={14} className="text-emerald-500" />
-                ) : (
-                  <Copy size={14} />
-                )}
-              </button>
-
-              <a
-                href={getFriendlyPodcastSourceUrl(selectedPodcast)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="p-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] hover:bg-orange-500/10 text-[var(--text-muted)] hover:text-orange-600 text-[11px] font-bold flex items-center justify-center transition-all"
-                title={tr.podcast.openSourceBrowser}
-              >
-                <ExternalLink size={14} />
-              </a>
-
-              <button
-                onClick={() => handleRefreshPodcastFeed(selectedPodcast)}
-                disabled={isRefreshing}
-                className="p-2 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[11px] font-bold flex items-center justify-center transition-colors"
-                title={refreshMessage || tr.podcast.refreshFeed}
-              >
-                <RefreshCw size={14} className={isRefreshing ? 'animate-spin text-orange-500' : ''} />
-              </button>
-
-              <button
-                onClick={() => setPodcastToDelete(selectedPodcast)}
-                className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 transition-colors flex items-center justify-center"
-                title={tr.podcast.unsubscribe}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
           </div>
         ) : (
           /* Segmented Tab Controller + Quick Add Button */
@@ -1127,6 +1082,43 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                   <Play size={20} fill="currentColor" />
                   <span className="text-sm">{tr.player.play}</span>
                 </button>
+                <div className="mt-2.5 grid grid-cols-4 gap-2 sm:max-w-56">
+                  <button
+                    onClick={(e) => handleCopySource(e, selectedPodcast, selectedPodcast.title)}
+                    aria-label={tr.podcast.copySourceLink}
+                    title={tr.podcast.copySourceLink}
+                    className={`h-11 rounded-xl border flex items-center justify-center transition-colors active:scale-95 ${copiedFeedUrl === selectedPodcast.feedUrl ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30' : 'bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-muted)]'}`}
+                  >
+                    {copiedFeedUrl === selectedPodcast.feedUrl ? <Check size={18} className="text-emerald-500" /> : <Copy size={18} />}
+                  </button>
+                  <a
+                    href={getFriendlyPodcastSourceUrl(selectedPodcast)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={tr.podcast.openSourceBrowser}
+                    title={tr.podcast.openSourceBrowser}
+                    className="h-11 rounded-xl border flex items-center justify-center transition-colors active:scale-95 bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-muted)]"
+                  >
+                    <ExternalLink size={18} />
+                  </a>
+                  <button
+                    onClick={() => handleRefreshPodcastFeed(selectedPodcast)}
+                    disabled={isRefreshing}
+                    aria-label={tr.podcast.refreshFeed}
+                    title={refreshMessage || tr.podcast.refreshFeed}
+                    className="h-11 rounded-xl border flex items-center justify-center transition-colors active:scale-95 bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-muted)] disabled:opacity-60"
+                  >
+                    <RefreshCw size={18} className={isRefreshing ? 'animate-spin text-orange-500' : ''} />
+                  </button>
+                  <button
+                    onClick={() => setPodcastToDelete(selectedPodcast)}
+                    aria-label={tr.podcast.unsubscribe}
+                    title={tr.podcast.unsubscribe}
+                    className="h-11 rounded-xl border flex items-center justify-center transition-colors active:scale-95 bg-red-500/10 border-red-500/20 text-red-500"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                </div>
               </div>
             </div>
 
