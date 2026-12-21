@@ -8,7 +8,8 @@ import { SleepSheet } from './SleepSheet';
 const KEY = 'avma_arc_pos';
 const SIZE = 56;
 const W = 44; // კაფსულის სიგანე: ხაზები ეკრანის კიდესა და კაფსულის კიდეს შუაშია
-const R = 92;
+const R = 86; // ღილაკების რადიუსი კიდიდან
+const BAND = 126; // ტალღოვანი რკალის რადიუსი
 const HOLD_MS = 380;
 
 type Pos = { side: 'left' | 'right'; y: number };
@@ -40,7 +41,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   const moonLong = useRef(false);
   const st = useRef({ timer: 0 as any, grabbed: false, moved: false, sx: 0, sy: 0, ox: 0, oy: 0, id: -1 });
 
-  const clampY = (v: number) => Math.min(window.innerHeight - R - SIZE, Math.max(R + 60, v));
+  const clampY = (v: number) => Math.min(window.innerHeight - BAND - 34, Math.max(BAND + 24, v));
   useEffect(() => {
     const fix = () => { setVw(window.innerWidth); setPos((p) => ({ ...p, y: clampY(p.y) })); };
     fix();
@@ -106,6 +107,21 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   const span = items.length > 4 ? 84 : 72;
   const angles = items.map((_, i) => (items.length === 1 ? 0 : -span + (2 * span * i) / (items.length - 1)));
 
+  // ტალღოვანი რკალი: ნახევარწრე ტალღოვანი შიდა კიდით (ლოკალური კოორდინატები: კიდე x = BAND+4 მარჯვნივ / 0 მარცხნივ)
+  const { bandPath, bandEdge } = (() => {
+    const pts: Array<[number, number]> = [];
+    const edgeX = isRight ? BAND + 4 : 0;
+    const dir = isRight ? -1 : 1;
+    for (let t = -86; t <= 86; t += 3) {
+      const a = (t * Math.PI) / 180;
+      const r = BAND - 7 + 6 * Math.sin((t * 5 * Math.PI) / 180);
+      pts.push([edgeX + dir * r * Math.cos(a), BAND + r * Math.sin(a)]);
+    }
+    const edge = 'M' + pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L');
+    const fill = edge + ' L' + edgeX + ',' + pts[pts.length - 1][1].toFixed(1) + ' L' + edgeX + ',' + pts[0][1].toFixed(1) + ' Z';
+    return { bandPath: fill, bandEdge: edge };
+  })();
+
   return (
     <>
       <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} />
@@ -122,23 +138,48 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
         }}
       >
         <AnimatePresence>
+          {open && (
+            <motion.svg
+              key="band"
+              aria-hidden
+              width={BAND + 4}
+              height={BAND * 2}
+              viewBox={`0 0 ${BAND + 4} ${BAND * 2}`}
+              initial={{ scale: 0.25, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.25, opacity: 0 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 260 }}
+              className="absolute pointer-events-none drop-shadow-[0_8px_22px_rgba(0,0,0,0.35)]"
+              style={{
+                top: SIZE / 2 - BAND,
+                left: isRight ? W - BAND - 4 : 0,
+                transformOrigin: isRight ? '100% 50%' : '0% 50%',
+              }}
+            >
+              <path d={bandPath} fill="#32353F" />
+              <path d={bandEdge} fill="none" stroke="#FFC93C" strokeWidth="2" strokeLinecap="round" />
+            </motion.svg>
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
           {open && items.map((it, i) => {
             const a = (angles[i] * Math.PI) / 180;
-            const dx = (isRight ? -1 : 1) * Math.cos(a) * R, dy = Math.sin(a) * R;
+            const dx = (isRight ? -1 : 1) * Math.cos(a) * R + (isRight ? W / 2 : -W / 2), dy = Math.sin(a) * R;
             return (
               <motion.button
                 key={it.k}
                 aria-label={it.label}
+                title={it.label}
                 initial={{ x: 0, y: 0, scale: 0.3, opacity: 0 }}
                 animate={{ x: dx, y: dy, scale: 1, opacity: 1 }}
                 exit={{ x: 0, y: 0, scale: 0.3, opacity: 0 }}
-                transition={{ type: 'spring', damping: 18, stiffness: 320, delay: i * 0.02 }}
+                transition={{ type: 'spring', damping: 18, stiffness: 320, delay: i * 0.025 }}
                 onClick={() => { it.run(); if (!it.keep) setOpen(false); }}
                 onPointerDown={it.hold ? () => { moonLong.current = false; clearTimeout(moonTimer.current); moonTimer.current = setTimeout(() => { moonLong.current = true; try { navigator.vibrate?.(30); } catch {} setOpen(false); setSleepOpen(true); }, 500); } : undefined}
                 onPointerUp={it.hold ? () => clearTimeout(moonTimer.current) : undefined}
                 onPointerLeave={it.hold ? () => clearTimeout(moonTimer.current) : undefined}
                 onContextMenu={(e) => e.preventDefault()}
-                className={`absolute w-11 h-11 rounded-full flex items-center justify-center shadow-lg active:scale-90 backdrop-blur-xl border ${it.on ? 'bg-[var(--text-main)] text-[var(--surface)] border-transparent' : 'bg-[var(--surface)]/85 text-[var(--text-main)] border-[var(--border-color)]'}`}
+                className={`absolute w-11 h-11 rounded-full flex items-center justify-center shadow-md active:scale-90 border-2 ${it.on ? 'bg-white text-[#32353F] border-[#FFC93C]' : 'bg-[#FFC93C] text-[#32353F] border-transparent'}`}
                 style={{ left: (W - 44) / 2, top: (SIZE - 44) / 2 }}
               >
                 {it.icon}
