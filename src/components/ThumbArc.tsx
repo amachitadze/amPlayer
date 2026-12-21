@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Heart, Library, Moon, Car, Settings as SettingsIcon, X, Disc3, Home } from 'lucide-react';
+import { Heart, Library, Moon, Car, Settings as SettingsIcon, X, Disc3 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useT } from '../locales';
 import { SleepSheet } from './SleepSheet';
@@ -97,7 +97,6 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   const openLibrary = () => { if (ownMenu) window.dispatchEvent(new Event('avma:library')); else onOpenMenu(); };
   const items = [
     { k: 'library', icon: <Library size={20} />, label: tr.common.playlists, run: openLibrary },
-    ...(!isPlayer ? [{ k: 'home', icon: <Home size={20} />, label: tr.common.menu, run: () => setAppMode('selection') }] : []),
     { k: 'car', icon: <Car size={20} />, label: tr.common.carMode, run: () => setCarModeOpen(true) },
     ...(isPlayer ? [{ k: 'fav', icon: <Heart size={20} />, label: tr.common.favorites, run: () => { if (appMode === 'local') setAppMode('youtube'); setCurrentPlaylist('favorites'); } }] : []),
     { k: 'sleep', icon: <Moon size={20} />, label: tr.common.sleepTimer, run: () => { if (moonLong.current) { moonLong.current = false; return; } setSleepTimer(sleepTimerEndTime ? null : 30); }, keep: true, on: !!sleepTimerEndTime, hold: true },
