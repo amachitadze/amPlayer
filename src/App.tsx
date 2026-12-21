@@ -96,11 +96,6 @@ export default function App() {
     }
   }, [appMode, setIsPlaying, setPodcastIsPlaying]);
 
-  if (appMode === 'selection') {
-    return <><LandingPage /><ApkBanner /></>;
-  }
-
-  // ტელეფონის მენიუ + ცერის რკალი ყველა პლეერზე (YouTube/ფაილების მთავარი განლაგება მათ თვითონ ხატავს)
   // ღილაკი „დამატება" სხვა გვერდებიდან (საწყისი ეკრანი, ცარიელი YouTube გვერდი)
   useEffect(() => {
     const open = () => {
@@ -111,6 +106,11 @@ export default function App() {
     return () => window.removeEventListener('avma:add', open);
   }, [setAppMode]);
 
+  if (appMode === 'selection') {
+    return <><LandingPage /><ApkBanner /></>;
+  }
+
+  // ტელეფონის მენიუ + ცერის რკალი ყველა პლეერზე (YouTube/ფაილების მთავარი განლაგება მათ თვითონ ხატავს)
   const chrome = (
     <>
       <MobileMenu

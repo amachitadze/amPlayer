@@ -277,6 +277,7 @@ export async function resolveYouTubeUrlToRss(url: string): Promise<string> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: trimmed }),
+      signal: AbortSignal.timeout(8000),
     });
 
     if (apiRes.ok) {
@@ -430,7 +431,7 @@ export async function resolveApplePodcastUrl(url: string): Promise<string> {
     const id = appleMatch[1];
     const lookupUrl = `https://itunes.apple.com/lookup?id=${id}&entity=podcast`;
     try {
-      const resp = await fetch(lookupUrl);
+      const resp = await fetch(lookupUrl, { signal: AbortSignal.timeout(8000) });
       if (resp.ok) {
         const data = await resp.json();
         if (data.results && data.results.length > 0 && data.results[0].feedUrl) {
@@ -450,7 +451,7 @@ export async function resolveApplePodcastUrl(url: string): Promise<string> {
 export async function resolveSpotifyPodcastUrl(url: string): Promise<string> {
   try {
     const oembedUrl = `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`;
-    const resp = await fetch(oembedUrl);
+    const resp = await fetch(oembedUrl, { signal: AbortSignal.timeout(8000) });
     if (resp.ok) {
       const data = await resp.json();
       const title = data.title || '';
@@ -488,7 +489,7 @@ export async function resolveSoundCloudUrl(url: string): Promise<string> {
   }
   try {
     const oembedUrl = `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`;
-    const resp = await fetch(oembedUrl);
+    const resp = await fetch(oembedUrl, { signal: AbortSignal.timeout(8000) });
     if (resp.ok) {
       const data = await resp.json();
       const title = (data.title || data.author_name || '').replace(/by.*$/i, '').trim();
@@ -561,7 +562,7 @@ export async function searchApplePodcasts(term: string): Promise<Array<{
   if (!term.trim()) return [];
   try {
     const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(term.trim())}&entity=podcast&limit=25`;
-    const resp = await fetch(searchUrl);
+    const resp = await fetch(searchUrl, { signal: AbortSignal.timeout(8000) });
     if (resp.ok) {
       const data = await resp.json();
       return (data.results || []).filter((item: any) => Boolean(item.feedUrl));
@@ -792,6 +793,7 @@ export async function parsePodcastFeed(inputUrl: string): Promise<Podcast> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: trimmedUrl }),
+      signal: AbortSignal.timeout(8000),
     });
 
     if (apiRes.ok) {

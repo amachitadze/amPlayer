@@ -70,7 +70,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedEpisodeForDetails, setSelectedEpisodeForDetails] = useState<PodcastEpisode | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [bodyScrolled, setBodyScrolled] = useState(false);
   const [isSleepMenuOpen, setIsSleepMenuOpen] = useState(false);
   const [volume, setVolume] = useState(100);
 
@@ -534,7 +533,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     const heroLeft = heroDur > 0 ? Math.max(0, heroDur - getEpisodeProgress(heroEp)) : 0;
     const isCur = currentEpisode?.id === heroEp.id;
     const heroPlaying = isCur && isPlaying;
-    const compact = bodyScrolled;
+    const compact = onlyCurrent; // ფიქსირებული ზომა: სქროლზე განლაგება აღარ იცვლება
     const total = duration || getEpisodeDuration(heroEp) || 100;
     const glass = 'bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors shrink-0';
     return (
@@ -545,11 +544,11 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         <img src={heroEp.podcastArtwork} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-150 blur-2xl" />
         <div className="absolute inset-0 bg-gradient-to-br from-black/55 via-black/60 to-orange-950/80" />
 
-        <div className={`relative flex items-center gap-3 sm:gap-6 transition-all ${compact ? 'p-2.5' : 'p-4 sm:p-6'}`}>
+        <div className={`relative flex items-center gap-3 sm:gap-6 ${compact ? 'p-2.5' : 'p-4 sm:p-6'}`}>
           <img
             src={heroEp.podcastArtwork}
             alt=""
-            className={`object-cover shrink-0 shadow-2xl ring-1 ring-white/20 transition-all ${compact ? 'w-12 h-12 rounded-xl' : 'w-24 h-24 sm:w-36 sm:h-36 rounded-2xl'}`}
+            className={`object-cover shrink-0 shadow-2xl ring-1 ring-white/20 ${compact ? 'w-12 h-12 rounded-xl' : 'w-24 h-24 sm:w-36 sm:h-36 rounded-2xl'}`}
           />
           <div
             className={`min-w-0 flex-1 ${isCur ? 'cursor-pointer' : ''}`}
@@ -1018,7 +1017,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       </div>
 
       {/* MAIN BODY SCROLL AREA */}
-      <div onScroll={(e) => { const sc = e.currentTarget.scrollTop > 50; setBodyScrolled((p) => (p === sc ? p : sc)); }} className={`flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 w-full max-w-full min-w-0 ${currentEpisode ? 'pb-48 sm:pb-36' : 'pb-10'}`}>
+      <div className={`flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 w-full max-w-full min-w-0 ${currentEpisode ? 'pb-48 sm:pb-36' : 'pb-10'}`}>
         {/* ტელეფონზე იგივე პლეერ-ბარათი ყველა გვერდზე (მთავარზე ის თავად გვერდშია) */}
         {currentEpisode && !homeView && <div className="md:hidden sticky top-0 z-10">{renderHero(true)}</div>}
 
