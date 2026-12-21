@@ -3,6 +3,7 @@ import {
 X,Plus,Check,Music,ListMusic,Heart,Rss,Loader2,AlertCircle
 } from 'lucide-react';
 import { motion,AnimatePresence } from 'motion/react';
+import { Sheet } from './Sheet';
 import { useStore } from '../store/useStore';
 import { YouTubeSearchResult } from '../types/youtubeSearch';
 import { extractVideoId } from '../lib/utils';
@@ -261,46 +262,13 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      {/* Backdrop */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-        className="fixed inset-0 bg-black/70 backdrop-blur-md"
-      />
-
-      {/* Modal Dialog */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="relative w-full max-w-lg bg-[var(--surface)] border border-[var(--border-color)] rounded-3xl shadow-2xl overflow-hidden p-5 sm:p-6 z-10"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)] mb-4">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-red-600/10 text-red-600 flex items-center justify-center shrink-0">
-              <Plus size={20} strokeWidth={2.5} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[var(--text-main)] tracking-tight">
-                {tr.common.addToCollection}
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                {tr.youtubeAdd.automaticDetectionBased}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
+    <Sheet
+      title={tr.common.addToCollection}
+      subtitle={tr.youtubeAdd.automaticDetectionBased}
+      icon={<Plus size={20} strokeWidth={2.5} />}
+      iconClass="bg-red-600/10 text-red-600"
+      onClose={onClose}
+    >
         {/* Input Field */}
         <div className="space-y-3 mb-5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
@@ -620,7 +588,6 @@ export const YouTubeAddModal: React.FC<YouTubeAddModalProps> = ({
             </div>
           )}
         </div>
-      </motion.div>
-    </div>
+    </Sheet>
   );
 };

@@ -52,6 +52,12 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const remainingTime = useSleepCountdown(sleepTimerEndTime);
 
   const translations = useT();
+  const [queueSearch, setQueueSearch] = useState(false);
+  useEffect(() => {
+    const h = () => { setQueueSearch(true); setShowQueue(true); };
+    window.addEventListener('avma:local-search', h);
+    return () => window.removeEventListener('avma:local-search', h);
+  }, []);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const [volume, setVolume] = useState(100);
@@ -391,7 +397,6 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         className="flex-1 flex flex-col items-center justify-center p-6 bg-[var(--bg-main)] pt-[80px] lg:pt-6 relative"
       >
         <header className={ui.mobileHeader}>
-          <button onClick={onOpenMenu} className={ui.headerBtn}><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
         </header>
 
@@ -475,25 +480,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[400px] sm:pb-[430px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
         {/* Mobile-Only Header (< md) */}
         <header className={ui.mobileHeader}>
-          <button onClick={onOpenMenu} className={ui.headerBtn}><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
-          <div className="flex items-center space-x-1.5 pr-2">
-            <button 
-              onClick={() => setCarModeOpen(true)}
-              className="p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-70 hover:opacity-100"
-              title="Car Mode"
-            >
-              <Car size={22} />
-            </button>
-            <div className="relative">
-              <button onClick={() => setIsSleepMenuOpen(!isSleepMenuOpen)} className={`p-2 rounded-xl transition-all ${sleepTimerEndTime ? 'bg-emerald-500/10 text-emerald-500 shadow-lg shadow-emerald-500/10' : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-40 hover:opacity-100'}`}>
-                <div className="relative">
-                  <Clock size={22} />{remainingTime && <div className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />}
-                </div>
-              </button>
-              <AnimatePresence>{isSleepMenuOpen && (<><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSleepMenuOpen(false)} className="fixed inset-0 z-[100]" /><motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className={ui.popoverDown}><div className={ui.menuHeading}><span className={ui.labelXs}>{translations.common.sleepTimer}</span>{remainingTime && <p className="text-emerald-500 text-xs font-bold mt-1">{fmt(translations.common.timeLeft, { remainingTime })}</p>}</div><div className="space-y-1">{[15,30,45,60,90,120].map((mins)=>(<button key={mins} onClick={()=>{setSleepTimer(mins);setIsSleepMenuOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group"><span className={ui.textMainSm}>{fmt(getTranslations().common.minutes, { mins })}</span><Timer size={14} className="text-[var(--text-muted)] group-hover:text-emerald-500 transition-colors" /></button>))}{sleepTimerEndTime && (<button onClick={()=>{setSleepTimer(null);setIsSleepMenuOpen(false);}} className={ui.menuDangerItem}><span className="text-sm font-bold">{translations.common.cancel}</span><X size={14} /></button>)}</div></motion.div></>)}</AnimatePresence>
-            </div>
-          </div>
         </header>
 
         {/* Stable Vinyl Center Area */}
@@ -993,7 +980,8 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       <AnimatePresence>
         <QueueSheet
           open={showQueue}
-          onClose={() => setShowQueue(false)}
+          startSearching={queueSearch}
+          onClose={() => { setShowQueue(false); setQueueSearch(false); }}
           title={localPlaylists.find((p) => p.id === currentPlaylistId)?.title || translations.localPlayer.folder2}
           playlistKey={currentPlaylistId || 'local'}
           items={playlistItems.map((id, i) => ({ id, title: trackTitlesMap[id] || fmt(translations.common.songNumber, { v1: i + 1 }) }))}

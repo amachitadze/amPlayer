@@ -98,28 +98,51 @@ export default function App() {
     return <LandingPage />;
   }
 
+  // ტელეფონის მენიუ + ცერის რკალი ყველა პლეერზე (YouTube/ფაილების მთავარი განლაგება მათ თვითონ ხატავს)
+  const chrome = (
+    <>
+      <MobileMenu
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        onOpenAdd={() => setIsAddOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+      />
+      <ThumbArc onOpenMenu={() => setIsMenuOpen(true)} onOpenSettings={() => setIsSettingsOpen(true)} />
+      <Settings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+    </>
+  );
+
   if (appMode === 'radio' || appMode === 'world_radio') {
     // ერთი გვერდი ორი ტაბით; ტაბის გადართვისას კომპონენტი იგივე რჩება და დაკვრა არ წყდება
     return (
+      <>
       <div className="h-screen w-full overflow-hidden">
         <Suspense fallback={<PageFallback />}><RadioPage onBack={() => setAppMode('selection')} /></Suspense>
       </div>
+      {chrome}
+      </>
     );
   }
 
   if (appMode === 'podcast') {
     return (
+      <>
       <div className="h-screen w-full overflow-hidden">
         <Suspense fallback={<PageFallback />}><PodcastPage onBack={() => setAppMode('selection')} /></Suspense>
       </div>
+      {chrome}
+      </>
     );
   }
 
   if (appMode === 'youtube_search') {
     return (
+      <>
       <div className="h-screen w-full overflow-hidden">
         <Suspense fallback={<PageFallback />}><YouTubeExplorerPage onBack={() => setAppMode('youtube')} /></Suspense>
       </div>
+      {chrome}
+      </>
     );
   }
 
@@ -136,15 +159,6 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)} 
       />
 
-      {/* ტელეფონზე: კრეიტის უჯრა + ცერის რკალი */}
-      <MobileMenu
-        isOpen={isMenuOpen}
-        onClose={() => setIsMenuOpen(false)}
-        onOpenAdd={() => setIsAddOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-      />
-      <ThumbArc onOpenMenu={() => setIsMenuOpen(true)} onOpenSettings={() => setIsSettingsOpen(true)} />
-
       {/* მთავარი კონტენტი: ფლეიერი */}
       <main className="flex-1 flex flex-col relative overflow-hidden">
         <Player onOpenMenu={() => setIsMenuOpen(true)} />
@@ -159,10 +173,7 @@ export default function App() {
           setInitialShareUrl('');
         }} 
       />
-      <Settings 
-        isOpen={isSettingsOpen} 
-        onClose={() => setIsSettingsOpen(false)} 
-      />
+      {chrome}
     </div>
   );
 }

@@ -604,45 +604,9 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   if (!currentPlaylistId || (currentPlaylistId === 'favorites' && favorites.length === 0)) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[var(--bg-main)] pt-[80px] lg:pt-6">
-        <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
-          <button onClick={onOpenMenu} className={ui.headerBtn}>
-            <Menu size={24} />
-          </button>
+        <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center px-2 z-20 pointer-events-none bg-[var(--surface)] after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-5 after:bg-linear-to-b after:from-[var(--surface)] after:to-transparent after:pointer-events-none">
           <div className="flex-1 flex justify-center">
             <Logo className="h-[55px]" />
-          </div>
-          <div className="relative">
-            <button onClick={() => setIsSleepMenuOpen(!isSleepMenuOpen)} className={`p-2 rounded-xl transition-all ${sleepTimerEndTime ? 'bg-blue-500/10 text-blue-500 shadow-lg shadow-blue-500/10' : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-40 hover:opacity-100'}`}>
-              <div className="relative">
-                <Clock size={22} /><AnimatePresence>{remainingTime && <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse" />}</AnimatePresence>
-              </div>
-            </button>
-            <AnimatePresence>
-              {isSleepMenuOpen && (
-                <>
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSleepMenuOpen(false)} className="fixed inset-0 z-[100]" />
-                  <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className={ui.popoverDown}>
-                    <div className={ui.menuHeading}>
-                      <span className={ui.labelXs}>{translations.common.sleepTimer}</span>
-                      {remainingTime && <p className="text-blue-500 text-xs font-bold mt-1">{fmt(translations.common.timeLeft, { remainingTime })}</p>}
-                    </div>
-                    <div className="space-y-1">
-                      {[15, 30, 45, 60, 90, 120].map((mins) => (
-                        <button key={mins} onClick={() => { setSleepTimer(mins); setIsSleepMenuOpen(false); }} className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group">
-                          <span className={ui.textMainSm}>{fmt(getTranslations().common.minutes, { mins })}</span>
-                          <Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" />
-                        </button>
-                      ))}
-                      {sleepTimerEndTime && (
-                        <button onClick={() => { setSleepTimer(null); setIsSleepMenuOpen(false); }} className={ui.menuDangerItem}>
-                          <span className="text-sm font-bold">{translations.common.cancel}</span><X size={14} />
-                        </button>
-                      )}
-                    </div>
-                  </motion.div>
-                </>
-              )}
-            </AnimatePresence>
           </div>
         </header>
         <div className="text-center space-y-6 max-w-sm px-6">
@@ -675,32 +639,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       />
       <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[400px] sm:pb-[430px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
         <header className={ui.mobileHeader}>
-          <button onClick={onOpenMenu} className={ui.headerBtn}><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
-          <div className="flex items-center space-x-1.5 pr-2">
-            <button
-              onClick={() => setAppMode('youtube_search')}
-              className="p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-red-500 hover:text-red-600 min-h-[44px] min-w-[44px] flex items-center justify-center"
-              title={translations.common.youtubeSearch}
-            >
-              <Search size={22} />
-            </button>
-            <button 
-              onClick={() => setCarModeOpen(true)}
-              className="p-2 rounded-xl transition-all hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-70 hover:opacity-100"
-              title="Car Mode"
-            >
-              <Car size={22} />
-            </button>
-            <div className="relative">
-              <button onClick={() => setIsSleepMenuOpen(!isSleepMenuOpen)} className={`p-2 rounded-xl transition-all ${sleepTimerEndTime ? 'bg-blue-500/10 text-blue-500 shadow-lg shadow-blue-500/10' : 'hover:bg-[var(--card-hover)] text-[var(--text-main)] opacity-40 hover:opacity-100'}`}>
-                <div className="relative">
-                  <Clock size={22} />{remainingTime && <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse" />}
-                </div>
-              </button>
-              <AnimatePresence>{isSleepMenuOpen && (<><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSleepMenuOpen(false)} className="fixed inset-0 z-[100]" /><motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className={ui.popoverDown}><div className={ui.menuHeading}><span className={ui.labelXs}>{translations.common.sleepTimer}</span>{remainingTime && <p className="text-blue-500 text-xs font-bold mt-1">{fmt(translations.common.timeLeft, { remainingTime })}</p>}</div><div className="space-y-1">{[15,30,45,60,90,120].map((mins)=>(<button key={mins} onClick={()=>{setSleepTimer(mins);setIsSleepMenuOpen(false);}} className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--bg-main)] rounded-xl transition-colors group"><span className={ui.textMainSm}>{fmt(getTranslations().common.minutes, { mins })}</span><Timer size={14} className="text-[var(--text-muted)] group-hover:text-blue-500 transition-colors" /></button>))}{sleepTimerEndTime && (<button onClick={()=>{setSleepTimer(null);setIsSleepMenuOpen(false);}} className={ui.menuDangerItem}><span className="text-sm font-bold">{translations.common.cancel}</span><X size={14} /></button>)}</div></motion.div></>)}</AnimatePresence>
-            </div>
-          </div>
         </header>
 
         <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 items-center justify-center pt-8 md:pt-0 lg:pt-0">

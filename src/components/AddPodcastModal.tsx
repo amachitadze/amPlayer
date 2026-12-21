@@ -4,6 +4,7 @@ X,Rss,Plus,Check,Loader2,ChevronDown,ChevronUp,Clipboard,
 Youtube,Sparkles,Radio,Music
 } from 'lucide-react';
 import { motion,AnimatePresence } from 'motion/react';
+import { Sheet } from './Sheet';
 import { parsePodcastFeed } from '../lib/podcastParser';
 import { Podcast } from '../types/podcast';
 import { useStore } from '../store/useStore';
@@ -99,42 +100,13 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
   };
 
   return (
-    <div className={ui.modalRoot}>
-      {/* Backdrop */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-        className="absolute inset-0 bg-black/60 backdrop-blur-xs"
-      />
-
-      {/* Modal Card */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="relative w-full max-w-lg bg-[var(--surface)] border border-[var(--border-color)] rounded-3xl p-5 sm:p-6 shadow-2xl z-10 max-h-[92vh] flex flex-col overflow-hidden text-[var(--text-main)]"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-color)] shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-orange-600 flex items-center justify-center text-white shrink-0 shadow-sm shadow-orange-600/20">
-              <Rss size={20} />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold">{tr.addPodcast.addPodcast}</h2>
-              <p className="text-xs text-[var(--text-muted)]">{tr.addPodcast.youtubeChannelHandle}</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[var(--bg-main)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
+    <Sheet
+      title={tr.addPodcast.addPodcast}
+      subtitle={tr.addPodcast.youtubeChannelHandle}
+      icon={<Rss size={20} />}
+      iconClass="bg-orange-600 text-white"
+      onClose={onClose}
+    >
         {/* Status Alerts */}
         <AnimatePresence>
           {error && (
@@ -259,7 +231,6 @@ export const AddPodcastModal: React.FC<AddPodcastModalProps> = ({
             )}
           </div>
         </div>
-      </motion.div>
-    </div>
+    </Sheet>
   );
 };
