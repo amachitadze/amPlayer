@@ -281,7 +281,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       artist: currentEpisode.podcastTitle,
       album: getTranslations().common.podcasts,
       artwork: [
-        { src: currentEpisode.podcastArtwork || 'https://i.postimg.cc/28P4hW7Y/App-icon-Player.png', sizes: '512x512', type: 'image/jpeg' },
+        { src: currentEpisode.podcastArtwork || '/icon-512.png', sizes: '512x512', type: 'image/jpeg' },
       ],
       handlers: {
         play: () => setIsPlaying(true),

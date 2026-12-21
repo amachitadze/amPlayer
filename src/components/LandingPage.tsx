@@ -1,4 +1,5 @@
 import React,{ useState } from 'react';
+import { BrandLogo } from './BrandLogo';
 import {
 FolderHeart,Globe,Info,X,CheckCircle2,ArrowRight,Podcast as PodcastIcon,Radio,Search
 } from 'lucide-react';
@@ -78,11 +79,7 @@ export const LandingPage: React.FC = () => {
           
           {/* Logo */}
           <div className="mb-2">
-            <img 
-              src="https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg" 
-              alt="Avma Play" 
-              className="h-[55px] sm:h-[68px] w-auto mx-auto" 
-            />
+            <BrandLogo className="h-[55px] sm:h-[68px] w-auto mx-auto" />
           </div>
 
           {/* Subtitle */}
@@ -227,11 +224,7 @@ export const LandingPage: React.FC = () => {
           
           {/* Logo */}
           <div className="mb-2.5">
-            <img 
-              src="https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg" 
-              alt="Avma Play" 
-              className="h-[65px] lg:h-[75px] w-auto mx-auto" 
-            />
+            <BrandLogo className="h-[65px] lg:h-[75px] w-auto mx-auto" />
           </div>
 
           {/* Subtitle */}

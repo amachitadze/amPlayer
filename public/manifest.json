@@ -9,23 +9,23 @@
   "orientation": "any",
   "lang": "ka",
   "background_color": "#f9fafb",
-  "theme_color": "#fdc202",
+  "theme_color": "#32353F",
   "categories": [
     "music",
     "entertainment"
   ],
   "icons": [
     {
-      "src": "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
-      "src": "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ],
   "share_target": {

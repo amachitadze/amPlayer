@@ -200,7 +200,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       try {
         new Notification("Avma Play - Now Playing", {
           body: `${title} - ${author}`,
-          icon: "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png",
+          icon: "/icon-512.png",
           silent: false
         });
       } catch (e) {
@@ -473,7 +473,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       artist: trackAuthor,
       album: currentPlaylist?.title || "Avma Play",
       artwork: [
-        { src: "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
+        { src: "/icon-512.png", sizes: "512x512", type: "image/png" }
       ],
       handlers: {
         play: () => {

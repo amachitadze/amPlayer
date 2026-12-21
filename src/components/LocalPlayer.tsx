@@ -199,7 +199,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       artist: getTranslations().common.local,
       album: getTranslations().localPlayer.avmaPlayer,
       artwork: [
-        { src: "https://i.postimg.cc/28P4hW7Y/App-icon-Player.png", sizes: "512x512", type: "image/png" }
+        { src: "/icon-512.png", sizes: "512x512", type: "image/png" }
       ],
       handlers: {
         play: () => {

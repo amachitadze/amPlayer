@@ -1,4 +1,5 @@
 import { useStore } from '../store/useStore';
+import { BrandLogo } from './BrandLogo';
 
 export const Logo = ({ className = "" }: { className?: string }) => {
   const { appMode, setAppMode } = useStore();
@@ -19,11 +20,7 @@ export const Logo = ({ className = "" }: { className?: string }) => {
       onClick={() => setAppMode('selection')}
       className={`relative inline-flex items-center group transition-transform active:scale-95 ${className}`}
     >
-      <img 
-        src="https://raw.githubusercontent.com/vitogasteizer/Drive/main/svg/avma%20Player.svg" 
-        alt="Avma Play" 
-        className="h-full w-auto block select-none pointer-events-none" 
-      />
+      <BrandLogo className="h-full w-auto" />
       {appMode !== 'selection' && (
         <div className="absolute top-[15%] right-[5%] flex items-center justify-center">
             <div className={`w-2.5 h-2.5 rounded-full animate-pulse shadow-lg ${getDotColor()}`} />

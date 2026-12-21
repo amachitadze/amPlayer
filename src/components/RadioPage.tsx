@@ -575,7 +575,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       title: currentStation.name,
       artist: currentStation.description || getTranslations().common.georgianRadio,
       album: currentStation.source === 'world' ? getTranslations().common.internationalRadio : getTranslations().radio.avmaRadio,
-      artwork: [{ src: currentStation.logo || 'https://i.postimg.cc/28P4hW7Y/App-icon-Player.png' }],
+      artwork: [{ src: currentStation.logo || '/icon-512.png' }],
       handlers: {
         play: () => { audioRef.current?.play().then(() => setIsPlaying(true)).catch(() => {}); },
         pause: () => { audioRef.current?.pause(); setIsPlaying(false); },
