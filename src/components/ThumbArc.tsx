@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Heart, Library, Moon, Search, Settings as SettingsIcon, X, Menu } from 'lucide-react';
+import { Heart, Library, Moon, Car, Settings as SettingsIcon, X, Menu } from 'lucide-react';
+import { SleepSheet } from './SleepSheet';
 import { useStore } from '../store/useStore';
 import { useT } from '../locales';
 
@@ -16,7 +17,10 @@ interface Props { onOpenMenu: () => void; onOpenSettings: () => void }
  */
 export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   const tr = useT();
-  const { appMode, setAppMode, setCurrentPlaylist, sleepTimerEndTime, setSleepTimer } = useStore();
+  const { appMode, setAppMode, setCurrentPlaylist, sleepTimerEndTime, setSleepTimer, setCarModeOpen } = useStore();
+  const [sleepOpen, setSleepOpen] = useState(false);
+  const moonTimer = useRef<any>(null);
+  const moonLong = useRef(false);
   const [open, setOpen] = useState(false);
   const [grab, setGrab] = useState(false);
   const [y, setY] = useState<number>(() => {
@@ -67,15 +71,16 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   // ელემენტები მარცხნივ გადაშლილი ნახევარწრეზე; კიდესთან ახლოს უფრო მცირე კუთხე
   const items = [
     { k: 'crates', icon: <Library size={20} />, label: tr.common.playlists, run: onOpenMenu },
-    { k: 'search', icon: <Search size={20} className="text-red-500" />, label: tr.common.youtubeSearch, run: () => setAppMode('youtube_search') },
+    { k: 'car', icon: <Car size={20} />, label: tr.common.carMode, run: () => setCarModeOpen(true) },
     { k: 'fav', icon: <Heart size={20} />, label: tr.common.favorites, run: () => { if (appMode === 'local') setAppMode('youtube'); setCurrentPlaylist('favorites'); } },
-    { k: 'sleep', icon: <Moon size={20} />, label: tr.common.sleepTimer, run: () => setSleepTimer(sleepTimerEndTime ? null : 30), keep: true, on: !!sleepTimerEndTime },
+    { k: 'sleep', icon: <Moon size={20} />, label: tr.common.sleepTimer, run: () => { if (moonLong.current) { moonLong.current = false; return; } setSleepTimer(sleepTimerEndTime ? null : 30); }, keep: true, on: !!sleepTimerEndTime, hold: true },
     { k: 'set', icon: <SettingsIcon size={20} />, label: tr.common.settings, run: onOpenSettings },
   ];
   const angles = [-84, -42, 0, 42, 84];
 
   return (
     <>
+      <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} />
       <AnimatePresence>
         {open && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} className="fixed inset-0 z-[55] bg-black/30 lg:hidden" />}
       </AnimatePresence>
@@ -93,6 +98,10 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
                 exit={{ x: 0, y: 0, scale: 0.3, opacity: 0 }}
                 transition={{ type: 'spring', damping: 18, stiffness: 320, delay: i * 0.02 }}
                 onClick={() => { it.run(); if (!it.keep) setOpen(false); }}
+                onPointerDown={it.hold ? () => { moonLong.current = false; clearTimeout(moonTimer.current); moonTimer.current = setTimeout(() => { moonLong.current = true; try { navigator.vibrate?.(30); } catch {} setOpen(false); setSleepOpen(true); }, 500); } : undefined}
+                onPointerUp={it.hold ? () => clearTimeout(moonTimer.current) : undefined}
+                onPointerLeave={it.hold ? () => clearTimeout(moonTimer.current) : undefined}
+                onContextMenu={(e) => e.preventDefault()}
                 className={`absolute w-11 h-11 rounded-full flex items-center justify-center shadow-lg active:scale-90 ${it.on ? 'bg-[var(--text-main)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text-main)] border border-[var(--border-color)]'}`}
                 style={{ left: (SIZE - 44) / 2, top: (SIZE - 44) / 2 }}
               >

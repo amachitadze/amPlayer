@@ -391,7 +391,6 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         className="flex-1 flex flex-col items-center justify-center p-6 bg-[var(--bg-main)] pt-[80px] lg:pt-6 relative"
       >
         <header className={ui.mobileHeader}>
-          <button onClick={onOpenMenu} className={ui.headerBtn}><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
         </header>
 
