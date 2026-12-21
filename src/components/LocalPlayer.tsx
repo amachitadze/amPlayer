@@ -150,6 +150,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
   const currentVideoId = playlistItems[currentIndex] || null;
   const accent = sleeveColor(currentVideoId || 'local');
+  const pct = Math.min(100, Math.max(0, ((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100));
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
 
   const togglePlay = () => {
@@ -518,7 +519,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       </div>
 
       {/* Mobile-Only Bottom Bar (< md) */}
-      <div className="md:hidden absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/85 backdrop-blur-3xl pb-6 sm:pb-10 pt-4 sm:pt-6 border-t border-[var(--border-color)]">
+      <div className="md:hidden absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/90 backdrop-blur-3xl pb-5 sm:pb-8 pt-1 sm:pt-4 border-t border-[var(--border-color)] rounded-t-2xl transition-[background-image] duration-700" style={{ backgroundImage: `linear-gradient(to top, ${accent.replace(')', ' / 0.16)')}, transparent 75%)`, paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
         <div className="max-w-4xl mx-auto px-6 sm:px-8">
           <CrateRow
             items={playlistItems.map((id) => ({ id, title: trackTitlesMap[id] || id }))}
@@ -528,46 +529,88 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             label={translations.common.crate}
           />
 
-          {/* Track Title & Artist (Cleanly right above the progress bar line) */}
+          {/* სათაური: ორ ხაზამდე; ქვეშ — პლეილისტის სახელი ტრეკის ფერში */}
           {currentVideoId && (
-            <motion.div 
-              initial={{ opacity: 0, y: 5 }} 
-              animate={{ opacity: 1, y: 0 }} 
-              className="text-center w-full mb-3 px-2"
+            <motion.div
+              key={currentVideoId}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-center w-full mb-2 px-1 flex flex-col items-center"
             >
-              <h3 className="text-base sm:text-lg md:text-xl font-bold tracking-tight truncate leading-tight text-emerald-500 max-w-2xl mx-auto">
-                {trackTitlesMap[currentVideoId] || 'Local Track'}
+              <h3 className="text-[17px] font-bold leading-snug text-[var(--text-main)] line-clamp-2 break-words w-full">
+                {trackTitlesMap[currentVideoId] || translations.common.localMusic}
               </h3>
-              <p className="text-[10px] sm:text-xs text-[var(--text-muted)] font-semibold uppercase tracking-[0.2em] mt-1 opacity-80 truncate">
-                {currentPlaylist?.title || 'Offline Audio'}
+              <p className="mt-0.5 min-h-[28px] flex items-center gap-1 max-w-full text-[13px] font-semibold" style={{ color: accent }}>
+                <FolderHeart size={14} className="shrink-0" />
+                <span className="truncate">{currentPlaylist?.title || translations.common.localMusic}</span>
               </p>
             </motion.div>
           )}
 
-          <div className="relative w-full mb-6 group">
-            <div className="flex items-center justify-between mb-2 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">
-              <span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span>
+          {/* გადახვევა: მსხვილი ზონა ცერისთვის */}
+          <div className="relative w-full mb-2 select-none">
+            <div className="relative h-9 flex items-center">
+              <div className="relative h-2 w-full rounded-full bg-[var(--bg-main)] overflow-hidden">
+                <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: accent }} />
+              </div>
+              <div
+                className="absolute top-1/2 w-5 h-5 -mt-2.5 -ml-2.5 rounded-full border-2 border-white shadow-md pointer-events-none"
+                style={{ left: `${pct}%`, background: accent }}
+              />
+              <input
+                type="range"
+                min="0"
+                max={isNaN(duration) ? 0 : duration}
+                value={isNaN(currentTime) ? 0 : currentTime}
+                onChange={handleSeek}
+                aria-label={translations.podcast.seek}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              />
             </div>
-            <div className="relative h-1.5 sm:h-2 w-full bg-[var(--bg-main)] rounded-xl overflow-hidden">
-               <motion.div className="absolute top-0 left-0 h-full" style={{ background: accent, width: `${((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100}%`, boxShadow: `0 0 8px rgba(16,185,129,0.4)` }} />
-               <input type="range" min="0" max={isNaN(duration) ? 0 : duration} value={isNaN(currentTime) ? 0 : currentTime} onChange={handleSeek} className={ui.clickOverlayTop} />
+            <div className="flex items-center justify-between -mt-1 text-[11px] font-semibold tabular-nums text-[var(--text-muted)]">
+              <span>{formatTime(currentTime)}</span>
+              <span>-{formatTime(Math.max(0, (duration || 0) - (currentTime || 0)))}</span>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-2 sm:gap-4 mb-8">
-            <div className="flex items-center space-x-2 sm:space-x-12">
-              <button onClick={onOpenMenu} className="text-[var(--text-main)] transition-all active:scale-90 p-2 bg-[var(--bg-main)] rounded-xl"><Menu size={20} className="sm:w-8 sm:h-8" /></button>
-              <button onClick={() => setShowQueue(!showQueue)} className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl border border-[var(--border-color)] ${showQueue ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}><ListMusic size={18} className="sm:w-7 sm:h-7" /></button>
-              <button onClick={toggleShuffle} className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl hidden sm:flex ${isShuffled ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}><Shuffle size={18} className="sm:w-7 sm:h-7" /></button>
-            </div>
-            <div className="flex items-center space-x-4 sm:space-x-12">
-              <button onClick={skipPrev} className={ui.iconZoomBig}><SkipBack className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
-              <button onClick={togglePlay} className="w-16 h-16 sm:w-24 sm:h-24 rounded-[50px] flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all bg-emerald-600 text-white">{isPlaying ? <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-white" fill="currentColor" /> : <Play className="w-8 h-8 sm:w-12 sm:h-12 ml-1 sm:ml-2" fill="currentColor" />}</button>
-              <button onClick={skipNext} className={ui.iconZoomBig}><SkipForward className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
-            </div>
-            <div className="flex items-center space-x-2 sm:space-x-12">
-              <button onClick={() => currentVideoId && toggleFavorite(currentVideoId)} className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl border border-[var(--border-color)] ${isFavorite ? 'bg-red-500 text-white border-transparent shadow-lg shadow-red-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}><Heart size={18} className="sm:w-7 sm:h-7" fill={isFavorite ? "currentColor" : "none"} /></button>
-              <button onClick={toggleRepeat} className={`transition-all active:scale-90 p-2 rounded-xl border border-[var(--border-color)] ${repeatMode !== 'none' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}>{repeatMode === 'one' ? <Repeat1 size={18} className="sm:w-7 sm:h-7" /> : <Repeat size={18} className="sm:w-7 sm:h-7" />}</button>
-            </div>
+
+          {/* მართვა: დიდი დაკვრა ცენტრში */}
+          <div className="flex items-center justify-center gap-8 mb-3">
+            <button onClick={() => { try { navigator.vibrate?.(8); } catch {} skipPrev(); }} aria-label={translations.player.prev} className="w-14 h-14 rounded-full flex items-center justify-center text-[var(--text-main)] active:scale-90 transition-transform">
+              <SkipBack size={30} fill="currentColor" />
+            </button>
+            <button
+              onClick={() => { try { navigator.vibrate?.(10); } catch {} togglePlay(); }}
+              aria-label={isPlaying ? translations.player.pause : translations.player.play}
+              className="relative w-[76px] h-[76px] rounded-full flex items-center justify-center text-white active:scale-95 transition-transform"
+              style={{ background: accent, boxShadow: `0 10px 28px ${accent.replace(')', ' / 0.45)')}` }}
+            >
+              {isPlaying && <span className="absolute inset-0 rounded-full animate-ping opacity-20" style={{ background: accent }} />}
+              {isPlaying ? <Pause size={34} fill="currentColor" className="relative" /> : <Play size={34} fill="currentColor" className="relative ml-1" />}
+            </button>
+            <button onClick={() => { try { navigator.vibrate?.(8); } catch {} skipNext(); }} aria-label={translations.player.next} className="w-14 h-14 rounded-full flex items-center justify-center text-[var(--text-main)] active:scale-90 transition-transform">
+              <SkipForward size={30} fill="currentColor" />
+            </button>
+          </div>
+
+          {/* ოთხი მეორეხარისხოვანი ღილაკი: ფავორიტი, შერევა, რიგი, გამეორება */}
+          <div className="flex items-center justify-around px-2 pb-1">
+            {([
+              { key: 'fav', on: isFavorite, onClick: () => currentVideoId && toggleFavorite(currentVideoId), label: translations.common.addFavorites, icon: <Heart size={21} fill={isFavorite ? 'currentColor' : 'none'} />, color: '#ef4444' },
+              { key: 'shuffle', on: isShuffled, onClick: toggleShuffle, label: translations.player.shuffle, icon: <Shuffle size={21} />, color: accent },
+              { key: 'queue', on: showQueue, onClick: () => setShowQueue(!showQueue), label: translations.localPlayer.folder2, icon: <ListMusic size={21} />, color: accent },
+              { key: 'repeat', on: repeatMode !== 'none', onClick: toggleRepeat, label: translations.player.loop, icon: repeatMode === 'one' ? <Repeat1 size={21} /> : <Repeat size={21} />, color: accent },
+            ]).map((c) => (
+              <button
+                key={c.key}
+                onClick={c.onClick}
+                aria-label={c.label}
+                aria-pressed={c.on}
+                className="w-14 h-11 rounded-xl flex items-center justify-center active:scale-90 transition-all"
+                style={c.on ? { background: c.color, color: '#fff' } : { background: 'var(--bg-main)', color: 'var(--text-muted)' }}
+              >
+                {c.icon}
+              </button>
+            ))}
           </div>
           <div className="relative w-full group px-2 max-w-lg mx-auto hidden sm:block">
             <div className="absolute inset-x-2 flex items-center top-[12px]"><div className="w-full h-[6px] bg-[var(--bg-main)] rounded-xl" /></div>
