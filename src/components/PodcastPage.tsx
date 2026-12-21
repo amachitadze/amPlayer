@@ -20,7 +20,7 @@ import { ChevronDown as ChevDown2, Search as Search2, X as X2, Tag as Tag2, Radi
 
 import { Settings } from './Settings';
 import { CarMode } from './CarMode';
-import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
+import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers, extractVideoId } from '../lib/utils';
 import { useT,getTranslations,fmt } from '../locales';
 import { ui } from '../styles/ui';
 import { formatEpisodeDate, parseEpisodeDate } from '../lib/dates';
@@ -365,7 +365,13 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     }
   };
 
-  const handlePlayEpisode = (episode: PodcastEpisode) => {
+  const handlePlayEpisode = (rawEpisode: PodcastEpisode) => {
+    // YouTube-ის ბმულით შემოსული ეპიზოდი (RSS fallback) — ვიდეოს ID ამოვიღოთ, რომ ვიდეოდ დაიკვრას
+    let episode = rawEpisode;
+    if (!episode.youtubeVideoId && /(?:youtube\.com|youtu\.be)\//i.test(episode.audioUrl || '')) {
+      const vid = extractVideoId(episode.audioUrl);
+      if (vid) episode = { ...episode, youtubeVideoId: vid, sourceType: 'youtube' };
+    }
     if (currentEpisode?.id === episode.id) {
       setIsPlaying(!isPlaying);
     } else {
@@ -414,6 +420,39 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     }
   };
 
+  // ყველა გამოწერილი პოდკასტის განახლება (ახალი ეპიზოდების ტაბისთვის)
+  // დიდი პლეერი ეკრანიდან გავიდა → ზემოთ მსუბუქი ზოლი ჩნდება (განლაგებას არ ცვლის, ამიტომ არ ციმციმებს)
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
+  const [heroOut, setHeroOut] = useState(false);
+  const refreshAllRef = useRef(false);
+  const handleRefreshAll = async () => {
+    if (refreshAllRef.current || podcasts.length === 0) return;
+    refreshAllRef.current = true;
+    setIsRefreshing(true);
+    setRefreshMessage(getTranslations().podcast.refreshingFeed);
+    const queue = [...podcasts];
+    let failed = 0;
+    const worker = async () => {
+      while (queue.length) {
+        const p = queue.shift()!;
+        try { updatePodcast(await parsePodcastFeed(p.feedUrl)); } catch { failed++; }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    setRefreshMessage(failed ? getTranslations().podcast.updateFailed : getTranslations().podcast.podcastUpdated);
+    setTimeout(() => setRefreshMessage(null), 2200);
+    setIsRefreshing(false);
+    refreshAllRef.current = false;
+  };
+  const autoRefreshedRef = useRef(false);
+  useEffect(() => {
+    if (activeTab === 'latest_episodes' && !selectedPodcast && !autoRefreshedRef.current) {
+      autoRefreshedRef.current = true;
+      handleRefreshAll();
+    }
+  }, [activeTab]);
+
   const confirmDeletePodcast = (pod: Podcast) => {
     removePodcast(pod.id);
     removePodcast(pod.feedUrl);
@@ -445,6 +484,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
   // მთავარი გვერდი: პლეერი ტელეფონზე დიდ ბარათშია, ამიტომ ქვედა პლეერი იმალება
   const homeView = !selectedPodcast && activeTab === 'my_podcasts' && searchQuery.trim() === '' && podcasts.length > 0;
+  useEffect(() => {
+    const root = scrollerRef.current;
+    const el = heroRef.current;
+    if (!root || !el || typeof IntersectionObserver === 'undefined') { setHeroOut(false); return; }
+    const io = new IntersectionObserver(
+      ([e]) => setHeroOut(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 1),
+      { root, threshold: 0 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [homeView, !!currentEpisode, activeTab, selectedPodcast]);
 
   const favoriteEpisodes = allEpisodes.filter((ep) => podcastFavorites.includes(ep.id));
 
@@ -541,7 +591,8 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     const glass = 'bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors shrink-0';
     return (
       <section
-        className="sticky top-0 z-10 overflow-hidden rounded-2xl bg-stone-900 text-white shadow-xl shadow-black/15"
+        ref={compact ? undefined : heroRef}
+        className={`${compact ? "sticky top-0 z-10" : "relative"} overflow-hidden rounded-2xl bg-stone-900 text-white shadow-xl shadow-black/15`}
         aria-label={heroPct > 1 ? tr.podcast.continueListening : tr.podcast.newEpisodes}
       >
         <img src={heroEp.podcastArtwork} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-150 blur-2xl" />
@@ -1032,9 +1083,14 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       </div>
 
       {/* MAIN BODY SCROLL AREA */}
-      <div className={`flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 w-full max-w-full min-w-0 ${currentEpisode ? 'pb-48 sm:pb-36' : 'pb-10'}`}>
+      <div ref={scrollerRef} className={`flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 w-full max-w-full min-w-0 ${currentEpisode ? 'pb-48 sm:pb-36' : 'pb-10'}`}>
         {/* ტელეფონზე იგივე პლეერ-ბარათი ყველა გვერდზე (მთავარზე ის თავად გვერდშია) */}
         {currentEpisode && !homeView && <div className="md:hidden sticky top-0 z-10">{renderHero(true)}</div>}
+        {currentEpisode && homeView && (
+          <div className="md:hidden sticky top-0 z-10 h-0 !mt-0">
+            <div className={`absolute inset-x-0 top-0 transition-opacity duration-200 ${heroOut ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>{renderHero(true)}</div>
+          </div>
+        )}
 
         {/* VIEW 1: SINGLE PODCAST DETAILS & EPISODES */}
         {selectedPodcast && (
@@ -1310,6 +1366,15 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               <span className={ui.pill}>
                 {filteredEpisodes.length}
               </span>
+              <button
+                onClick={handleRefreshAll}
+                disabled={isRefreshing}
+                aria-label={tr.podcast.refreshFeed}
+                title={refreshMessage || tr.podcast.refreshFeed}
+                className="ml-auto w-10 h-10 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-center active:scale-90 transition-transform disabled:opacity-60"
+              >
+                <RefreshCw size={17} className={isRefreshing ? 'animate-spin text-orange-500' : ''} />
+              </button>
             </h3>
 
             {filteredEpisodes.length === 0 ? (
