@@ -973,7 +973,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       </header>
 
       {/* SUB-HEADER */}
-      <div className={`bg-[var(--surface)] border-b border-[var(--border-color)] px-4 py-2.5 sm:px-6 shrink-0 z-10 ${selectedPodcast ? '' : 'max-sm:hidden'}`}>
+      <div className={`bg-[var(--surface)] border-b border-[var(--border-color)] px-4 py-2.5 sm:px-6 shrink-0 z-10 ${selectedPodcast ? 'hidden' : 'max-sm:hidden'}`}>
         {selectedPodcast ? (
           /* In-Podcast Header Bar */
           <div className="flex items-center justify-between gap-3">
@@ -1054,6 +1054,14 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
             <div className="relative overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--surface)] w-full min-w-0">
               <img src={selectedPodcast.artwork} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-150 blur-3xl opacity-40 dark:opacity-25" />
               <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[var(--surface)]/40 to-[var(--surface)]" />
+              <button
+                onClick={() => setSelectedPodcast(null)}
+                aria-label={tr.podcast.goBack}
+                title={tr.podcast.goBack}
+                className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-black/35 hover:bg-black/50 backdrop-blur text-white flex items-center justify-center active:scale-95 transition"
+              >
+                <ArrowLeft size={20} />
+              </button>
               <div className="relative p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6">
                 <img
                   src={selectedPodcast.artwork}
