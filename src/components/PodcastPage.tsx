@@ -15,6 +15,9 @@ import { formatTime,formatDuration,parsePodcastFeed,getFriendlyPodcastSourceUrl 
 import { AddPodcastModal } from './AddPodcastModal';
 import { PodcastEpisodeDetailsModal } from './PodcastEpisodeDetailsModal';
 import { Logo } from './Logo';
+import { MobileMenu, MenuSection } from './MobileMenu';
+import { ChevronDown as ChevDown2, Search as Search2, X as X2, Tag as Tag2, Radio as Radio2, Youtube as Youtube2 } from 'lucide-react';
+
 import { Settings } from './Settings';
 import { CarMode } from './CarMode';
 import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
@@ -53,6 +56,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
   // Local UI State
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuEpSearch, setMenuEpSearch] = useState(false);
   useEffect(() => {
     const open = () => setIsMenuOpen(true);
     window.addEventListener('avma:library', open);
@@ -762,189 +766,82 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         </div>
       )}
 
-      {/* Sidebar Overlay */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsMenuOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Slide Menu Drawer */}
-      <motion.aside
-        initial={{ y: '100%' }}
-        animate={{ y: isMenuOpen ? 0 : '100%' }}
-        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className={ui.sidebarPanel}
+      {/* გრანდ მენიუ */}
+      <MobileMenu
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        onOpenAdd={() => setIsAddModalOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        fill
+        search={
+          <div className="flex gap-2">
+            {!menuEpSearch && (
+              <button type="button" onClick={() => { setIsMenuOpen(false); setAppMode('youtube_search'); }} className="flex-1 h-12 rounded-xl bg-[var(--bg-main)] flex items-center justify-center gap-2 text-[var(--text-muted)] active:scale-[0.98] transition-transform">
+                <Youtube2 size={22} className="text-red-500" />
+                <span className="text-sm font-semibold">YouTube</span>
+              </button>
+            )}
+            {menuEpSearch ? (
+              <div className="relative flex-1">
+                <Search2 size={19} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                <input
+                  autoFocus
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') setIsMenuOpen(false); }}
+                  placeholder={tr.podcast.searchPodcastEpisode}
+                  className="w-full h-12 pl-11 pr-11 rounded-xl bg-[var(--bg-main)] text-sm font-semibold text-[var(--text-main)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                />
+                <button type="button" aria-label="close" onClick={() => { setMenuEpSearch(false); setSearchQuery(''); }} className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[var(--text-muted)]"><X2 size={18} /></button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setMenuEpSearch(true)} className="flex-1 h-12 rounded-xl bg-[var(--bg-main)] flex items-center justify-center gap-2 text-[var(--text-muted)] active:scale-[0.98] transition-transform">
+                <Search2 size={20} />
+                <span className="text-sm font-semibold truncate">{tr.common.search}</span>
+              </button>
+            )}
+          </div>
+        }
       >
-        <div className="mx-auto mt-2.5 mb-0.5 h-1.5 w-11 rounded-full bg-[var(--border-color)] shrink-0" />
-        <button onClick={() => setIsMenuOpen(false)} aria-label="close" className="absolute top-1.5 right-2 w-11 h-11 flex items-center justify-center rounded-full text-[var(--text-muted)] z-10"><X size={20} /></button>
-
-        {/* Drawer Content */}
-        <div className="flex-1 flex flex-col min-h-0 py-2 overflow-hidden">
-          <div className="px-3 pt-1 pb-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => { setIsMenuOpen(false); setAppMode('youtube_search'); }}
-              className="w-full h-12 rounded-xl bg-[var(--bg-main)] flex items-center gap-3 px-3.5 text-[var(--text-muted)] active:scale-[0.98] transition-transform"
-            >
-              <Search size={19} className="shrink-0" />
-              <span className="flex-1 text-left text-sm font-semibold truncate">{tr.common.youtubeSearch}</span>
-              <Youtube size={22} className="text-red-500 shrink-0" />
-            </button>
-          </div>
-
-          {/* Prominent Action Button at the very top of Drawer */}
-          <div className="px-3 pt-1 pb-3 border-b border-[var(--border-color)] shrink-0">
-            <button
-              onClick={() => {
-                setIsMenuOpen(false);
-                setIsAddModalOpen(true);
-              }}
-              className="w-full py-3 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-orange-600/20 transition-all"
-            >
-              <Plus size={17} />
-              <span>{tr.podcast.addNewPodcast}</span>
-            </button>
-          </div>
-
-          {/* Auto-Off Sleep Timer */}
-          <div className="px-3 py-3 border-b border-[var(--border-color)] shrink-0">
-            <div className="px-1 flex items-center justify-between mb-2">
-              <h3 className={ui.sectionTitle}>
-                <Timer size={13} className="text-orange-500" />
-                <span>{tr.common.sleepTimer}</span>
-              </h3>
-              {remainingTime && (
-                <span className="text-[10px] font-bold text-orange-500 animate-pulse bg-orange-500/10 px-2 py-0.5 rounded-full">
-                  {fmt(tr.common.timeLeft, { remainingTime })}
-                </span>
-              )}
-            </div>
-            
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-1">
-              {[15, 30, 45, 60, 90, 120].map((mins) => {
-                const isSelected = sleepTimerEndTime && Math.ceil((sleepTimerEndTime - Date.now()) / 60000) === mins;
+        <div className="space-y-3">
+          <button
+            onClick={() => { setIsMenuOpen(false); setIsAddModalOpen(true); }}
+            className="w-full h-12 rounded-xl bg-orange-600 active:scale-[0.99] text-white text-sm font-bold flex items-center justify-center gap-2"
+          >
+            <Plus size={18} />
+            <span>{tr.podcast.addNewPodcast}</span>
+          </button>
+          <p className="text-[12px] font-bold text-[var(--text-muted)] flex items-center gap-1.5"><Rss size={14} />{fmt(tr.podcast.subscribed, { count: podcasts.length })}</p>
+          {podcasts.length === 0 ? (
+            <div className="p-4 rounded-xl bg-[var(--bg-main)] text-center text-xs text-[var(--text-muted)]">{tr.podcast.havenTAdded}</div>
+          ) : (
+            <div className="flex flex-col gap-1">
+              {podcasts.map((podcast) => {
+                const isCurrent = selectedPodcast?.id === podcast.id;
                 return (
                   <button
-                    key={mins}
-                    onClick={() => setSleepTimer(mins)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 ${
-                      isSelected
-                        ? 'bg-orange-600 text-white border-orange-600 shadow-md shadow-orange-600/20'
-                        : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-orange-500/40 hover:text-[var(--text-main)]'
-                    }`}
+                    key={podcast.id}
+                    onClick={() => { setSelectedPodcast(podcast); setIsMenuOpen(false); }}
+                    className={`flex items-center gap-3 p-2 rounded-xl text-left active:scale-[0.98] transition-transform ${isCurrent ? 'bg-orange-500/10 text-orange-600' : 'bg-[var(--bg-main)] text-[var(--text-main)]'}`}
                   >
-                    {fmt(getTranslations().common.minutesShort, { mins })}
+                    <img src={podcast.artwork} alt="" className="w-11 h-11 rounded-lg object-cover bg-black/20 shrink-0" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm font-bold truncate">{podcast.title}</span>
+                      <span className="block text-[11px] text-[var(--text-muted)] truncate">{fmt(getTranslations().podcast.episodes, { v1: podcast.episodesCount || podcast.episodes.length })}</span>
+                    </span>
                   </button>
                 );
               })}
-              {sleepTimerEndTime && (
-                <button
-                  onClick={() => setSleepTimer(null)}
-                  className={ui.chipDanger}
-                  title={tr.common.cancel}
-                >
-                  <X size={13} />
-                  <span>{tr.common.cancel}</span>
-                </button>
-              )}
             </div>
-          </div>
-
-          {/* Subscribed Podcasts Mini-List */}
-          <div className="flex-1 overflow-y-auto px-3 py-3 min-h-0">
-            <div className="flex items-center justify-between px-1 mb-2">
-              <h3 className={ui.sectionTitle}>
-                <Rss size={13} className="text-orange-500" />
-                <span>{fmt(tr.podcast.subscribed, { count: podcasts.length })}</span>
-              </h3>
-            </div>
-
-            {podcasts.length === 0 ? (
-              <div className="p-4 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] text-center text-xs text-[var(--text-muted)]">
-                {tr.podcast.havenTAdded}
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                {podcasts.map((podcast) => {
-                  const isCurrent = selectedPodcast?.id === podcast.id;
-                  return (
-                    <div
-                      key={podcast.id}
-                      onClick={() => {
-                        setSelectedPodcast(podcast);
-                        setIsMenuOpen(false);
-                      }}
-                      className={`flex items-center gap-2.5 p-2 rounded-xl border transition-all cursor-pointer ${
-                        isCurrent
-                          ? 'bg-orange-500/10 border-orange-500/30 text-orange-600'
-                          : 'bg-[var(--bg-main)] hover:bg-[var(--card-hover)] border-[var(--border-color)] text-[var(--text-main)]'
-                      }`}
-                    >
-                      <img
-                        src={podcast.artwork}
-                        alt={podcast.title}
-                        className="w-9 h-9 rounded-lg object-cover bg-black/20 shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <span className="font-bold text-xs truncate leading-tight block">
-                          {podcast.title}
-                        </span>
-                        <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
-                          {fmt(getTranslations().podcast.episodes, { v1: podcast.episodesCount || podcast.episodes.length })}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          )}
         </div>
-
-        {/* Drawer Footer: Settings */}
-        <div className="h-[60px] border-t border-[var(--border-color)]">
-          <button 
-            onClick={() => {
-              setIsSettingsOpen(true);
-              setIsMenuOpen(false);
-            }}
-            className="w-full h-full flex items-center px-[14px] text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-all font-bold text-sm"
-          >
-            <div className="bg-[var(--bg-main)] p-2 rounded-xl mr-3">
-              <SettingsIcon size={18} className="text-[var(--text-muted)]" />
-            </div>
-            <span>{tr.common.settings}</span>
-          </button>
-        </div>
-      </motion.aside>
+      </MobileMenu>
 
       {/* MOBILE HEADER (< md) */}
-      <header className="flex md:hidden flex-col bg-[var(--surface)]/80 backdrop-blur-xl sticky top-0 z-20 shadow-[0_8px_16px_-12px_rgba(0,0,0,0.2)] transition-all duration-300">
+      <header className="flex md:hidden flex-col bg-[var(--surface)] after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-5 after:bg-linear-to-b after:from-[var(--surface)] after:to-transparent after:pointer-events-none sticky top-0 z-20 transition-all duration-300">
         <div className="h-[60px] flex items-center justify-center px-4">
           <Logo className="h-[55px]" />
-        </div>
-        <div className="px-3 pb-2.5">
-          <div className="relative">
-            <Search className={ui.searchIcon} size={18} />
-            <input
-              ref={searchInputRef}
-              type="text"
-              placeholder={tr.podcast.searchPodcastEpisode}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-11 pl-12 pr-11 bg-[var(--bg-main)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all placeholder:text-[var(--text-muted)]"
-            />
-            {searchQuery && (
-              <button type="button" onClick={() => setSearchQuery('')} aria-label="clear" className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[var(--text-muted)]"><X size={18} /></button>
-            )}
-          </div>
         </div>
       </header>
 

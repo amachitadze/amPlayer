@@ -1,24 +1,46 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
-import { Edit2, FolderHeart, Heart, Mic, Moon, Plus, Radio, Search, Settings as SettingsIcon, Trash2, Youtube } from 'lucide-react';
+import { ChevronDown, Edit2, FolderHeart, Heart, Mic, Moon, Plus, Radio, Search, Settings as SettingsIcon, Trash2, Youtube } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useT } from '../locales';
 import { entryMode } from '../lib/constants';
 import { hueOf } from '../lib/coverColor';
 import { useSleepCountdown } from '../hooks/useSleepCountdown';
+import { SleepSheet } from './SleepSheet';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   onOpenAdd: () => void;
   onOpenSettings: () => void;
+  /** ძიების ზოლი (ნაგულისხმევად YouTube ძიება) */
+  search?: ReactNode;
+  /** გვერდის საკუთარი შიგთავსი (ნაგულისხმევად — პლეილისტები) */
+  children?: ReactNode;
+  /** მთელი 90% სიმაღლე (გრძელი სიებისთვის) */
+  fill?: boolean;
+}
+
+/** დაკეცვადი განყოფილება მენიუში */
+export function MenuSection({ open, onToggle, icon, title, count, children }: { open: boolean; onToggle: () => void; icon: ReactNode; title: string; count?: number; children: ReactNode }) {
+  return (
+    <section>
+      <button onClick={onToggle} aria-expanded={open} className="w-full h-11 flex items-center gap-2 text-[var(--text-muted)] active:opacity-70">
+        <span className="shrink-0">{icon}</span>
+        <span className="flex-1 text-left text-[12px] font-bold">{title}</span>
+        {count !== undefined && <span className="text-[11px] font-bold tabular-nums">{count}</span>}
+        <ChevronDown size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && <div className="pb-1">{children}</div>}
+    </section>
+  );
 }
 
 /**
  * ტელეფონის მენიუ — „კრეიტის უჯრა": ქვემოდან ამოდის, ძიება + რეჟიმები + კრეიტები (გადაფურცლვით).
  * ქვევით გადათრევა ან მუქ ფონზე შეხება ხურავს.
  */
-export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props) {
+export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search, children, fill }: Props) {
   const tr = useT();
   const drag = useDragControls();
   const {
@@ -30,6 +52,7 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
   const list = isLocal ? localPlaylists : playlists;
   const currentId = isLocal ? localPlaylistId : youtubePlaylistId;
   const remaining = useSleepCountdown(sleepTimerEndTime);
+  const [sleepOpen, setSleepOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
@@ -63,9 +86,11 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
   ] as const;
 
   return (
+    <>
+    <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} />
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[80] lg:hidden">
+        <div className="fixed inset-0 z-[80]">
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="absolute inset-0 bg-black/45 backdrop-blur-sm" />
           <motion.div
             role="dialog"
@@ -80,7 +105,7 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.7 }}
             onDragEnd={(_, info) => { if (info.offset.y > 110 || info.velocity.y > 600) onClose(); }}
-            className="absolute inset-x-0 bottom-0 max-h-[90%] flex flex-col rounded-t-2xl bg-[var(--surface)] shadow-[0_-20px_50px_rgba(0,0,0,0.25)]"
+            className={`absolute inset-x-0 bottom-0 max-w-[560px] mx-auto ${fill ? 'h-[90%]' : 'max-h-[90%]'} flex flex-col rounded-t-2xl bg-[var(--surface)] shadow-[0_-20px_50px_rgba(0,0,0,0.25)]`}
             style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
           >
             <div onPointerDown={(e) => drag.start(e)} className="touch-none select-none cursor-grab pt-2.5 pb-3">
@@ -89,11 +114,13 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
 
             <div className="px-4 pb-4 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
               {/* ძიება */}
+              {search ?? (
               <button onClick={() => go(() => setAppMode('youtube_search'))} className="w-full h-12 rounded-xl bg-[var(--bg-main)] flex items-center gap-3 px-3.5 text-[var(--text-muted)] active:scale-[0.98] transition-transform">
                 <Search size={19} className="shrink-0" />
                 <span className="flex-1 text-left text-sm font-semibold truncate">{tr.common.youtubeSearch}</span>
                 <Youtube size={22} className="text-red-500 shrink-0" />
               </button>
+              )}
 
               {/* რეჟიმები */}
               <div className="grid grid-cols-4 gap-2 text-center" role="tablist">
@@ -106,7 +133,7 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
               </div>
 
               {/* კრეიტები: გადაფურცლვა; ხანგრძლივი დაჭერა — სახელის შეცვლა/წაშლა */}
-              {isPlayer && <div>
+              {children ?? (isPlayer && <div>
                 <p className="text-[12px] font-bold text-[var(--text-muted)] mb-2">{isLocal ? tr.sidebar.localFolders : tr.common.playlists}</p>
                 <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x -mx-4 px-4 pb-1">
                   {!isLocal && (
@@ -151,15 +178,15 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
                     <span className="block mt-1 text-[12px] font-semibold text-[var(--text-muted)] truncate">{isLocal ? tr.common.addFolder : tr.common.add}</span>
                   </button>
                 </div>
-              </div>}
+              </div>)}
 
             </div>
             <div className="px-4 shrink-0">
               {/* ქვედა ხატულები */}
               <div className="flex items-center justify-around border-t border-[var(--border-color)] pt-3">
-                <button onClick={() => go(() => { if (isLocal) setAppMode('youtube'); setCurrentPlaylist('favorites'); })} aria-label={tr.common.favorites} className="w-14 h-12 rounded-xl flex items-center justify-center text-[var(--text-muted)] active:scale-90 transition-transform"><Heart size={22} /></button>
+                {isPlayer && <button onClick={() => go(() => { if (isLocal) setAppMode('youtube'); setCurrentPlaylist('favorites'); })} aria-label={tr.common.favorites} className="w-14 h-12 rounded-xl flex items-center justify-center text-[var(--text-muted)] active:scale-90 transition-transform"><Heart size={22} /></button>}
                 <button
-                  onClick={() => setSleepTimer(sleepTimerEndTime ? null : 30)}
+                  onClick={() => setSleepOpen(true)}
                   aria-label={tr.common.sleepTimer}
                   aria-pressed={!!sleepTimerEndTime}
                   className={`h-12 px-4 rounded-xl flex items-center justify-center gap-1.5 active:scale-90 transition-transform ${sleepTimerEndTime ? 'bg-[var(--text-main)] text-[var(--surface)]' : 'text-[var(--text-muted)]'}`}
@@ -173,5 +200,6 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
         </div>
       )}
     </AnimatePresence>
+    </>
   );
 }

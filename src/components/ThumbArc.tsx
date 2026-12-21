@@ -93,7 +93,8 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
     }
   };
 
-  const openLibrary = () => { if (isPlayer) onOpenMenu(); else window.dispatchEvent(new Event('avma:library')); };
+  const ownMenu = appMode === 'radio' || appMode === 'world_radio' || appMode === 'podcast';
+  const openLibrary = () => { if (ownMenu) window.dispatchEvent(new Event('avma:library')); else onOpenMenu(); };
   const items = [
     { k: 'library', icon: <Library size={20} />, label: tr.common.playlists, run: openLibrary },
     ...(!isPlayer ? [{ k: 'home', icon: <Home size={20} />, label: tr.common.menu, run: () => setAppMode('selection') }] : []),

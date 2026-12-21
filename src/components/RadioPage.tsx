@@ -1,6 +1,9 @@
 import React,{ useState,useRef,useEffect,useMemo } from 'react';
 import { useSleepCountdown } from '../hooks/useSleepCountdown';
 import { Logo } from './Logo';
+import { MobileMenu, MenuSection } from './MobileMenu';
+import { ChevronDown as ChevDown2, Search as Search2, X as X2, Tag as Tag2, Radio as Radio2, Youtube as Youtube2 } from 'lucide-react';
+
 import {
 Search,Play,Pause,Heart,Volume2,VolumeX,Menu,X,Settings as SettingsIcon,Clock,Timer,Car,
 ChevronLeft,ChevronRight,ChevronDown,Globe,Tag,Radio as RadioIcon
@@ -64,6 +67,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const [errorStatus, setErrorStatus] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuSection, setMenuSection] = useState<'genres' | 'stations'>('genres');
   useEffect(() => {
     const open = () => setIsMenuOpen(true);
     window.addEventListener('avma:library', open);
@@ -599,209 +603,71 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
   return (
     <div className="flex flex-col h-full bg-[var(--bg-main)] relative">
-      {/* Sidebar Drawer Overlay */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsMenuOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Slide Menu Drawer */}
-      <motion.aside
-        initial={{ y: '100%' }}
-        animate={{ y: isMenuOpen ? 0 : '100%' }}
-        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className={ui.sidebarPanel}
-      >
-        <div className="mx-auto mt-2.5 mb-0.5 h-1.5 w-11 rounded-full bg-[var(--border-color)] shrink-0" />
-        <button onClick={() => setIsMenuOpen(false)} aria-label="close" className="absolute top-1.5 right-2 w-11 h-11 flex items-center justify-center rounded-full text-[var(--text-muted)] z-10"><X size={20} /></button>
-
-        <div className="flex-1 flex flex-col min-h-0 py-2 overflow-hidden">
-          {/* Top Section: Auto-Off Sleep Timer on a single horizontal scrolling row */}
-          <div className="px-3 pb-3 border-b border-[var(--border-color)] shrink-0">
-            <div className="px-1 flex items-center justify-between mb-2">
-              <h3 className={ui.sectionTitle}>
-                <Timer size={13} className="text-blue-500" />
-                <span>{translations.common.sleepTimer}</span>
-              </h3>
-              {remainingTime && (
-                <span className="text-[10px] font-bold text-blue-500 animate-pulse bg-blue-500/10 px-2 py-0.5 rounded-full">
-                  {fmt(translations.common.timeLeft, { remainingTime })}
-                </span>
-              )}
-            </div>
-            
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-1">
-              {[15, 30, 45, 60, 90, 120].map((mins) => {
-                const isSelected = sleepTimerEndTime && Math.ceil((sleepTimerEndTime - Date.now()) / 60000) === mins;
-                return (
-                  <button
-                    key={mins}
-                    onClick={() => setSleepTimer(mins)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 ${
-                      isSelected
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20'
-                        : 'bg-[var(--bg-main)] text-[var(--text-muted)] border-[var(--border-color)] hover:border-blue-500/40 hover:text-[var(--text-main)]'
-                    }`}
-                  >
-                    {fmt(getTranslations().common.minutesShort, { mins })}
-                  </button>
-                );
-              })}
-              {sleepTimerEndTime && (
-                <button
-                  onClick={() => setSleepTimer(null)}
-                  className={ui.chipDanger}
-                  title={translations.common.cancel}
-                >
-                  <X size={13} />
-                  <span>{translations.common.cancel}</span>
-                </button>
-              )}
-            </div>
+      {/* გრანდ მენიუ */}
+      <MobileMenu
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        onOpenAdd={() => {}}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        fill
+        search={
+          <div className="relative">
+            <Search2 size={19} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setMenuSection('stations'); }}
+              placeholder={source === 'world' ? translations.worldRadio.searchInternationalRadio : translations.radio.searchRadioStation}
+              className="w-full h-12 pl-11 pr-11 rounded-xl bg-[var(--bg-main)] text-sm font-semibold text-[var(--text-main)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+            {searchQuery && <button type="button" aria-label="clear" onClick={() => setSearchQuery('')} className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[var(--text-muted)]"><X2 size={18} /></button>}
           </div>
-
-          {/* Middle Section: Radio Genres / ჟანრების კატეგორიები */}
-          {source === 'world' && (
-          <div className="px-3 py-3 border-b border-[var(--border-color)] shrink-0">
-            <div className="px-1 flex items-center justify-between mb-2">
-              <h3 className={ui.sectionTitle}>
-                <Tag size={13} className="text-blue-500" />
-                <span>{translations.worldRadio.radioGenres}</span>
-              </h3>
-              <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full">
-                {fmt(translations.worldRadio.genres, { count: WORLD_GENRES.length })}
-              </span>
-            </div>
-
-            {/* Single column list of genres inside the slide menu */}
-            <div className="flex flex-col gap-1 max-h-[130px] overflow-y-auto no-scrollbar p-0.5">
+        }
+      >
+        {source === 'world' && (
+          <MenuSection open={menuSection === 'genres'} onToggle={() => setMenuSection('genres')} icon={<Tag2 size={16} />} title={translations.worldRadio.radioGenres} count={WORLD_GENRES.length}>
+            <div className="flex flex-col gap-1">
               {WORLD_GENRES.map((g) => {
                 const isSelected = selectedGenre === g.id;
-                const count = g.id === 'all' 
-                  ? stations.length 
-                  : stations.filter(s => s.genre === g.id).length;
-
+                const count = g.id === 'all' ? stations.length : stations.filter(s => s.genre === g.id).length;
                 return (
                   <button
                     key={g.id}
-                    onClick={() => {
-                      setSelectedGenre(g.id);
-                    }}
-                    className={`flex items-center gap-2.5 p-2 rounded-xl border text-xs font-bold transition-all text-left ${
-                      isSelected
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/20'
-                        : 'bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-blue-500/40'
-                    }`}
+                    onClick={() => { setSelectedGenre(g.id); setMenuSection('stations'); }}
+                    className={`flex items-center gap-2.5 px-3 h-11 rounded-xl text-sm font-semibold text-left active:scale-[0.98] transition-transform ${isSelected ? 'bg-[var(--text-main)] text-[var(--surface)]' : 'bg-[var(--bg-main)] text-[var(--text-main)]'}`}
                   >
-                    <span className="text-sm shrink-0">{g.icon}</span>
-                    <div className="min-w-0 flex-1">
-                      <span className="truncate block leading-tight text-xs">{genreLabel(g.id)}</span>
-                    </div>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${
-                      isSelected ? 'bg-white/25 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
-                    }`}>
-                      {count}
-                    </span>
+                    <span className="text-base shrink-0">{g.icon}</span>
+                    <span className="flex-1 truncate">{genreLabel(g.id)}</span>
+                    <span className="text-[11px] font-bold tabular-nums opacity-70">{count}</span>
                   </button>
                 );
               })}
             </div>
+          </MenuSection>
+        )}
+        <MenuSection open={source !== 'world' || menuSection === 'stations'} onToggle={() => setMenuSection('stations')} icon={<SourceIcon size={16} />} title={translations.common.radioStations} count={sortedStations.length}>
+          <div className="flex flex-col gap-1">
+            {sortedStations.map((station) => {
+              const isCurrent = currentStation?.id === station.id;
+              const stationFreq = getStationFrequency(station);
+              return (
+                <button
+                  key={station.id}
+                  onClick={() => { handlePlayStation(station); setIsMenuOpen(false); }}
+                  className={`flex items-center gap-3 p-2 rounded-xl text-left active:scale-[0.98] transition-transform ${isCurrent ? 'bg-blue-500/10 text-blue-600' : 'bg-[var(--bg-main)] text-[var(--text-main)]'}`}
+                >
+                  <StationLogo logo={station.logo} name={station.name} isPlaying={isCurrent && isPlaying} size={40} className="rounded-lg shrink-0" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-bold truncate">{station.name}</span>
+                    <span className="block text-[11px] text-[var(--text-muted)] truncate">{station.genre ? `${genreLabel(station.genre)} • FM ${stationFreq.toFixed(1)}` : (station.description || `FM ${stationFreq.toFixed(1)}`)}</span>
+                  </span>
+                  {isCurrent && (isConnecting ? <span className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin shrink-0" /> : <Play size={16} className="text-blue-500 fill-current shrink-0" />)}
+                </button>
+              );
+            })}
           </div>
-          )}
-
-          {/* Bottom Section: Radio Stations List */}
-          <div className="flex-1 overflow-y-auto px-3 pt-3 space-y-2 no-scrollbar">
-            <div className="px-1 flex items-center justify-between mb-1">
-              <h3 className={ui.sectionTitle}>
-                <SourceIcon size={13} className="text-blue-500" />
-                <span>{translations.common.radioStations}</span>
-              </h3>
-              <span className="text-[10px] font-black text-[var(--text-muted)] bg-[var(--bg-main)] px-2 py-0.5 rounded-full">
-                {sortedStations.length}
-              </span>
-            </div>
-
-            <div className="space-y-1 pb-4">
-              {sortedStations.map((station) => {
-                const isCurrent = currentStation?.id === station.id;
-                const stationFreq = getStationFrequency(station);
-
-                return (
-                  <div
-                    key={station.id}
-                    onClick={() => {
-                      handlePlayStation(station);
-                      if (window.innerWidth < 1024) setIsMenuOpen(false);
-                    }}
-                    className={`flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer ${
-                      isCurrent 
-                        ? 'bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400 shadow-sm font-semibold' 
-                        : 'border-transparent hover:bg-[var(--bg-main)] text-[var(--text-main)]'
-                    }`}
-                  >
-                    <StationLogo 
-                      logo={station.logo} 
-                      name={station.name} 
-                      isPlaying={isCurrent && isPlaying} 
-                      size={36}
-                      className="rounded-lg shrink-0"
-                    />
-
-                    <div className="flex-1 min-w-0">
-                      <span className="font-bold text-xs truncate leading-tight block">
-                        {station.name}
-                      </span>
-                      <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
-                        {station.genre ? `${genreLabel(station.genre)} • FM ${stationFreq.toFixed(1)}` : (station.description || `FM ${stationFreq.toFixed(1)}`)}
-                      </p>
-                    </div>
-
-                    {/* Active playing indicator */}
-                    {isCurrent && (
-                      <div className="shrink-0 flex items-center justify-center pl-1">
-                        {isConnecting ? (
-                          <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                        ) : isPlaying ? (
-                          <div className="flex gap-0.5 items-end h-3.5">
-                            <motion.div animate={{ height: [3, 12, 3] }} transition={{ repeat: Infinity, duration: 0.5 }} className="w-1 bg-blue-500 rounded-full" />
-                            <motion.div animate={{ height: [3, 14, 3] }} transition={{ repeat: Infinity, duration: 0.7, delay: 0.1 }} className="w-1 bg-blue-500 rounded-full" />
-                            <motion.div animate={{ height: [3, 10, 3] }} transition={{ repeat: Infinity, duration: 0.6, delay: 0.2 }} className="w-1 bg-blue-500 rounded-full" />
-                          </div>
-                        ) : (
-                          <Play size={16} className="text-blue-500 fill-current ml-0.5" />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Slide Menu Bottom: Settings */}
-        <div className="h-[60px] border-t border-[var(--border-color)]">
-          <button 
-            onClick={() => {
-              setIsSettingsOpen(true);
-              setIsMenuOpen(false);
-            }}
-            className="w-full h-full flex items-center px-4 text-[var(--text-main)] hover:bg-[var(--card-hover)] transition-all font-bold text-sm"
-          >
-            <div className="bg-[var(--bg-main)] p-2 rounded-xl mr-3">
-              <SettingsIcon size={18} className="text-[var(--text-muted)]" />
-            </div>
-            <span>{translations.common.settings}</span>
-          </button>
-        </div>
-      </motion.aside>
+        </MenuSection>
+      </MobileMenu>
 
       {/* Audio Engine element */}
       <audio 
@@ -841,25 +707,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       />
 
       {/* Header */}
-      <header className="flex flex-col bg-[var(--surface)]/80 backdrop-blur-xl sticky top-0 z-20 shadow-[0_8px_16px_-12px_rgba(0,0,0,0.2)] transition-all duration-300">
+      <header className="flex flex-col bg-[var(--surface)] after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-5 after:bg-linear-to-b after:from-[var(--surface)] after:to-transparent after:pointer-events-none sticky top-0 z-20 transition-all duration-300">
         <div className="h-[60px] flex items-center justify-center px-4">
           <Logo className="h-[55px]" />
-        </div>
-        <div className="px-3 pb-2.5">
-          <div className="relative">
-            <Search className={ui.searchIcon} size={18} />
-            <input
-              ref={searchInputRef}
-              type="text"
-              placeholder={source === 'world' ? translations.worldRadio.searchInternationalRadio : translations.radio.searchRadioStation}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-11 pl-12 pr-11 bg-[var(--bg-main)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-[var(--text-muted)]"
-            />
-            {searchQuery && (
-              <button type="button" onClick={() => setSearchQuery('')} aria-label="clear" className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[var(--text-muted)]"><X size={18} /></button>
-            )}
-          </div>
         </div>
       </header>
 
