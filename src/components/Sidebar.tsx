@@ -15,6 +15,8 @@ GripVertical,
 Library,
 FolderHeart,Youtube,
 Search,
+Radio,
+Mic,
 PanelLeftClose,
 PanelLeftOpen
 } from "lucide-react";
@@ -25,6 +27,7 @@ Reorder,
 useDragControls,
 } from "motion/react";
 import { useT } from '../locales';
+import { entryMode } from '../lib/constants';
 
 interface PlaylistItemProps {
   playlist: any;
@@ -65,8 +68,7 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
       dragListener={false}
       className={`group relative flex items-center ${isCollapsed ? 'justify-center p-2' : 'p-[14px]'} rounded-xl transition-all ${
         currentPlaylistId === playlist.id
-          ? (isLocal ? "bg-emerald-600" : "bg-black") +
-            " text-white shadow-xl scale-[1.02] z-10"
+          ? "bg-[var(--bg-main)] text-[var(--text-main)] ring-1 ring-[var(--border-color)] z-10"
           : "hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-transparent"
       }`}
       title={playlist.title}
@@ -103,9 +105,7 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
             <FolderHeart
               size={18}
               className={
-                currentPlaylistId === playlist.id
-                  ? "text-white"
-                  : "text-emerald-500"
+                "text-emerald-600"
               }
             />
           ) : playlist.type === "custom" ? (
@@ -155,7 +155,7 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
                   handleRename(playlist.id, playlist.title);
                   setEditingPlaylistId(null);
                 }}
-                className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? "hover:bg-white/20 text-white/80 hover:text-white" : (isLocal ? "hover:bg-emerald-500 hover:text-white" : "hover:bg-primary-500 hover:text-black") + " text-[var(--text-muted)]"}`}
+                className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? "hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)]" : (isLocal ? "hover:bg-emerald-500 hover:text-white" : "hover:bg-primary-500 hover:text-black") + " text-[var(--text-muted)]"}`}
               >
                 <Edit2 size={16} />
               </button>
@@ -167,7 +167,7 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
                   handleRemove(playlist.id);
                   setEditingPlaylistId(null);
                 }}
-                className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? "hover:bg-white/20 text-white/80 hover:text-white" : "hover:bg-red-500 text-[var(--text-muted)] hover:text-white"}`}
+                className={`p-2 rounded-xl transition-all ${currentPlaylistId === playlist.id ? "hover:bg-[var(--card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)]" : "hover:bg-red-500 text-[var(--text-muted)] hover:text-white"}`}
               >
                 <Trash2 size={16} />
               </button>
@@ -346,6 +346,31 @@ export const Sidebar = ({
         </div>
 
         <div className="p-3 flex-1 overflow-y-auto space-y-3 no-scrollbar">
+          {/* რეჟიმები: ერთი შეხებით გადართვა */}
+          {!isSidebarCollapsed && (
+            <div className="grid grid-cols-4 gap-1.5" role="tablist">
+              {([
+                { id: 'youtube', mode: 'youtube', icon: <Youtube size={22} />, label: 'YouTube', on: appMode === 'youtube' || appMode === 'youtube_search' },
+                { id: 'local', mode: 'local', icon: <FolderHeart size={22} />, label: translations.common.modeFiles, on: appMode === 'local' },
+                { id: 'radio', mode: entryMode('radio'), icon: <Radio size={22} />, label: translations.common.radio, on: appMode === 'radio' || appMode === 'world_radio' },
+                { id: 'podcast', mode: 'podcast', icon: <Mic size={22} />, label: translations.common.podcast, on: appMode === 'podcast' },
+              ] as const).map((m) => (
+                <button
+                  key={m.id}
+                  role="tab"
+                  aria-selected={m.on}
+                  aria-label={m.label}
+                  title={m.label}
+                  onClick={() => { setAppMode(m.mode as any); if (window.innerWidth < 1024) onClose(); }}
+                  className={`h-14 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${m.on ? 'bg-[var(--text-main)] text-[var(--surface)]' : 'bg-[var(--bg-main)] text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                >
+                  {m.icon}
+                  <span className="text-[10px] font-semibold max-w-full truncate px-1">{m.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* YouTube ძიება Button */}
           <button
             onClick={() => {
@@ -354,10 +379,10 @@ export const Sidebar = ({
             }}
             className={`w-full flex items-center ${
               isSidebarCollapsed ? "justify-center p-2.5 h-[48px]" : "p-3 h-[50px]"
-            } rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/20 transition-all cursor-pointer group select-none`}
+            } rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-red-500/50 transition-all cursor-pointer group select-none`}
             title={translations.common.youtubeSearch}
           >
-            <div className="p-1.5 rounded-lg bg-black/20 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
+            <div className="p-1.5 rounded-lg bg-red-600 text-white group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
               <Search size={18} className="shrink-0" />
             </div>
             {!isSidebarCollapsed && (
@@ -419,8 +444,8 @@ export const Sidebar = ({
 
           <div className="space-y-1">
             {!isSidebarCollapsed && (
-              <div className="px-2 h-[24px] py-[3px] uppercase tracking-[0.2em] mb-1 flex items-center justify-between">
-                <span className="text-[10px] font-black text-[var(--text-muted)]">
+              <div className="px-2 h-[24px] py-[3px] mb-1 flex items-center justify-between">
+                <span className="text-[12px] font-bold text-[var(--text-muted)]">
                   {isLocal
                     ? translations.sidebar.localFolders
                     : translations.common.playlists}
@@ -436,7 +461,7 @@ export const Sidebar = ({
                     isSidebarCollapsed ? "justify-center p-2.5" : "p-3"
                   } rounded-xl cursor-pointer transition-all ${
                     currentPlaylistId === "favorites"
-                      ? "bg-black text-white shadow-xl scale-[1.02] z-10"
+                      ? "bg-[var(--bg-main)] text-[var(--text-main)] ring-1 ring-[var(--border-color)] z-10"
                       : "hover:bg-[var(--card-hover)] text-[var(--text-main)] border border-transparent"
                   }`}
                   onClick={() => {
@@ -448,7 +473,7 @@ export const Sidebar = ({
                   <div
                     className={`p-1.5 rounded-lg shrink-0 ${
                       currentPlaylistId === "favorites"
-                        ? "bg-white/10"
+                        ? "bg-[var(--surface)]"
                         : "bg-[var(--bg-main)]"
                     }`}
                   >

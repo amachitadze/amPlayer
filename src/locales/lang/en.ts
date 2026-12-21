@@ -10,6 +10,7 @@ export const meta = { label: 'English' }; // ენის სახელი თ
 
 export const en: DeepPartial<Translations> = {
   common: {
+    modeFiles: 'Files',
     filterTracks: 'Search this list',
     crate: 'Crate',
     appName: 'AvMa Play',

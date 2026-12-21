@@ -6,6 +6,7 @@ export const meta = { label: 'ქართული' };
 
 export const ka = {
   common: {
+    modeFiles: 'ფაილები',
     filterTracks: 'ძიება სიაში',
     crate: 'კრეიტი',
     appName: 'AvMa Play',
