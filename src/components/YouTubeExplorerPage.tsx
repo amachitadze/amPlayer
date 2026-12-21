@@ -8,6 +8,7 @@ import { YouTubeAddModal } from './YouTubeAddModal';
 import { useStore } from '../store/useStore';
 import { useT,getTranslations,fmt } from '../locales';
 import { ui } from '../styles/ui';
+import { Logo } from './Logo';
 import { sleeveColor } from '../lib/coverColor';
 
 const RECENT_KEY = 'avma_recent_searches';
@@ -204,7 +205,8 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
   return (
     <div className="flex flex-col h-screen w-full bg-[var(--bg-main)] overflow-hidden select-none relative">
       {/* 1. TOP APP BAR (Sticky header with search) */}
-      <header className="sticky top-0 z-30 flex flex-col bg-[var(--surface)] border-b border-[var(--border-color)] px-3 py-2.5 sm:px-6 shadow-sm shrink-0">
+      <header className="sticky top-0 z-30 flex flex-col bg-[var(--surface)]/80 backdrop-blur-xl shadow-[0_8px_16px_-12px_rgba(0,0,0,0.2)] px-3 pb-2.5 sm:px-6 shrink-0">
+        <div className="h-[60px] flex items-center justify-center"><Logo className="h-[55px]" /></div>
         <div className="flex items-center gap-2 sm:gap-3 w-full max-w-4xl mx-auto">
           {/* Back button */}
           <button

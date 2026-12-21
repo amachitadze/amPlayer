@@ -64,6 +64,11 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const [errorStatus, setErrorStatus] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setIsMenuOpen(true);
+    window.addEventListener('avma:library', open);
+    return () => window.removeEventListener('avma:library', open);
+  }, []);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -609,11 +614,12 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
       {/* Slide Menu Drawer */}
       <motion.aside
-        initial={{ x: '-100%' }}
-        animate={{ x: isMenuOpen ? 0 : '-100%' }}
+        initial={{ y: '100%' }}
+        animate={{ y: isMenuOpen ? 0 : '100%' }}
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
         className={ui.sidebarPanel}
       >
+        <div className="mx-auto mt-2.5 mb-0.5 h-1.5 w-11 rounded-full bg-[var(--border-color)] shrink-0" />
         {/* Slide Menu Header */}
         <div className="h-[60px] flex items-center px-4 border-b border-[var(--border-color)] gap-2">
           <Logo className="h-[55px]" />
@@ -684,7 +690,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             </div>
 
             {/* Single column list of genres inside the slide menu */}
-            <div className="flex flex-col gap-1 max-h-[220px] overflow-y-auto no-scrollbar p-0.5">
+            <div className="flex flex-col gap-1 max-h-[130px] overflow-y-auto no-scrollbar p-0.5">
               {WORLD_GENRES.map((g) => {
                 const isSelected = selectedGenre === g.id;
                 const count = g.id === 'all' 
@@ -845,79 +851,24 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
 
       {/* Header */}
       <header className="flex flex-col bg-[var(--surface)]/80 backdrop-blur-xl sticky top-0 z-20 shadow-[0_8px_16px_-12px_rgba(0,0,0,0.2)] transition-all duration-300">
-        <div className="h-[60px] flex items-center justify-between px-4 relative">
-          
-          <AnimatePresence mode="wait">
-            {!isSearchExpanded ? (
-              <motion.div 
-                key="header-default"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex-1 flex items-center justify-between"
-              >
-                <button 
-                  onClick={() => setIsMenuOpen(true)}
-                  className={ui.headerBtnAlt}
-                >
-                  <Menu size={24} />
-                </button>
-                
-                <div className="flex-1 flex justify-center">
-                  <Logo className="h-[55px]" />
-                </div>
-
-                <div className="flex items-center space-x-1.5">
-                  <button 
-                    onClick={() => setCarModeOpen(true)}
-                    className="p-2 rounded-xl transition-all hover:bg-[var(--bg-main)] text-[var(--text-main)] opacity-70 hover:opacity-100 md:hidden"
-                    title="Car Mode"
-                  >
-                    <Car size={22} />
-                  </button>
-                  <button 
-                    onClick={() => {
-                      setIsSearchExpanded(true);
-                      setTimeout(() => searchInputRef.current?.focus(), 50);
-                    }}
-                    className="p-2.5 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)] opacity-40 hover:opacity-100"
-                  >
-                    <Search size={22} />
-                  </button>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div 
-                key="header-search"
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 50 }}
-                className="flex-1 flex items-center gap-4"
-              >
-                <div className="flex-1 relative">
-                  <Search className={ui.searchIcon} size={18} />
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    placeholder={source === 'world' ? translations.worldRadio.searchInternationalRadio : translations.radio.searchRadioStation}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-11 pl-12 pr-4 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all font-medium"
-                  />
-                </div>
-                <button 
-                  onClick={() => {
-                    setIsSearchExpanded(false);
-                    setSearchQuery('');
-                  }}
-                  className="p-3 bg-[var(--bg-main)] hover:bg-red-500/10 hover:text-red-500 rounded-2xl text-[var(--text-muted)] transition-all"
-                >
-                  <X size={22} />
-                </button>
-              </motion.div>
+        <div className="h-[60px] flex items-center justify-center px-4">
+          <Logo className="h-[55px]" />
+        </div>
+        <div className="px-3 pb-2.5">
+          <div className="relative">
+            <Search className={ui.searchIcon} size={18} />
+            <input
+              ref={searchInputRef}
+              type="text"
+              placeholder={source === 'world' ? translations.worldRadio.searchInternationalRadio : translations.radio.searchRadioStation}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-11 pl-12 pr-11 bg-[var(--bg-main)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-[var(--text-muted)]"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="clear" className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[var(--text-muted)]"><X size={18} /></button>
             )}
-          </AnimatePresence>
-
+          </div>
         </div>
       </header>
 

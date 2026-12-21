@@ -93,10 +93,10 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
     }
   };
 
+  const openLibrary = () => { if (isPlayer) onOpenMenu(); else window.dispatchEvent(new Event('avma:library')); };
   const items = [
-    isPlayer
-      ? { k: 'crates', icon: <Library size={20} />, label: tr.common.playlists, run: onOpenMenu }
-      : { k: 'menu', icon: <Home size={20} />, label: tr.common.playlists, run: onOpenMenu },
+    { k: 'library', icon: <Library size={20} />, label: tr.common.playlists, run: openLibrary },
+    ...(!isPlayer ? [{ k: 'home', icon: <Home size={20} />, label: tr.common.menu, run: () => setAppMode('selection') }] : []),
     { k: 'car', icon: <Car size={20} />, label: tr.common.carMode, run: () => setCarModeOpen(true) },
     ...(isPlayer ? [{ k: 'fav', icon: <Heart size={20} />, label: tr.common.favorites, run: () => { if (appMode === 'local') setAppMode('youtube'); setCurrentPlaylist('favorites'); } }] : []),
     { k: 'sleep', icon: <Moon size={20} />, label: tr.common.sleepTimer, run: () => { if (moonLong.current) { moonLong.current = false; return; } setSleepTimer(sleepTimerEndTime ? null : 30); }, keep: true, on: !!sleepTimerEndTime, hold: true },

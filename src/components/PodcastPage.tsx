@@ -53,6 +53,11 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
   // Local UI State
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setIsMenuOpen(true);
+    window.addEventListener('avma:library', open);
+    return () => window.removeEventListener('avma:library', open);
+  }, []);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -772,11 +777,12 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
       {/* Slide Menu Drawer */}
       <motion.aside
-        initial={{ x: '-100%' }}
-        animate={{ x: isMenuOpen ? 0 : '-100%' }}
+        initial={{ y: '100%' }}
+        animate={{ y: isMenuOpen ? 0 : '100%' }}
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
         className={ui.sidebarPanel}
       >
+        <div className="mx-auto mt-2.5 mb-0.5 h-1.5 w-11 rounded-full bg-[var(--border-color)] shrink-0" />
         {/* Drawer Header */}
         <div className="h-[60px] flex items-center px-4 border-b border-[var(--border-color)] gap-2">
           <Logo className="h-[55px]" />
@@ -918,86 +924,33 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
       {/* MOBILE HEADER (< md) */}
       <header className="flex md:hidden flex-col bg-[var(--surface)]/80 backdrop-blur-xl sticky top-0 z-20 shadow-[0_8px_16px_-12px_rgba(0,0,0,0.2)] transition-all duration-300">
-        <div className="h-[60px] flex items-center justify-between px-4 relative">
-          <AnimatePresence mode="wait">
-            {!isSearchExpanded ? (
-              <motion.div
-                key="header-default"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex-1 flex items-center justify-between"
-              >
-                <button
-                  onClick={() => setIsMenuOpen(true)}
-                  className={ui.headerBtnAlt}
-                  title={tr.common.menu}
-                >
-                  <Menu size={24} />
-                </button>
-
-                <div className="flex-1 flex justify-center">
-                  <Logo className="h-[55px]" />
-                </div>
-
-                <div className="flex items-center space-x-1.5">
-                  <button
-                    onClick={() => setCarModeOpen(true)}
-                    className="p-2 rounded-xl transition-all hover:bg-[var(--bg-main)] text-[var(--text-main)] opacity-70 hover:opacity-100"
-                    title={tr.common.carMode}
-                  >
-                    <Car size={22} />
-                  </button>
-                  <button
-                    onClick={() => setIsSearchExpanded(true)}
-                    className="p-2.5 hover:bg-[var(--bg-main)] rounded-xl transition-colors text-[var(--text-main)] opacity-40 hover:opacity-100 min-h-[44px] min-w-[44px] flex items-center justify-center"
-                    title={tr.common.search}
-                  >
-                    <Search size={22} />
-                  </button>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="header-search"
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 50 }}
-                className="flex-1 flex items-center gap-2 sm:gap-4"
-              >
-                <div className="flex-1 relative">
-                  <Search className={ui.searchIcon} size={18} />
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    placeholder={tr.podcast.searchPodcastEpisode}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-11 pl-12 pr-4 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all font-medium"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAppMode('youtube_search')}
-                  className="h-11 px-3.5 bg-red-600 hover:bg-red-700 text-white rounded-2xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 shrink-0"
-                  title={tr.podcast.searchYoutube}
-                >
-                  <Youtube size={16} />
-                  <span className="hidden sm:inline">YouTube</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setIsSearchExpanded(false);
-                    setSearchQuery('');
-                  }}
-                  className="p-3 bg-[var(--bg-main)] hover:bg-red-500/10 hover:text-red-500 rounded-2xl text-[var(--text-muted)] transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
-                  title={tr.podcast.closeSearch}
-                >
-                  <X size={22} />
-                </button>
-              </motion.div>
+        <div className="h-[60px] flex items-center justify-center px-4">
+          <Logo className="h-[55px]" />
+        </div>
+        <div className="px-3 pb-2.5">
+          <div className="relative">
+            <Search className={ui.searchIcon} size={18} />
+            <input
+              ref={searchInputRef}
+              type="text"
+              placeholder={tr.podcast.searchPodcastEpisode}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-11 pl-12 pr-11 bg-[var(--bg-main)] rounded-xl text-[var(--text-main)] text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all placeholder:text-[var(--text-muted)]"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="clear" className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[var(--text-muted)]"><X size={18} /></button>
             )}
-          </AnimatePresence>
+          </div>
+            <button
+              type="button"
+              onClick={() => setAppMode('youtube_search')}
+              className="mt-2 h-10 w-full rounded-xl bg-[var(--bg-main)] text-[var(--text-muted)] text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+              title={tr.podcast.searchYoutube}
+            >
+              <Youtube size={16} className="text-red-500" />
+              <span>{tr.podcast.searchYoutube}</span>
+            </button>
         </div>
       </header>
 
