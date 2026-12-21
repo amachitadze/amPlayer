@@ -87,12 +87,6 @@ export const LandingPage: React.FC = () => {
           <p className="text-[var(--text-muted)] text-xs sm:text-sm max-w-xs sm:max-w-sm mx-auto text-center font-medium leading-relaxed opacity-85">
             {landingConfig.subtitle}
           </p>
-          <button
-            onClick={() => window.dispatchEvent(new Event('avma:add'))}
-            className="mt-3 mx-auto inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-sm font-bold text-[var(--text-main)] active:scale-95 transition-transform"
-          >
-            <Plus size={16} />{tr.common.add}
-          </button>
         </motion.div>
 
         {/* Bento Grid — Perfectly Forming a Unified Cohesive Rectangle */}

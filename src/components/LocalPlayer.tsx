@@ -586,13 +586,14 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               { key: 'shuffle', on: isShuffled, onClick: toggleShuffle, label: translations.player.shuffle, icon: <Shuffle size={21} />, color: accent },
               { key: 'queue', on: showQueue, onClick: () => setShowQueue(!showQueue), label: translations.localPlayer.folder2, icon: <ListMusic size={21} />, color: accent },
               { key: 'repeat', on: repeatMode !== 'none', onClick: toggleRepeat, label: translations.player.loop, icon: repeatMode === 'one' ? <Repeat1 size={21} /> : <Repeat size={21} />, color: accent },
+              { key: 'add', on: false, onClick: () => window.dispatchEvent(new Event('avma:add')), label: translations.common.add, icon: <Plus size={21} />, color: accent },
             ]).map((c) => (
               <button
                 key={c.key}
                 onClick={c.onClick}
                 aria-label={c.label}
                 aria-pressed={c.on}
-                className="w-14 h-11 rounded-xl flex items-center justify-center active:scale-90 transition-all"
+                className="w-12 h-11 rounded-xl flex items-center justify-center active:scale-90 transition-all"
                 style={c.on ? { background: c.color, color: '#fff' } : { background: 'var(--bg-main)', color: 'var(--text-muted)' }}
               >
                 {c.icon}

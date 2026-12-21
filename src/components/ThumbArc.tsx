@@ -6,7 +6,7 @@ import { useT } from '../locales';
 import { SleepSheet } from './SleepSheet';
 
 const KEY = 'avma_arc_pos';
-const SIZE = 52;
+const SIZE = 56;
 const R = 92;
 const HOLD_MS = 380;
 
@@ -50,7 +50,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   const isPlayer = appMode === 'youtube' || appMode === 'local';
   const isRight = pos.side === 'right';
   // დოკის მდგომარეობა: ნახევარი ეკრანის გარეთ; გახსნისას — მთლიანად შიგნით
-  const dockX = isRight ? vw - SIZE / 2 : -SIZE / 2;
+  const dockX = isRight ? vw - SIZE * 0.78 : -SIZE * 0.22;
   const openX = isRight ? vw - SIZE - 10 : 10;
   const x = drag ? drag.x : open ? openX : dockX;
   const y = drag ? drag.y : pos.y;
@@ -153,16 +153,17 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
           onPointerUp={up}
           onPointerCancel={() => { clearTimeout(st.current.timer); setGrab(false); setDrag(null); }}
           onContextMenu={(e) => e.preventDefault()}
-          className="absolute inset-0 rounded-full select-none flex items-center justify-center bg-[var(--surface)]/65 backdrop-blur-xl border border-[var(--border-color)] text-[var(--text-main)] shadow-[0_6px_20px_rgba(0,0,0,0.18)]"
+          className="absolute inset-0 rounded-full select-none flex items-center justify-center bg-[#32353F] border-2 border-[#FFC93C]/70 text-[#FFC93C] shadow-[0_6px_20px_rgba(0,0,0,0.3)]"
           style={{
             transform: grab ? 'scale(1.15)' : 'scale(1)',
-            opacity: grab || open ? 1 : 0.7,
+            opacity: 1,
             touchAction: 'none',
             transition: 'transform 200ms, opacity 200ms',
           }}
         >
-          <span style={{ transform: `translateX(${open || grab ? 0 : isRight ? -9 : 9}px)`, transition: 'transform 260ms' }} className="flex">
-            {open ? <X size={22} /> : <Disc3 size={24} />}
+          {!open && !grab && <span aria-hidden className="absolute inset-0 rounded-full border-2 border-[#FFC93C] motion-safe:animate-ping opacity-40 pointer-events-none" style={{ animationDuration: '2.4s' }} />}
+          <span style={{ transform: `translateX(${open || grab ? 0 : isRight ? -8 : 8}px)`, transition: 'transform 260ms' }} className="flex">
+            {open ? <X size={22} /> : <Disc3 size={26} className="motion-safe:animate-spin" style={{ animationDuration: '4s' }} />}
           </span>
         </button>
       </div>
