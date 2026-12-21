@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import React,{ useRef,useState,useEffect } from 'react';
 import { useSleepCountdown } from '../hooks/useSleepCountdown';
 import { Logo } from './Logo';
@@ -69,7 +70,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     isCarModeOpen, setCarModeOpen,
     setAppMode,
     setYoutubeExplorerQuery
-  } = useStore();
+  } = useStore(useShallow((s) => ({ playlists: s.playlists, youtubePlaylistId: s.youtubePlaylistId, setCurrentPlaylist: s.setCurrentPlaylist, isPlaying: s.isPlaying, setIsPlaying: s.setIsPlaying, showVideo: s.showVideo, setShowVideo: s.setShowVideo, isShuffled: s.isShuffled, toggleShuffle: s.toggleShuffle, showQueue: s.showQueue, setShowQueue: s.setShowQueue, favorites: s.favorites, toggleFavorite: s.toggleFavorite, removeTrackFromPlaylist: s.removeTrackFromPlaylist, youtubeVideoId: s.youtubeVideoId, setYoutubeVideoId: s.setYoutubeVideoId, youtubeVideoIndex: s.youtubeVideoIndex, setYoutubeVideoIndex: s.setYoutubeVideoIndex, youtubeVinylDiskImage: s.youtubeVinylDiskImage, youtubeCenterArtwork: s.youtubeCenterArtwork, autoPlayLast: s.autoPlayLast, sleepTimerEndTime: s.sleepTimerEndTime, setSleepTimer: s.setSleepTimer, isCarModeOpen: s.isCarModeOpen, setCarModeOpen: s.setCarModeOpen, setAppMode: s.setAppMode, setYoutubeExplorerQuery: s.setYoutubeExplorerQuery })));
   const [isSleepMenuOpen, setIsSleepMenuOpen] = useState(false);
 
   const remainingTime = useSleepCountdown(sleepTimerEndTime);

@@ -203,7 +203,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
   ];
 
   return (
-    <div className="flex flex-col h-screen w-full bg-[var(--bg-main)] overflow-hidden select-none relative">
+    <div className="flex flex-col h-dvh w-full bg-[var(--bg-main)] overflow-hidden select-none relative">
       {/* 1. TOP APP BAR (Sticky header with search) */}
       <header className="sticky top-0 z-30 flex flex-col bg-[var(--surface)] after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-5 after:bg-linear-to-b after:from-[var(--surface)] after:to-transparent after:pointer-events-none px-3 pb-2.5 sm:px-6 shrink-0">
         <div className="h-[60px] flex items-center justify-center"><Logo className="h-[55px]" /></div>

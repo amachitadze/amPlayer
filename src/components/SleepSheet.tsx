@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import { AnimatePresence, motion } from 'motion/react';
 import { Moon, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
@@ -9,7 +10,7 @@ const OPTIONS = [15, 30, 45, 60, 90, 120];
 /** ძილის ტაიმერი: ქვედა ფურცელი დიდი ღილაკებით (ერთი ხელით). ყველა პლეერისთვის საერთო. */
 export function SleepSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const tr = useT();
-  const { sleepTimerEndTime, setSleepTimer } = useStore();
+  const { sleepTimerEndTime, setSleepTimer } = useStore(useShallow((s) => ({ sleepTimerEndTime: s.sleepTimerEndTime, setSleepTimer: s.setSleepTimer })));
   const remaining = useSleepCountdown(sleepTimerEndTime);
   const pick = (m: number | null) => { setSleepTimer(m); onClose(); };
 

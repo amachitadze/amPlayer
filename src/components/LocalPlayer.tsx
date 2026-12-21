@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import React,{ useRef,useState,useEffect } from 'react';
 import { useSleepCountdown } from '../hooks/useSleepCountdown';
 import { Logo } from './Logo';
@@ -32,7 +33,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
     localVinylDiskImage, localCenterArtwork,
     sleepTimerEndTime, setSleepTimer,
     isCarModeOpen, setCarModeOpen
-  } = useStore();
+  } = useStore(useShallow((s) => ({ localPlaylists: s.localPlaylists, localPlaylistId: s.localPlaylistId, isPlaying: s.isPlaying, setIsPlaying: s.setIsPlaying, isShuffled: s.isShuffled, toggleShuffle: s.toggleShuffle, repeatMode: s.repeatMode, toggleRepeat: s.toggleRepeat, showQueue: s.showQueue, setShowQueue: s.setShowQueue, favorites: s.favorites, toggleFavorite: s.toggleFavorite, removeLocalTrackFromPlaylist: s.removeLocalTrackFromPlaylist, addLocalTrackToPlaylist: s.addLocalTrackToPlaylist, addLocalPlaylist: s.addLocalPlaylist, setLocalPlaylistId: s.setLocalPlaylistId, localTrackId: s.localTrackId, setLocalTrackId: s.setLocalTrackId, localTrackIndex: s.localTrackIndex, setLocalTrackIndex: s.setLocalTrackIndex, localVinylDiskImage: s.localVinylDiskImage, localCenterArtwork: s.localCenterArtwork, sleepTimerEndTime: s.sleepTimerEndTime, setSleepTimer: s.setSleepTimer, isCarModeOpen: s.isCarModeOpen, setCarModeOpen: s.setCarModeOpen })));
   const [isSleepMenuOpen, setIsSleepMenuOpen] = useState(false);
   const [isDesktopPlaylistOpen, setIsDesktopPlaylistOpen] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);

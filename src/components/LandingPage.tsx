@@ -58,11 +58,11 @@ export const LandingPage: React.FC = () => {
   const localCat = categories.find(c => c.id === 'local') || categories[4];
 
   return (
-    <div className="min-h-screen w-full overflow-y-auto bg-[var(--bg-main)] relative selection:bg-blue-500 selection:text-white">
+    <div className="min-h-dvh w-full overflow-y-auto bg-[var(--bg-main)] relative selection:bg-blue-500 selection:text-white">
       {/* ======================================================== */}
       {/* 1. MOBILE VIEW (< md) — 100% UNTOUCHED ORIGINAL LAYOUT  */}
       {/* ======================================================== */}
-      <div className="md:hidden min-h-screen w-full flex flex-col justify-between items-center px-3.5 sm:px-6 py-5 sm:py-8 max-w-xl mx-auto relative z-10">
+      <div className="md:hidden min-h-dvh w-full flex flex-col justify-between items-center px-3.5 sm:px-6 py-5 sm:py-8 max-w-xl mx-auto relative z-10">
         
         {/* Top Header */}
         <motion.div 
@@ -207,7 +207,7 @@ export const LandingPage: React.FC = () => {
       {/* ======================================================== */}
       {/* 2. DESKTOP VIEW (>= md) — BENTO GRID LAYOUT (4 x 3)      */}
       {/* ======================================================== */}
-      <div className="hidden md:flex min-h-screen w-full flex-col justify-between items-center px-6 lg:px-12 py-7 lg:py-10 max-w-5xl lg:max-w-6xl mx-auto relative z-10">
+      <div className="hidden md:flex min-h-dvh w-full flex-col justify-between items-center px-6 lg:px-12 py-7 lg:py-10 max-w-5xl lg:max-w-6xl mx-auto relative z-10">
         
         {/* Top Header */}
         <motion.div 

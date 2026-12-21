@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Heart, Library, Moon, Car, Settings as SettingsIcon, X } from 'lucide-react';
@@ -30,7 +31,7 @@ interface Props { onOpenMenu: () => void; onOpenSettings: () => void }
  */
 export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   const tr = useT();
-  const { appMode, setAppMode, setCurrentPlaylist, sleepTimerEndTime, setSleepTimer, setCarModeOpen } = useStore();
+  const { appMode, setAppMode, setCurrentPlaylist, sleepTimerEndTime, setSleepTimer, setCarModeOpen } = useStore(useShallow((s) => ({ appMode: s.appMode, setAppMode: s.setAppMode, setCurrentPlaylist: s.setCurrentPlaylist, sleepTimerEndTime: s.sleepTimerEndTime, setSleepTimer: s.setSleepTimer, setCarModeOpen: s.setCarModeOpen })));
   const [open, setOpen] = useState(false);
   const [grab, setGrab] = useState(false);
   const [sleepOpen, setSleepOpen] = useState(false);
@@ -38,6 +39,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [vw, setVw] = useState(() => window.innerWidth);
   const moonTimer = useRef<any>(null);
+  useEffect(() => () => clearTimeout(moonTimer.current), []);
   const moonLong = useRef(false);
   const st = useRef({ timer: 0 as any, grabbed: false, moved: false, sx: 0, sy: 0, ox: 0, oy: 0, id: -1 });
 

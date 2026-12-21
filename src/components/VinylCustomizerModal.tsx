@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import React,{ useState } from 'react';
 import { Disc,Plus,Trash2,Check,RotateCcw } from 'lucide-react';
 import { Sheet } from './Sheet';
@@ -20,7 +21,7 @@ export const VinylCustomizerModal: React.FC<VinylCustomizerModalProps> = ({ isOp
     youtubeVinylPresetId, localVinylPresetId,
     youtubeCenterArtwork, setYoutubeCenterArtwork,
     localCenterArtwork, setLocalCenterArtwork,
-  } = useStore();
+  } = useStore(useShallow((s) => ({ youtubeVinylDiskImage: s.youtubeVinylDiskImage, setYoutubeVinylDiskImage: s.setYoutubeVinylDiskImage, localVinylDiskImage: s.localVinylDiskImage, setLocalVinylDiskImage: s.setLocalVinylDiskImage, youtubeVinylPresetId: s.youtubeVinylPresetId, localVinylPresetId: s.localVinylPresetId, youtubeCenterArtwork: s.youtubeCenterArtwork, setYoutubeCenterArtwork: s.setYoutubeCenterArtwork, localCenterArtwork: s.localCenterArtwork, setLocalCenterArtwork: s.setLocalCenterArtwork })));
 
   if (!isOpen) return null;
 

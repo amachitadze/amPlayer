@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import { useStore } from '../store/useStore';
 import { X,Link as LinkIcon,Music,FolderHeart } from 'lucide-react';
 import { extractPlaylistId,extractVideoId } from '../lib/utils';
@@ -19,7 +20,7 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
     addPlaylist, addLocalPlaylist, 
     addTrackToCustomPlaylist, playlists, 
     appMode
-  } = useStore();
+  } = useStore(useShallow((s) => ({ addPlaylist: s.addPlaylist, addLocalPlaylist: s.addLocalPlaylist, addTrackToCustomPlaylist: s.addTrackToCustomPlaylist, playlists: s.playlists, appMode: s.appMode })));
   const translations = useT();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 

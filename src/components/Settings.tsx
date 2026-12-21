@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import React,{ useEffect,useState } from 'react';
 import { useStore,Language,Playlist,Theme } from '../store/useStore';
 import { useUIStore } from '../store/useUIStore';
@@ -46,7 +47,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
     youtubeAuth, setYouTubeAuth, logoutYouTube,
     userRemotePlaylists, setUserRemotePlaylists,
     googleClientId, setGoogleClientId
-  } = useStore();
+  } = useStore(useShallow((s) => ({ language: s.language, setLanguage: s.setLanguage, theme: s.theme, setTheme: s.setTheme, playlists: s.playlists, setPlaylists: s.setPlaylists, autoPlayLast: s.autoPlayLast, setAutoPlayLast: s.setAutoPlayLast, setCurrentPlaylist: s.setCurrentPlaylist, setCurrentVideoId: s.setCurrentVideoId, youtubeAuth: s.youtubeAuth, setYouTubeAuth: s.setYouTubeAuth, logoutYouTube: s.logoutYouTube, userRemotePlaylists: s.userRemotePlaylists, setUserRemotePlaylists: s.setUserRemotePlaylists, googleClientId: s.googleClientId, setGoogleClientId: s.setGoogleClientId })));
   const { deferredPrompt, isInstalled } = useUIStore();
   const translations = useT();
   const native = isNativeApp();

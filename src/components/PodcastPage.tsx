@@ -658,7 +658,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="h-screen w-full bg-[var(--bg-main)] text-[var(--text-main)] flex flex-col overflow-hidden font-sans selection:bg-orange-500 selection:text-white relative">
+    <div className="h-dvh w-full bg-[var(--bg-main)] text-[var(--text-main)] flex flex-col overflow-hidden font-sans selection:bg-orange-500 selection:text-white relative">
       {/* Hidden Audio Element */}
       <audio
         ref={audioRef}

@@ -121,7 +121,7 @@
     @apply max-w-full overflow-x-hidden;
   }
   body {
-    @apply bg-[var(--bg-main)] text-[var(--text-main)] antialiased h-screen overflow-hidden transition-colors duration-300;
+    @apply bg-[var(--bg-main)] text-[var(--text-main)] antialiased h-dvh overflow-hidden transition-colors duration-300;
   }
 }
 
@@ -196,4 +196,12 @@
 @keyframes avma-wave {
   0%, 100% { transform: translateY(-3px) scaleX(0.65); opacity: .75; }
   50% { transform: translateY(3px) scaleX(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

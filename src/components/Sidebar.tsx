@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import { hueOf } from '../lib/coverColor';
 import React from "react";
 import { useSleepCountdown } from '../hooks/useSleepCountdown';
@@ -217,7 +218,7 @@ export const Sidebar = ({
     youtubeAuth,
     setYoutubeVideoId,
     setIsPlaying,
-  } = useStore();
+  } = useStore(useShallow((s) => ({ playlists: s.playlists, localPlaylists: s.localPlaylists, youtubePlaylistId: s.youtubePlaylistId, localPlaylistId: s.localPlaylistId, setCurrentPlaylist: s.setCurrentPlaylist, removePlaylist: s.removePlaylist, removeLocalPlaylist: s.removeLocalPlaylist, renamePlaylist: s.renamePlaylist, renameLocalPlaylist: s.renameLocalPlaylist, setPlaylists: s.setPlaylists, setLocalPlaylists: s.setLocalPlaylists, appMode: s.appMode, setAppMode: s.setAppMode, isSidebarCollapsed: s.isSidebarCollapsed, toggleSidebarCollapsed: s.toggleSidebarCollapsed, sleepTimerEndTime: s.sleepTimerEndTime, setSleepTimer: s.setSleepTimer, youtubeAuth: s.youtubeAuth, setYoutubeVideoId: s.setYoutubeVideoId, setIsPlaying: s.setIsPlaying })));
   const translations = useT();
 
   const isLocal = appMode === "local";

@@ -15,7 +15,7 @@ const RadioPage = lazy(() => import('./components/RadioPage').then(m => ({ defau
 const PodcastPage = lazy(() => import('./components/PodcastPage').then(m => ({ default: m.PodcastPage })));
 const YouTubeExplorerPage = lazy(() => import('./components/YouTubeExplorerPage').then(m => ({ default: m.YouTubeExplorerPage })));
 
-const PageFallback = () => <div className="h-screen w-full bg-[var(--bg-main)]" />;
+const PageFallback = () => <div className="h-dvh w-full bg-[var(--bg-main)]" />;
 
 /**
  * მთავარი აპლიკაციის კომპონენტი
@@ -130,7 +130,7 @@ export default function App() {
     // ერთი გვერდი ორი ტაბით; ტაბის გადართვისას კომპონენტი იგივე რჩება და დაკვრა არ წყდება
     return (
       <>
-      <div className="h-screen w-full overflow-hidden">
+      <div className="h-dvh w-full overflow-hidden">
         <Suspense fallback={<PageFallback />}><RadioPage onBack={() => setAppMode('selection')} /></Suspense>
       </div>
       {chrome}
@@ -141,7 +141,7 @@ export default function App() {
   if (appMode === 'podcast') {
     return (
       <>
-      <div className="h-screen w-full overflow-hidden">
+      <div className="h-dvh w-full overflow-hidden">
         <Suspense fallback={<PageFallback />}><PodcastPage onBack={() => setAppMode('selection')} /></Suspense>
       </div>
       {chrome}
@@ -152,7 +152,7 @@ export default function App() {
   if (appMode === 'youtube_search') {
     return (
       <>
-      <div className="h-screen w-full overflow-hidden">
+      <div className="h-dvh w-full overflow-hidden">
         <Suspense fallback={<PageFallback />}><YouTubeExplorerPage onBack={() => setAppMode('youtube')} /></Suspense>
       </div>
       {chrome}
@@ -161,7 +161,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-full bg-[var(--bg-main)] overflow-hidden transition-colors duration-300">
+    <div className="flex h-dvh w-full bg-[var(--bg-main)] overflow-hidden transition-colors duration-300">
       {/* PWA ინსტალაციის შეტყობინება */}
       <InstallPrompt />
       

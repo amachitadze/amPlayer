@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import { Car, ChevronDown, Edit2, FolderHeart, Heart, Mic, Moon, Plus, Radio, Search, Settings as SettingsIcon, Trash2, Youtube } from 'lucide-react';
@@ -46,7 +47,7 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
   const {
     appMode, setAppMode, playlists, localPlaylists, youtubePlaylistId, localPlaylistId, setCurrentPlaylist,
     removePlaylist, removeLocalPlaylist, renamePlaylist, renameLocalPlaylist, sleepTimerEndTime, setSleepTimer, setCarModeOpen,
-  } = useStore();
+  } = useStore(useShallow((s) => ({ appMode: s.appMode, setAppMode: s.setAppMode, playlists: s.playlists, localPlaylists: s.localPlaylists, youtubePlaylistId: s.youtubePlaylistId, localPlaylistId: s.localPlaylistId, setCurrentPlaylist: s.setCurrentPlaylist, removePlaylist: s.removePlaylist, removeLocalPlaylist: s.removeLocalPlaylist, renamePlaylist: s.renamePlaylist, renameLocalPlaylist: s.renameLocalPlaylist, sleepTimerEndTime: s.sleepTimerEndTime, setSleepTimer: s.setSleepTimer, setCarModeOpen: s.setCarModeOpen })));
   const isLocal = appMode === 'local';
   const isPlayer = appMode === 'youtube' || appMode === 'local';
   const list = isLocal ? localPlaylists : playlists;

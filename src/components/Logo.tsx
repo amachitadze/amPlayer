@@ -1,8 +1,9 @@
+import { useShallow } from '../lib/useShallow';
 import { useStore } from '../store/useStore';
 import { BrandLogo } from './BrandLogo';
 
 export const Logo = ({ className = "" }: { className?: string }) => {
-  const { appMode, setAppMode } = useStore();
+  const { appMode, setAppMode } = useStore(useShallow((s) => ({ appMode: s.appMode, setAppMode: s.setAppMode })));
 
   const getDotColor = () => {
     switch (appMode) {
@@ -16,7 +17,7 @@ export const Logo = ({ className = "" }: { className?: string }) => {
   };
 
   return (
-    <button 
+    <button aria-label="AvMa Play" 
       onClick={() => setAppMode('selection')}
       className={`relative inline-flex items-center group transition-transform active:scale-95 pointer-events-auto ${className}`}
     >

@@ -1,3 +1,4 @@
+import { useShallow } from '../lib/useShallow';
 import React,{ useState,useMemo } from 'react';
 import { useStore } from '../store/useStore';
 import { GEORGIAN_RADIO_STATIONS } from '../data/radioStations';
@@ -45,7 +46,7 @@ export const CarMode: React.FC<CarModeProps> = ({
     setCurrentPlaylist,
     radioFavorites,
     worldRadioFavorites
-  } = useStore();
+  } = useStore(useShallow((s) => ({ isPlaying: s.isPlaying, appMode: s.appMode, setAppMode: s.setAppMode, isCarModeOpen: s.isCarModeOpen, setCarModeOpen: s.setCarModeOpen, playlists: s.playlists, localPlaylists: s.localPlaylists, youtubePlaylistId: s.youtubePlaylistId, localPlaylistId: s.localPlaylistId, setCurrentPlaylist: s.setCurrentPlaylist, radioFavorites: s.radioFavorites, worldRadioFavorites: s.worldRadioFavorites })));
 
   const [isDimmed, setIsDimmed] = useState(false);
   const [isPlaylistDrawerOpen, setIsPlaylistDrawerOpen] = useState(false);
