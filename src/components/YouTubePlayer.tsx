@@ -604,7 +604,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   if (!currentPlaylistId || (currentPlaylistId === 'favorites' && favorites.length === 0)) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[var(--bg-main)] pt-[80px] lg:pt-6">
-        <header className="absolute top-0 left-0 right-0 h-[60px] flex lg:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20">
+        <header className="absolute top-0 left-0 right-0 h-[76px] pb-4 flex lg:hidden items-center bg-linear-to-b from-[var(--surface)] from-50% to-transparent px-2 z-20 pointer-events-none">
           <div className="flex-1 flex justify-center">
             <Logo className="h-[55px]" />
           </div>

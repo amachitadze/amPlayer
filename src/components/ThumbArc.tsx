@@ -1,94 +1,129 @@
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Heart, Library, Moon, Car, Settings as SettingsIcon, X, Menu } from 'lucide-react';
-import { SleepSheet } from './SleepSheet';
+import { Heart, Library, Moon, Car, Settings as SettingsIcon, X, Disc3, Home } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useT } from '../locales';
+import { SleepSheet } from './SleepSheet';
 
-const KEY = 'avma_arc_y';
+const KEY = 'avma_arc_pos';
 const SIZE = 52;
 const R = 92;
+const HOLD_MS = 380;
+
+type Pos = { side: 'left' | 'right'; y: number };
+const load = (): Pos => {
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY) || '');
+    if ((p.side === 'left' || p.side === 'right') && p.y > 0) return p;
+  } catch {}
+  return { side: 'right', y: Math.round(window.innerHeight * 0.55) };
+};
 
 interface Props { onOpenMenu: () => void; onOpenSettings: () => void }
 
 /**
- * ცერის რკალი: მარჯვენა კიდეზე პატარა ღილაკი. შეხება — რკალად იშლება (კრეიტები, ძიება, ფავორიტები, ძილი, პარამეტრები).
- * რამდენიმე მეათედი წამის დაჭერის შემდეგ ღილაკი ცერს მიჰყვება ზევით/ქვევით და ახალ ადგილას რჩება.
+ * ცერის რკალი: შუშისებრი ნახევარწრე ეკრანის კიდეზე (ნახევრად ეკრანის გარეთ).
+ * შეხება — გამოდის და ნახევარწრედ იშლება. ხანგრძლივი დაჭერა — ღილაკი თითს მიჰყვება ნებისმიერ მიმართულებით
+ * და გაშვებისას უახლოეს კიდეზე „ეწებება". ყველა პლეერზე ერთნაირია, ელემენტები გვერდის მიხედვით იცვლება.
  */
 export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   const tr = useT();
   const { appMode, setAppMode, setCurrentPlaylist, sleepTimerEndTime, setSleepTimer, setCarModeOpen } = useStore();
-  const [sleepOpen, setSleepOpen] = useState(false);
-  const moonTimer = useRef<any>(null);
-  const moonLong = useRef(false);
   const [open, setOpen] = useState(false);
   const [grab, setGrab] = useState(false);
-  const [y, setY] = useState<number>(() => {
-    const saved = Number(localStorage.getItem(KEY));
-    return saved > 0 ? saved : Math.round(window.innerHeight * 0.55);
-  });
-  const st = useRef({ timer: 0 as any, grabbed: false, moved: false, startY: 0, startTop: 0, id: -1 });
+  const [sleepOpen, setSleepOpen] = useState(false);
+  const [pos, setPos] = useState<Pos>(load);
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const [vw, setVw] = useState(() => window.innerWidth);
+  const moonTimer = useRef<any>(null);
+  const moonLong = useRef(false);
+  const st = useRef({ timer: 0 as any, grabbed: false, moved: false, sx: 0, sy: 0, ox: 0, oy: 0, id: -1 });
 
-  const clamp = (v: number) => Math.min(window.innerHeight - R - SIZE, Math.max(R + 60, v));
+  const clampY = (v: number) => Math.min(window.innerHeight - R - SIZE, Math.max(R + 60, v));
   useEffect(() => {
-    const fix = () => setY((v) => clamp(v));
+    const fix = () => { setVw(window.innerWidth); setPos((p) => ({ ...p, y: clampY(p.y) })); };
     fix();
     window.addEventListener('resize', fix);
     return () => window.removeEventListener('resize', fix);
   }, []);
 
+  const isPlayer = appMode === 'youtube' || appMode === 'local';
+  const isRight = pos.side === 'right';
+  // დოკის მდგომარეობა: ნახევარი ეკრანის გარეთ; გახსნისას — მთლიანად შიგნით
+  const dockX = isRight ? vw - SIZE / 2 : -SIZE / 2;
+  const openX = isRight ? vw - SIZE - 10 : 10;
+  const x = drag ? drag.x : open ? openX : dockX;
+  const y = drag ? drag.y : pos.y;
+
   const down = (e: RPointerEvent) => {
     const s = st.current;
-    s.moved = false; s.grabbed = false; s.startY = e.clientY; s.startTop = y; s.id = e.pointerId;
+    s.moved = false; s.grabbed = false; s.sx = e.clientX; s.sy = e.clientY; s.ox = x; s.oy = y; s.id = e.pointerId;
     clearTimeout(s.timer);
     s.timer = setTimeout(() => {
       s.grabbed = true;
       setGrab(true); setOpen(false);
+      setDrag({ x: s.ox, y: s.oy });
       try { navigator.vibrate?.(25); } catch {}
       try { (e.target as Element).setPointerCapture?.(s.id); } catch {}
-    }, 380);
+    }, HOLD_MS);
   };
   const move = (e: RPointerEvent) => {
     const s = st.current;
     if (!s.grabbed) {
-      if (Math.abs(e.clientY - s.startY) > 10) { clearTimeout(s.timer); s.moved = true; }
+      if (Math.hypot(e.clientX - s.sx, e.clientY - s.sy) > 10) { clearTimeout(s.timer); s.moved = true; }
       return;
     }
-    setY(clamp(s.startTop + (e.clientY - s.startY)));
+    setDrag({
+      x: Math.min(window.innerWidth - SIZE / 2, Math.max(-SIZE / 2, s.ox + (e.clientX - s.sx))),
+      y: clampY(s.oy + (e.clientY - s.sy)),
+    });
   };
   const up = () => {
     const s = st.current;
     clearTimeout(s.timer);
-    if (s.grabbed) {
-      setGrab(false);
+    if (s.grabbed && drag) {
       s.grabbed = false;
-      localStorage.setItem(KEY, String(Math.round(y)));
+      setGrab(false);
+      const next: Pos = { side: drag.x + SIZE / 2 > window.innerWidth / 2 ? 'right' : 'left', y: clampY(drag.y) };
+      setPos(next);
+      setDrag(null);
+      localStorage.setItem(KEY, JSON.stringify(next));
     } else if (!s.moved) {
       setOpen((o) => !o);
     }
   };
 
-  // ელემენტები მარცხნივ გადაშლილი ნახევარწრეზე; კიდესთან ახლოს უფრო მცირე კუთხე
   const items = [
-    { k: 'crates', icon: <Library size={20} />, label: tr.common.playlists, run: onOpenMenu },
+    isPlayer
+      ? { k: 'crates', icon: <Library size={20} />, label: tr.common.playlists, run: onOpenMenu }
+      : { k: 'menu', icon: <Home size={20} />, label: tr.common.playlists, run: onOpenMenu },
     { k: 'car', icon: <Car size={20} />, label: tr.common.carMode, run: () => setCarModeOpen(true) },
-    { k: 'fav', icon: <Heart size={20} />, label: tr.common.favorites, run: () => { if (appMode === 'local') setAppMode('youtube'); setCurrentPlaylist('favorites'); } },
+    ...(isPlayer ? [{ k: 'fav', icon: <Heart size={20} />, label: tr.common.favorites, run: () => { if (appMode === 'local') setAppMode('youtube'); setCurrentPlaylist('favorites'); } }] : []),
     { k: 'sleep', icon: <Moon size={20} />, label: tr.common.sleepTimer, run: () => { if (moonLong.current) { moonLong.current = false; return; } setSleepTimer(sleepTimerEndTime ? null : 30); }, keep: true, on: !!sleepTimerEndTime, hold: true },
     { k: 'set', icon: <SettingsIcon size={20} />, label: tr.common.settings, run: onOpenSettings },
-  ];
-  const angles = [-84, -42, 0, 42, 84];
+  ] as Array<{ k: string; icon: ReactNode; label: string; run: () => void; keep?: boolean; on?: boolean; hold?: boolean }>;
+  const span = items.length > 4 ? 84 : 72;
+  const angles = items.map((_, i) => (items.length === 1 ? 0 : -span + (2 * span * i) / (items.length - 1)));
 
   return (
     <>
       <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} />
       <AnimatePresence>
-        {open && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} className="fixed inset-0 z-[55] bg-black/30 lg:hidden" />}
+        {open && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} className="fixed inset-0 z-[55] bg-black/25 lg:hidden" />}
       </AnimatePresence>
-      <div className="fixed right-3 z-[56] lg:hidden" style={{ top: y, width: SIZE, height: SIZE, touchAction: grab ? 'none' : 'manipulation' }}>
+      <div
+        className="fixed z-[56] lg:hidden"
+        style={{
+          left: 0, top: 0, width: SIZE, height: SIZE,
+          transform: `translate(${x}px, ${y}px)`,
+          transition: grab ? 'none' : 'transform 260ms cubic-bezier(.2,.9,.3,1.1)',
+          touchAction: 'none',
+        }}
+      >
         <AnimatePresence>
           {open && items.map((it, i) => {
             const a = (angles[i] * Math.PI) / 180;
-            const dx = -Math.cos(a) * R, dy = Math.sin(a) * R;
+            const dx = (isRight ? -1 : 1) * Math.cos(a) * R, dy = Math.sin(a) * R;
             return (
               <motion.button
                 key={it.k}
@@ -102,7 +137,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
                 onPointerUp={it.hold ? () => clearTimeout(moonTimer.current) : undefined}
                 onPointerLeave={it.hold ? () => clearTimeout(moonTimer.current) : undefined}
                 onContextMenu={(e) => e.preventDefault()}
-                className={`absolute w-11 h-11 rounded-full flex items-center justify-center shadow-lg active:scale-90 ${it.on ? 'bg-[var(--text-main)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text-main)] border border-[var(--border-color)]'}`}
+                className={`absolute w-11 h-11 rounded-full flex items-center justify-center shadow-lg active:scale-90 backdrop-blur-xl border ${it.on ? 'bg-[var(--text-main)] text-[var(--surface)] border-transparent' : 'bg-[var(--surface)]/85 text-[var(--text-main)] border-[var(--border-color)]'}`}
                 style={{ left: (SIZE - 44) / 2, top: (SIZE - 44) / 2 }}
               >
                 {it.icon}
@@ -116,12 +151,19 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
-          onPointerCancel={() => { clearTimeout(st.current.timer); setGrab(false); }}
+          onPointerCancel={() => { clearTimeout(st.current.timer); setGrab(false); setDrag(null); }}
           onContextMenu={(e) => e.preventDefault()}
-          className="absolute inset-0 rounded-full flex items-center justify-center select-none bg-[var(--text-main)] text-[var(--surface)] shadow-lg transition-transform"
-          style={{ transform: grab ? 'scale(1.18)' : 'scale(1)', opacity: grab ? 1 : 0.92, touchAction: 'none' }}
+          className="absolute inset-0 rounded-full select-none flex items-center justify-center bg-[var(--surface)]/65 backdrop-blur-xl border border-[var(--border-color)] text-[var(--text-main)] shadow-[0_6px_20px_rgba(0,0,0,0.18)]"
+          style={{
+            transform: grab ? 'scale(1.15)' : 'scale(1)',
+            opacity: grab || open ? 1 : 0.7,
+            touchAction: 'none',
+            transition: 'transform 200ms, opacity 200ms',
+          }}
         >
-          {open ? <X size={22} /> : <Menu size={22} />}
+          <span style={{ transform: `translateX(${open || grab ? 0 : isRight ? -9 : 9}px)`, transition: 'transform 260ms' }} className="flex">
+            {open ? <X size={22} /> : <Disc3 size={24} />}
+          </span>
         </button>
       </div>
     </>

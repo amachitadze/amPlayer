@@ -917,7 +917,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       </motion.aside>
 
       {/* MOBILE HEADER (< md) */}
-      <header className="flex md:hidden flex-col border-b border-[var(--border-color)] bg-[var(--surface)] sticky top-0 z-20 shadow-sm transition-all duration-300">
+      <header className="flex md:hidden flex-col bg-[var(--surface)]/80 backdrop-blur-xl sticky top-0 z-20 shadow-[0_8px_16px_-12px_rgba(0,0,0,0.2)] transition-all duration-300">
         <div className="h-[60px] flex items-center justify-between px-4 relative">
           <AnimatePresence mode="wait">
             {!isSearchExpanded ? (

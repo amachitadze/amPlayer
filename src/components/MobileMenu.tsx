@@ -26,6 +26,7 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
     removePlaylist, removeLocalPlaylist, renamePlaylist, renameLocalPlaylist, sleepTimerEndTime, setSleepTimer,
   } = useStore();
   const isLocal = appMode === 'local';
+  const isPlayer = appMode === 'youtube' || appMode === 'local';
   const list = isLocal ? localPlaylists : playlists;
   const currentId = isLocal ? localPlaylistId : youtubePlaylistId;
   const remaining = useSleepCountdown(sleepTimerEndTime);
@@ -57,8 +58,8 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
   const modes = [
     { id: 'youtube', mode: 'youtube', icon: <Youtube size={22} />, label: 'YouTube', on: appMode === 'youtube' },
     { id: 'local', mode: 'local', icon: <FolderHeart size={22} />, label: tr.common.modeFiles, on: appMode === 'local' },
-    { id: 'radio', mode: entryMode('radio'), icon: <Radio size={22} />, label: tr.common.radio, on: false },
-    { id: 'podcast', mode: 'podcast', icon: <Mic size={22} />, label: tr.common.podcast, on: false },
+    { id: 'radio', mode: entryMode('radio'), icon: <Radio size={22} />, label: tr.common.radio, on: appMode === 'radio' || appMode === 'world_radio' },
+    { id: 'podcast', mode: 'podcast', icon: <Mic size={22} />, label: tr.common.podcast, on: appMode === 'podcast' },
   ] as const;
 
   return (
@@ -105,7 +106,7 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
               </div>
 
               {/* კრეიტები: გადაფურცლვა; ხანგრძლივი დაჭერა — სახელის შეცვლა/წაშლა */}
-              <div>
+              {isPlayer && <div>
                 <p className="text-[12px] font-bold text-[var(--text-muted)] mb-2">{isLocal ? tr.sidebar.localFolders : tr.common.playlists}</p>
                 <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x -mx-4 px-4 pb-1">
                   {!isLocal && (
@@ -150,7 +151,7 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
                     <span className="block mt-1 text-[12px] font-semibold text-[var(--text-muted)] truncate">{isLocal ? tr.common.addFolder : tr.common.add}</span>
                   </button>
                 </div>
-              </div>
+              </div>}
 
               {/* ქვედა ხატულები */}
               <div className="flex items-center justify-around border-t border-[var(--border-color)] pt-3">

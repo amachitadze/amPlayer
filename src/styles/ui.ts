@@ -19,7 +19,7 @@ export const ui = {
   iconZoom: 'text-[var(--text-muted)] hover:text-[var(--text-main)] transition-transform hover:scale-110 active:scale-95',
   headerBtn: 'p-2 hover:bg-[var(--card-hover)] rounded-xl transition-colors text-[var(--text-main)]',
   chipDanger: 'px-3 py-1.5 rounded-xl text-xs font-bold text-red-500 bg-red-500/10 hover:bg-red-500/20 transition-colors shrink-0 flex items-center gap-1',
-  mobileHeader: 'absolute top-0 left-0 right-0 h-[60px] flex md:hidden items-center border-b border-[var(--border-color)] bg-[var(--surface)] px-2 z-20',
+  mobileHeader: 'absolute top-0 left-0 right-0 h-[76px] pb-4 flex md:hidden items-center bg-linear-to-b from-[var(--surface)] from-50% to-transparent px-2 z-20 pointer-events-none',
   popoverDown: 'absolute right-0 mt-2 w-48 bg-[var(--surface)] border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 z-[101] overflow-hidden',
   pill: 'text-xs font-semibold text-[var(--text-muted)] bg-[var(--surface)] px-2.5 py-0.5 rounded-full border border-[var(--border-color)]',
   sidebarPanel: 'fixed inset-y-0 left-0 w-[320px] bg-[var(--surface)] border-r border-[var(--border-color)] z-[110] flex flex-col shadow-2xl',
