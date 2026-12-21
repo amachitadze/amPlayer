@@ -57,424 +57,79 @@ export const LandingPage: React.FC = () => {
   const podcastCat = categories.find(c => c.id === 'podcast') || categories[3];
   const localCat = categories.find(c => c.id === 'local') || categories[4];
 
+  // ბოლოს გამოყენებული რეჟიმი — „განაგრძეთ" ბარათისთვის
+  let lastMode: string | null = null;
+  try { lastMode = localStorage.getItem('avma_last_mode'); } catch { /* ignore */ }
+  const resumeCat =
+    categories.find((cat) => cat.id === lastMode || (lastMode === 'world_radio' && cat.id === 'radio')) || null;
+  const tiles = [youtubeCat, radioCat, podcastCat, localCat];
+
   return (
-    <div className="min-h-dvh w-full overflow-y-auto bg-[var(--bg-main)] relative selection:bg-blue-500 selection:text-white">
-      {/* ======================================================== */}
-      {/* 1. MOBILE VIEW (< md) — 100% UNTOUCHED ORIGINAL LAYOUT  */}
-      {/* ======================================================== */}
-      <div className="md:hidden min-h-dvh w-full flex flex-col justify-between items-center px-3.5 sm:px-6 py-5 sm:py-8 max-w-xl mx-auto relative z-10">
-        
-        {/* Top Header */}
-        <motion.div 
-          initial={{ opacity: 0, y: -10 }}
+    <div className="h-dvh w-full overflow-y-auto bg-[var(--bg-main)] flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <header className="shrink-0 flex justify-center pt-3 pb-1 landscape:pt-1.5 landscape:pb-0">
+        <BrandLogo className="h-[52px] landscape:h-9 w-auto" />
+      </header>
+
+      <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto p-3 flex flex-col portrait:justify-center landscape:flex-row gap-3">
+        {/* განაგრძეთ */}
+        <motion.button
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center text-center w-full mb-4 sm:mb-6 shrink-0"
+          onClick={() => setAppMode(entryMode((resumeCat || youtubeCat).id))}
+          className="group shrink-0 landscape:shrink landscape:w-[38%] flex flex-col items-center justify-center gap-2 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] p-4 landscape:p-3 text-center active:scale-[0.99] transition-transform"
         >
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-color)] mb-3">
-            <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0 animate-pulse" />
-            <span className="text-[10px] sm:text-[11px] font-bold text-[var(--text-muted)] tracking-wider uppercase">
-              {landingConfig.headerBadge}
+          <span className="relative w-24 h-24 landscape:w-20 landscape:h-20 rounded-full bg-[#15161a] border-2 border-[var(--primary-500)] flex items-center justify-center shadow-sm">
+            <span className="absolute inset-2 rounded-full border border-white/10" />
+            <span className="absolute inset-4 rounded-full border border-white/10" />
+            <span className="w-9 h-9 landscape:w-8 landscape:h-8 rounded-full bg-[var(--primary-500)] flex items-center justify-center">
+              <span className="scale-75 [&_*]:!text-[#32353F]">{renderIcon((resumeCat || youtubeCat).iconType)}</span>
             </span>
-          </div>
-          
-          {/* Logo */}
-          <div className="mb-2">
-            <BrandLogo className="h-[55px] sm:h-[68px] w-auto mx-auto" />
-          </div>
+          </span>
+          <span className="text-[11px] font-bold text-[var(--primary-500)]">
+            {resumeCat ? tr.podcast.continueListening : landingConfig.subtitle}
+          </span>
+          {resumeCat && (
+            <>
+              <span className="text-base font-bold text-[var(--text-main)] leading-tight">{resumeCat.title}</span>
+              <span className="text-xs text-[var(--text-muted)] line-clamp-1">{resumeCat.subtitle}</span>
+            </>
+          )}
+        </motion.button>
 
-          {/* Subtitle */}
-          <p className="text-[var(--text-muted)] text-xs sm:text-sm max-w-xs sm:max-w-sm mx-auto text-center font-medium leading-relaxed opacity-85">
-            {landingConfig.subtitle}
-          </p>
-        </motion.div>
-
-        {/* Bento Grid — Perfectly Forming a Unified Cohesive Rectangle */}
-        <div className="w-full grid grid-cols-2 gap-2.5 sm:gap-3.5 my-auto py-1">
-          
-          {/* 1. YouTube Music — Top Hero Card (Full 2 Columns with equal proportionate height) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.04 }}
-            className="col-span-2"
-          >
-            <div
-              onClick={() => setAppMode(youtubeCat.id)}
-              className={`w-full h-full min-h-[120px] sm:min-h-[135px] group relative p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-[var(--surface)] ${youtubeCat.bgTint} border ${youtubeCat.borderColor} ${youtubeCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
-            >
-              {/* Card Top: Icon + Status Badge + Info Button */}
-              <div className={ui.rowBetweenStart}>
-                <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${youtubeCat.iconBgColor} flex items-center justify-center shrink-0`}>
-                  {renderIcon(youtubeCat.iconType)}
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className={`inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${youtubeCat.badgeBg} ${youtubeCat.badgeText} border`}>
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                    {youtubeCat.statusBadge}
-                  </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedCategory(youtubeCat);
-                    }}
-                    title={tr.common.information}
-                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-red-500/50 flex items-center justify-center transition-colors shrink-0"
-                  >
-                    <Info size={13} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Bottom: Title & Subtitle */}
-              <div className="mt-2.5 sm:mt-3">
-                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-red-500 transition-colors">
-                  {youtubeCat.title}
-                </h3>
-                <p className="text-[10px] sm:text-[11px] text-[var(--text-muted)] opacity-80 truncate mt-0.5 font-normal">
-                  {youtubeCat.subtitle}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* 2 - 5: 4 Symmetrical/Complementary Bento Quadrants (2 columns x 2 rows) */}
-          {gridCards.map((category, index) => (
+        {/* წყაროები */}
+        <div className="flex-1 min-h-0 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 portrait:flex-none portrait:auto-rows-[132px] landscape:auto-rows-fr">
+          {tiles.map((cat, i) => (
             <motion.div
-              key={category.id}
-              initial={{ opacity: 0, y: 12 }}
+              key={cat.id}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.06 * (index + 1) }}
-              className={category.id === 'radio' ? 'col-span-2' : 'col-span-1'}
+              transition={{ delay: 0.04 * (i + 1) }}
+              className="relative landscape:min-h-[88px]"
             >
-              <div
-                onClick={() => setAppMode(entryMode(category.id))}
-                className={`w-full h-full min-h-[120px] sm:min-h-[135px] group relative p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-[var(--surface)] ${category.bgTint} border ${category.borderColor} ${category.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
+              <button
+                onClick={() => setAppMode(entryMode(cat.id))}
+                className="w-full h-full rounded-xl bg-[var(--surface)] border border-[var(--border-color)] hover:border-[var(--text-muted)] p-3 flex flex-col items-start justify-between text-left active:scale-[0.98] transition-transform"
               >
-                {/* Card Top: Icon + Status Pill + Info Button */}
-                <div className={ui.rowBetweenStart}>
-                  <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${category.iconBgColor} flex items-center justify-center shrink-0`}>
-                    {renderIcon(category.iconType)}
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className={`inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${category.badgeBg} ${category.badgeText} border`}>
-                      {category.statusBadge}
-                    </span>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedCategory(category);
-                      }}
-                      title={getTranslations().common.information}
-                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--text-muted)] flex items-center justify-center transition-colors shrink-0"
-                    >
-                      <Info size={13} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Card Bottom: Title & Subtitle */}
-                <div className="mt-2.5 sm:mt-3">
-                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
-                    {category.title}
-                  </h3>
-                  <p className="text-[10px] sm:text-[11px] text-[var(--text-muted)] opacity-80 truncate mt-0.5 font-normal">
-                    {category.subtitle}
-                  </p>
-                </div>
-              </div>
+                <span className={`w-10 h-10 rounded-lg ${cat.iconBgColor} flex items-center justify-center shrink-0`}>{renderIcon(cat.iconType)}</span>
+                <span className="min-w-0 w-full">
+                  <span className="block text-sm font-bold text-[var(--text-main)] truncate">{cat.title}</span>
+                  <span className="block text-[11px] text-[var(--text-muted)] truncate">{cat.subtitle}</span>
+                </span>
+              </button>
+              <button
+                onClick={() => setSelectedCategory(cat)}
+                aria-label={tr.common.information}
+                title={tr.common.information}
+                className="absolute top-2 right-2 w-8 h-8 rounded-full text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center"
+              >
+                <Info size={15} />
+              </button>
             </motion.div>
           ))}
-
         </div>
+      </main>
 
-        {/* Bottom Footer */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.25 }}
-          className="mt-4 sm:mt-6 mb-1 text-center w-full flex justify-center px-4 shrink-0"
-        >
-          <span className="text-[var(--text-muted)] text-[11px] sm:text-xs font-medium tracking-wide opacity-75">
-            {landingConfig.footerText}
-          </span>
-        </motion.div>
-
-      </div>
-
-      {/* ======================================================== */}
-      {/* 2. DESKTOP VIEW (>= md) — BENTO GRID LAYOUT (4 x 3)      */}
-      {/* ======================================================== */}
-      <div className="hidden md:flex min-h-dvh w-full flex-col justify-between items-center px-6 lg:px-12 py-7 lg:py-10 max-w-5xl lg:max-w-6xl mx-auto relative z-10">
-        
-        {/* Top Header */}
-        <motion.div 
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center text-center w-full mb-6 shrink-0"
-        >
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border-color)] mb-3">
-            <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0 animate-pulse" />
-            <span className="text-xs font-bold text-[var(--text-muted)] tracking-wider uppercase">
-              {landingConfig.headerBadge}
-            </span>
-          </div>
-          
-          {/* Logo */}
-          <div className="mb-2.5">
-            <BrandLogo className="h-[65px] lg:h-[75px] w-auto mx-auto" />
-          </div>
-
-          {/* Subtitle */}
-          <p className="text-[var(--text-muted)] text-sm max-w-md mx-auto text-center font-medium leading-relaxed opacity-85">
-            {landingConfig.subtitle}
-          </p>
-        </motion.div>
-
-        {/* Bento Grid — 4 Columns x 3 Slices with Exact Original Card Styling */}
-        <div className="w-full grid grid-cols-4 gap-3.5 lg:gap-4 my-auto py-2">
-          
-          {/* 1. YouTube Music — Large Hero Card (col-span-2 row-span-2) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.04 }}
-            className="col-span-2 row-span-2"
-          >
-            <div
-              onClick={() => setAppMode(youtubeCat.id)}
-              className={`w-full h-full min-h-[285px] group relative p-5 lg:p-6 rounded-3xl bg-[var(--surface)] ${youtubeCat.bgTint} border ${youtubeCat.borderColor} ${youtubeCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
-            >
-              {/* Card Top: Icon + Status Badge + Info Button */}
-              <div className="flex items-start justify-between gap-2 w-full">
-                <div className={`w-11 h-11 lg:w-12 lg:h-12 rounded-2xl ${youtubeCat.iconBgColor} flex items-center justify-center shrink-0`}>
-                  {renderIcon(youtubeCat.iconType, true)}
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${youtubeCat.badgeBg} ${youtubeCat.badgeText} border`}>
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                    {youtubeCat.statusBadge}
-                  </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedCategory(youtubeCat);
-                    }}
-                    title={tr.common.information}
-                    className="w-7 h-7 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-red-500/50 flex items-center justify-center transition-colors shrink-0"
-                  >
-                    <Info size={14} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Bottom: Title & Subtitle */}
-              <div className="mt-auto pt-6">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-red-500/80 mb-1 block">
-                  {youtubeCat.badge}
-                </span>
-                <h3 className="text-base lg:text-lg font-bold text-[var(--text-main)] tracking-tight group-hover:text-red-500 transition-colors">
-                  {youtubeCat.title}
-                </h3>
-                <p className="text-xs text-[var(--text-muted)] opacity-80 mt-1 font-normal">
-                  {youtubeCat.subtitle}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* 2. YouTube Search & Discover — Wide Top Card (col-span-2 row-span-1) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.06 }}
-            className="col-span-2 row-span-1"
-          >
-            <div
-              onClick={() => setAppMode('youtube_search')}
-              className="w-full h-full min-h-[135px] flex items-center justify-between p-4 lg:p-5 rounded-3xl bg-[var(--surface)] border border-red-500/25 hover:border-red-500/60 shadow-sm transition-all duration-200 cursor-pointer group active:scale-[0.985] bg-red-500/[0.03]"
-            >
-              <div className="flex items-center space-x-3.5 min-w-0">
-                <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-xl bg-red-600 flex items-center justify-center text-white shrink-0 group-hover:scale-105 transition-transform shadow-md shadow-red-600/20">
-                  <Search size={20} strokeWidth={2.2} />
-                </div>
-                <div className="text-left min-w-0">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-xs sm:text-sm lg:text-base font-bold text-[var(--text-main)] group-hover:text-red-500 transition-colors truncate">
-                      {tr.landing.youtubeSearchDiscovery}
-                    </span>
-                    <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/10 text-red-500 border border-red-500/20 shrink-0">
-                      {tr.common.search}
-                    </span>
-                  </div>
-                  <p className="text-[10px] sm:text-[11px] lg:text-xs text-[var(--text-muted)] truncate opacity-80 mt-1 font-normal">
-                    {tr.landing.findAddNew}
-                  </p>
-                </div>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:text-red-500 group-hover:bg-red-500/10 flex items-center justify-center transition-all shrink-0 ml-3">
-                <ArrowRight size={16} />
-              </div>
-            </div>
-          </motion.div>
-
-          {/* 3. რადიო (ქართული + მსოფლიო ტაბებით) — (col-span-2 row-span-1) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 }}
-            className="col-span-2 row-span-1"
-          >
-            <div
-              onClick={() => setAppMode(entryMode(radioCat.id))}
-              className={`w-full h-full min-h-[135px] group relative p-4 rounded-3xl bg-[var(--surface)] ${radioCat.bgTint} border ${radioCat.borderColor} ${radioCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
-            >
-              {/* Card Top: Icon + Status Pill + Info Button */}
-              <div className={ui.rowBetweenStart}>
-                <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${radioCat.iconBgColor} flex items-center justify-center shrink-0`}>
-                  {renderIcon(radioCat.iconType)}
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className={`inline-flex items-center px-1.5 lg:px-2 py-0.5 rounded-md text-[9px] lg:text-[10px] font-black uppercase tracking-wider ${radioCat.badgeBg} ${radioCat.badgeText} border`}>
-                    {radioCat.statusBadge}
-                  </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedCategory(radioCat);
-                    }}
-                    title={tr.common.information}
-                    className={ui.roundIconBtn}
-                  >
-                    <Info size={13} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Bottom: Title & Subtitle */}
-              <div className="mt-3">
-                <h3 className="text-xs lg:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
-                  {radioCat.title}
-                </h3>
-                <p className={ui.subtext}>
-                  {radioCat.subtitle}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* 5. პოდკასტები — (col-span-2 row-span-1) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.12 }}
-            className="col-span-2 row-span-1"
-          >
-            <div
-              onClick={() => setAppMode(podcastCat.id)}
-              className={`w-full h-full min-h-[135px] group relative p-4 lg:p-5 rounded-3xl bg-[var(--surface)] ${podcastCat.bgTint} border ${podcastCat.borderColor} ${podcastCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
-            >
-              {/* Card Top: Icon + Status Pill + Info Button */}
-              <div className={ui.rowBetweenStart}>
-                <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${podcastCat.iconBgColor} flex items-center justify-center shrink-0`}>
-                  {renderIcon(podcastCat.iconType)}
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className={`inline-flex items-center px-1.5 lg:px-2 py-0.5 rounded-md text-[9px] lg:text-[10px] font-black uppercase tracking-wider ${podcastCat.badgeBg} ${podcastCat.badgeText} border`}>
-                    {podcastCat.statusBadge}
-                  </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedCategory(podcastCat);
-                    }}
-                    title={tr.common.information}
-                    className={ui.roundIconBtn}
-                  >
-                    <Info size={13} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Bottom: Title & Subtitle */}
-              <div className="mt-3">
-                <h3 className="text-xs lg:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-orange-500 dark:group-hover:text-orange-400 transition-colors">
-                  {podcastCat.title}
-                </h3>
-                <p className={ui.subtext}>
-                  {podcastCat.subtitle}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* 6. ლოკალური მუსიკა — (col-span-2 row-span-1) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.14 }}
-            className="col-span-2 row-span-1"
-          >
-            <div
-              onClick={() => setAppMode(localCat.id)}
-              className={`w-full h-full min-h-[135px] group relative p-4 lg:p-5 rounded-3xl bg-[var(--surface)] ${localCat.bgTint} border ${localCat.borderColor} ${localCat.hoverBorderColor} transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden text-left active:scale-[0.985]`}
-            >
-              {/* Card Top: Icon + Status Pill + Info Button */}
-              <div className={ui.rowBetweenStart}>
-                <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${localCat.iconBgColor} flex items-center justify-center shrink-0`}>
-                  {renderIcon(localCat.iconType)}
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className={`inline-flex items-center px-1.5 lg:px-2 py-0.5 rounded-md text-[9px] lg:text-[10px] font-black uppercase tracking-wider ${localCat.badgeBg} ${localCat.badgeText} border`}>
-                    {localCat.statusBadge}
-                  </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedCategory(localCat);
-                    }}
-                    title={tr.common.information}
-                    className={ui.roundIconBtn}
-                  >
-                    <Info size={13} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Bottom: Title & Subtitle */}
-              <div className="mt-3">
-                <h3 className="text-xs lg:text-sm font-bold text-[var(--text-main)] tracking-tight truncate group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors">
-                  {localCat.title}
-                </h3>
-                <p className={ui.subtext}>
-                  {localCat.subtitle}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-        </div>
-
-        {/* Bottom Footer */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.25 }}
-          className="mt-6 mb-2 text-center w-full flex justify-center px-4 shrink-0"
-        >
-          <span className="text-[var(--text-muted)] text-xs font-medium tracking-wide opacity-75">
-            {landingConfig.footerText}
-          </span>
-        </motion.div>
-
-      </div>
+      <p className="shrink-0 landscape:hidden text-center text-[11px] text-[var(--text-muted)] opacity-75 pb-3 px-4">{landingConfig.footerText}</p>
 
       {/* Category Info Modal Dialog */}
       <AnimatePresence>

@@ -415,7 +415,10 @@ export const useStore = create<AppState>()(
 
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),
-      setAppMode: (appMode) => set({ appMode }),
+      setAppMode: (appMode) => {
+        if (appMode !== 'selection') { try { localStorage.setItem('avma_last_mode', appMode); } catch { /* ignore */ } }
+        set({ appMode });
+      },
       setSleepTimer: (minutes) => set({ 
         sleepTimerEndTime: minutes === null ? null : Date.now() + minutes * 60 * 1000 
       }),
