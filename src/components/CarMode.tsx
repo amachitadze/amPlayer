@@ -114,7 +114,7 @@ export const CarMode: React.FC<CarModeProps> = ({
   if (!isCarModeOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-[#090d14] text-slate-100 flex flex-col justify-between p-6 select-none font-sans overflow-hidden">
+    <div className="fixed inset-0 z-[9999] bg-[#32353F] text-slate-100 flex flex-col justify-between p-6 select-none font-sans overflow-hidden">
       {/* 1. Blackout/Dimmed Overlay Layer */}
       <AnimatePresence>
         {isDimmed && (
@@ -128,7 +128,7 @@ export const CarMode: React.FC<CarModeProps> = ({
             <motion.div 
               animate={{ opacity: [0.3, 0.7, 0.3] }}
               transition={{ repeat: Infinity, duration: 3 }}
-              className="text-sm font-bold tracking-widest text-slate-400 select-none uppercase pointer-events-none"
+              className="text-sm font-bold  text-slate-400 select-none pointer-events-none"
             >
               {t.dimmedTip}
             </motion.div>
@@ -152,12 +152,12 @@ export const CarMode: React.FC<CarModeProps> = ({
               animate={{ y: 0 }} 
               exit={{ y: "100%" }} 
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="fixed bottom-0 left-0 right-0 max-h-[60vh] bg-[#0e1420] border-t border-slate-800 rounded-t-[32px] p-6 z-[102] flex flex-col shadow-2xl overflow-hidden"
+              className="fixed bottom-0 left-0 right-0 max-h-[60vh] bg-[#2B2E37] border-t border-white/10 rounded-t-xl p-6 z-[102] flex flex-col shadow-2xl overflow-hidden"
             >
               {/* Drawer Handle */}
-              <div className="w-12 h-1.5 bg-slate-700/50 rounded-full mx-auto mb-4 shrink-0" />
+              <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4 shrink-0" />
 
-              <h3 className="text-lg font-black text-white tracking-tight uppercase text-center mb-5 flex items-center justify-center gap-2">
+              <h3 className="text-lg font-black text-white tracking-tight text-center mb-5 flex items-center justify-center gap-2">
                 {appMode === 'radio' ? (
                   hasRadioFavorites 
                     ? (tr.carMode.favoriteRadioStations) 
@@ -179,10 +179,10 @@ export const CarMode: React.FC<CarModeProps> = ({
                         setCurrentPlaylist('favorites');
                         setIsPlaylistDrawerOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between p-4 rounded-2xl active:scale-[0.98] transition-all border ${
+                      className={`w-full flex items-center justify-between p-4 rounded-lg active:scale-[0.98] transition-all border ${
                         youtubePlaylistId === 'favorites'
-                          ? 'bg-red-500/10 border-red-500/50 text-red-400 font-extrabold'
-                          : 'bg-slate-900/50 border-slate-800 text-slate-300 hover:bg-slate-800'
+                          ? 'bg-[#FFC93C]/10 border-[#FFC93C]/50 text-[#FFC93C] font-extrabold'
+                          : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -199,10 +199,10 @@ export const CarMode: React.FC<CarModeProps> = ({
                           setCurrentPlaylist(pl.id);
                           setIsPlaylistDrawerOpen(false);
                         }}
-                        className={`w-full flex items-center justify-between p-4 rounded-2xl active:scale-[0.98] transition-all border ${
+                        className={`w-full flex items-center justify-between p-4 rounded-lg active:scale-[0.98] transition-all border ${
                           youtubePlaylistId === pl.id
-                            ? 'bg-blue-500/10 border-blue-500/50 text-blue-400 font-extrabold'
-                            : 'bg-slate-900/50 border-slate-800 text-slate-300 hover:bg-slate-800'
+                            ? 'bg-[#FFC93C]/10 border-[#FFC93C]/50 text-[#FFC93C] font-extrabold'
+                            : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -230,14 +230,14 @@ export const CarMode: React.FC<CarModeProps> = ({
                           setCurrentPlaylist(pl.id);
                           setIsPlaylistDrawerOpen(false);
                         }}
-                        className={`w-full flex items-center justify-between p-4 rounded-2xl active:scale-[0.98] transition-all border ${
+                        className={`w-full flex items-center justify-between p-4 rounded-lg active:scale-[0.98] transition-all border ${
                           localPlaylistId === pl.id
-                            ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-400 font-extrabold'
-                            : 'bg-slate-900/50 border-slate-800 text-slate-300 hover:bg-slate-800'
+                            ? 'bg-[#FFC93C]/10 border-[#FFC93C]/50 text-[#FFC93C] font-extrabold'
+                            : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <FolderHeart size={20} className="text-emerald-500" />
+                          <FolderHeart size={20} className="text-[#FFC93C]" />
                           <span className="text-base font-bold truncate text-left">{pl.title}</span>
                         </div>
                         <ChevronDown size={16} className="-rotate-90 text-slate-500" />
@@ -265,12 +265,12 @@ export const CarMode: React.FC<CarModeProps> = ({
                             }
                             setIsPlaylistDrawerOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between p-4 rounded-2xl active:scale-[0.98] transition-all border ${
+                          className={`w-full flex items-center justify-between p-4 rounded-lg active:scale-[0.98] transition-all border ${
                             currentStationId === station.id
                               ? appMode === 'world_radio'
-                                ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-400 font-extrabold'
-                                : 'bg-blue-500/10 border-blue-500/50 text-blue-400 font-extrabold'
-                              : 'bg-slate-900/50 border-slate-800 text-slate-300 hover:bg-slate-800'
+                                ? 'bg-[#FFC93C]/10 border-[#FFC93C]/50 text-[#FFC93C] font-extrabold'
+                                : 'bg-[#FFC93C]/10 border-[#FFC93C]/50 text-[#FFC93C] font-extrabold'
+                              : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -310,12 +310,12 @@ export const CarMode: React.FC<CarModeProps> = ({
       </AnimatePresence>
 
       {/* Header Controls */}
-      <header className="flex items-center justify-between w-full h-[60px] shrink-0 border-b border-slate-900 pb-3">
+      <header className="flex items-center justify-between w-full h-[60px] shrink-0 border-b border-white/10 pb-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center">
-            <Radio size={20} className="text-blue-500 animate-pulse" />
+          <div className="w-10 h-10 rounded-full bg-[#FFC93C]/20 border border-[#FFC93C]/30 flex items-center justify-center">
+            <Radio size={20} className="text-[#FFC93C] animate-pulse" />
           </div>
-          <span className="text-sm font-black tracking-widest uppercase text-slate-300">
+          <span className="text-sm font-black  text-slate-300">
             {t.title}
           </span>
         </div>
@@ -326,7 +326,7 @@ export const CarMode: React.FC<CarModeProps> = ({
           <button 
             onClick={() => setIsDimmed(true)}
             title={t.dimScreen}
-            className="h-12 w-12 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center active:scale-90 transition-all cursor-pointer"
+            className="h-12 w-12 rounded-xl bg-white/5 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center active:scale-90 transition-all cursor-pointer"
           >
             <Moon size={22} />
           </button>
@@ -335,7 +335,7 @@ export const CarMode: React.FC<CarModeProps> = ({
           <button 
             onClick={() => setCarModeOpen(false)}
             title={t.exit}
-            className="h-12 w-12 rounded-xl bg-red-600/15 border border-red-500/20 text-red-500 hover:bg-red-600 hover:text-white flex items-center justify-center active:scale-90 transition-all cursor-pointer"
+            className="h-12 w-12 rounded-xl bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 flex items-center justify-center active:scale-90 transition-all cursor-pointer"
           >
             <X size={22} />
           </button>
@@ -346,14 +346,14 @@ export const CarMode: React.FC<CarModeProps> = ({
       <div className="flex-1 flex flex-col justify-center items-center py-4 w-full max-w-4xl mx-auto text-center gap-6 min-h-0">
         
         {/* Playback Source Info Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-[10px] font-black uppercase tracking-[0.2em] text-blue-500">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-black tracking-[0.2em] text-[#FFC93C]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#FFC93C] animate-pulse" />
           {appMode === 'youtube' ? t.sourceYt : appMode === 'radio' ? t.sourceRadio : appMode === 'world_radio' ? t.sourceWorldRadio : appMode === 'podcast' ? t.sourcePodcast : t.sourceLocal}
         </div>
 
         {/* Big Metadata Panel */}
         <div className="space-y-2 w-full px-4 overflow-hidden select-none">
-          <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight leading-tight line-clamp-2 uppercase">
+          <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight leading-tight line-clamp-2">
             {currentTitle || (appMode === 'radio' || appMode === 'world_radio' ? (tr.carMode.choose) : t.emptyPlay)}
           </h1>
           <p className="text-base md:text-xl text-slate-400 font-bold tracking-wide truncate">
@@ -366,7 +366,7 @@ export const CarMode: React.FC<CarModeProps> = ({
           {/* Skip Previous */}
           <button 
             onClick={onPrev}
-            className="w-20 h-20 md:w-26 md:h-26 rounded-3xl bg-slate-900 hover:bg-slate-800 active:scale-75 text-slate-300 hover:text-white flex items-center justify-center shadow-xl border border-slate-800 transition-all cursor-pointer"
+            className="w-20 h-20 md:w-26 md:h-26 rounded-xl bg-white/5 hover:bg-white/10 active:scale-75 text-slate-300 hover:text-white flex items-center justify-center shadow-xl border border-white/10 transition-all cursor-pointer"
           >
             <SkipBack className="w-10 h-10 md:w-12 md:h-12" fill="currentColor" />
           </button>
@@ -374,10 +374,10 @@ export const CarMode: React.FC<CarModeProps> = ({
           {/* Big Play Pause */}
           <button 
             onClick={onPlayToggle}
-            className={`w-28 h-28 md:w-36 md:h-36 rounded-[40px] flex items-center justify-center shadow-2xl hover:scale-105 active:scale-90 transition-all cursor-pointer ${
+            className={`w-28 h-28 md:w-36 md:h-36 rounded-full flex items-center justify-center shadow-2xl hover:scale-105 active:scale-90 transition-all cursor-pointer ${
               isPlaying 
-                ? 'bg-blue-600 text-white shadow-blue-500/20 border-2 border-blue-400/20' 
-                : 'bg-emerald-600 text-white shadow-emerald-500/20 border-2 border-emerald-400/20'
+                ? 'bg-[#FFC93C] text-[#32353F]  border-2 border-[#FFC93C]/20' 
+                : 'bg-[#FFC93C] text-[#32353F]  border-2 border-[#FFC93C]/20'
             }`}
           >
             {isPlaying ? (
@@ -390,7 +390,7 @@ export const CarMode: React.FC<CarModeProps> = ({
           {/* Skip Next */}
           <button 
             onClick={onNext}
-            className="w-20 h-20 md:w-26 md:h-26 rounded-3xl bg-slate-900 hover:bg-slate-800 active:scale-75 text-slate-300 hover:text-white flex items-center justify-center shadow-xl border border-slate-800 transition-all cursor-pointer"
+            className="w-20 h-20 md:w-26 md:h-26 rounded-xl bg-white/5 hover:bg-white/10 active:scale-75 text-slate-300 hover:text-white flex items-center justify-center shadow-xl border border-white/10 transition-all cursor-pointer"
           >
             <SkipForward className="w-10 h-10 md:w-12 md:h-12" fill="currentColor" />
           </button>
@@ -402,18 +402,18 @@ export const CarMode: React.FC<CarModeProps> = ({
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setIsPlaylistDrawerOpen(true)}
-            className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-slate-900/60 hover:bg-slate-900 border border-slate-800 rounded-2xl text-slate-200 transition-all shadow-lg text-sm font-black uppercase tracking-wider cursor-pointer"
+            className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-white/5 hover:bg-white/5 border border-white/10 rounded-lg text-slate-200 transition-all shadow-lg text-sm font-black tracking-wider cursor-pointer"
           >
             {appMode === 'local' ? (
-              <FolderHeart size={18} className="text-emerald-500 shrink-0" />
+              <FolderHeart size={18} className="text-[#FFC93C] shrink-0" />
             ) : appMode === 'radio' ? (
-              <Radio size={18} className="text-blue-500 shrink-0" />
+              <Radio size={18} className="text-[#FFC93C] shrink-0" />
             ) : appMode === 'world_radio' ? (
-              <Globe size={18} className="text-cyan-400 shrink-0" />
+              <Globe size={18} className="text-[#FFC93C] shrink-0" />
             ) : appMode === 'podcast' ? (
               <Rss size={18} className="text-purple-400 shrink-0" />
             ) : (
-              <Music size={18} className="text-blue-400 shrink-0" />
+              <Music size={18} className="text-[#FFC93C] shrink-0" />
             )}
             
             <span className="truncate">{currentActivePlaylistName || t.selectPlaylist}</span>
@@ -423,8 +423,8 @@ export const CarMode: React.FC<CarModeProps> = ({
       </div>
 
       {/* Footer Quick Source Switchers ("მათ შორის პლეიერებს შორის გადამრთველებიც") */}
-      <footer className="w-full shrink-0 border-t border-slate-900 pt-5">
-        <div className="text-center text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">
+      <footer className="w-full shrink-0 border-t border-white/10 pt-5">
+        <div className="text-center text-[10px] font-black text-slate-500  mb-3">
           {t.chooseSource}
         </div>
         <div className="grid grid-cols-5 gap-2 sm:gap-3 max-w-2xl mx-auto w-full">
@@ -433,10 +433,10 @@ export const CarMode: React.FC<CarModeProps> = ({
             onClick={() => {
               setAppMode('youtube');
             }}
-            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-lg border transition-all active:scale-95 gap-1 cursor-pointer ${
               appMode === 'youtube' 
-                ? 'bg-red-500/10 border-red-500 text-red-500 font-extrabold' 
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-[#FFC93C]/10 border-[#FFC93C] text-[#FFC93C] font-extrabold' 
+                : 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
             }`}
           >
             <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" xmlns="http://www.w3.org/2000/svg">
@@ -451,10 +451,10 @@ export const CarMode: React.FC<CarModeProps> = ({
             onClick={() => {
               setAppMode('radio');
             }}
-            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-lg border transition-all active:scale-95 gap-1 cursor-pointer ${
               appMode === 'radio' 
-                ? 'bg-blue-500/10 border-blue-500 text-blue-500 font-extrabold' 
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-[#FFC93C]/10 border-[#FFC93C] text-[#FFC93C] font-extrabold' 
+                : 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
             }`}
           >
             <Radio size={20} className="shrink-0" />
@@ -466,10 +466,10 @@ export const CarMode: React.FC<CarModeProps> = ({
             onClick={() => {
               setAppMode('world_radio');
             }}
-            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-lg border transition-all active:scale-95 gap-1 cursor-pointer ${
               appMode === 'world_radio' 
-                ? 'bg-cyan-500/10 border-cyan-500 text-cyan-500 font-extrabold' 
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-[#FFC93C]/10 border-[#FFC93C] text-[#FFC93C] font-extrabold' 
+                : 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
             }`}
           >
             <Globe size={20} className="shrink-0" />
@@ -481,10 +481,10 @@ export const CarMode: React.FC<CarModeProps> = ({
             onClick={() => {
               setAppMode('podcast');
             }}
-            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-lg border transition-all active:scale-95 gap-1 cursor-pointer ${
               appMode === 'podcast' 
                 ? 'bg-purple-500/10 border-purple-500 text-purple-500 font-extrabold' 
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                : 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
             }`}
           >
             <Rss size={20} className="shrink-0" />
@@ -496,10 +496,10 @@ export const CarMode: React.FC<CarModeProps> = ({
             onClick={() => {
               setAppMode('local');
             }}
-            className={`flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all active:scale-95 gap-1 cursor-pointer ${
+            className={`flex flex-col items-center justify-center py-3 px-1 rounded-lg border transition-all active:scale-95 gap-1 cursor-pointer ${
               appMode === 'local' 
-                ? 'bg-emerald-500/10 border-emerald-500 text-emerald-500 font-extrabold' 
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-[#FFC93C]/10 border-[#FFC93C] text-[#FFC93C] font-extrabold' 
+                : 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
             }`}
           >
             <FolderHeart size={20} className="shrink-0" />

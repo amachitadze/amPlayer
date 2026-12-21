@@ -94,13 +94,13 @@ final class WidgetUpdater {
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         final int ac = accent;
         final boolean playing = NowPlaying.playing;
-        int discPx = kind == 0 ? 360 : kind == 1 ? 300 : 150;
+        int discPx = kind == 0 ? 200 : kind == 1 ? 300 : 150;
         v.setImageViewBitmap(R.id.w_disc, disc(discPx, art, ac));
         v.setImageViewBitmap(R.id.w_play, playButton(120, ac, playing));
         v.setOnClickPendingIntent(R.id.w_root, openApp(c, null));
         v.setOnClickPendingIntent(R.id.w_play, action(c, ACT_TOGGLE));
 
-        if (kind != 0) {
+        {
             v.setTextViewText(R.id.w_title, NowPlaying.title);
             v.setTextViewText(R.id.w_artist, NowPlaying.artist.isEmpty() ? NowPlaying.album : NowPlaying.artist);
             v.setInt(R.id.w_prev, "setColorFilter", 0xFF111827);

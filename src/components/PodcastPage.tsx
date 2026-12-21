@@ -170,7 +170,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     if (!currentEpisode) {
       if (audio) {
         audio.pause();
-        audio.src = '';
+        if (audio.getAttribute('src')) { audio.removeAttribute('src'); audio.load(); }
       }
       if (ytPlayerRef.current) {
         try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
@@ -182,7 +182,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     if (currentEpisode.youtubeVideoId || currentEpisode.sourceType === 'youtube') {
       if (audio) {
         audio.pause();
-        audio.src = '';
+        if (audio.getAttribute('src')) { audio.removeAttribute('src'); audio.load(); }
       }
       if (ytPlayerRef.current) {
         try {
@@ -673,6 +673,9 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           }
         }}
         onError={(e) => {
+          // YouTube ეპიზოდზე audio ელემენტი ცარიელია — მისი "შეცდომა" ყალბია
+          const el = e.currentTarget;
+          if (!el.getAttribute('src') || currentEpisode?.youtubeVideoId || currentEpisode?.sourceType === 'youtube') return;
           console.warn('Audio playback error:', e);
           setIsBuffering(false);
           setPlaybackError(getTranslations().podcast.couldNotPlay);
@@ -733,6 +736,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               }}
               onStateChange={(e) => {
                 if (e.data === 1) { // playing
+                  setPlaybackError(null);
                   setIsPlaying(true);
                   setIsBuffering(false);
                   try {
