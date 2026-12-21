@@ -805,13 +805,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         }
       >
         <div className="space-y-3">
-          <button
-            onClick={() => { setIsMenuOpen(false); setIsAddModalOpen(true); }}
-            className="w-full h-12 rounded-xl bg-orange-600 active:scale-[0.99] text-white text-sm font-bold flex items-center justify-center gap-2"
-          >
-            <Plus size={18} />
-            <span>{tr.podcast.addNewPodcast}</span>
-          </button>
           <p className="text-[12px] font-bold text-[var(--text-muted)] flex items-center gap-1.5"><Rss size={14} />{fmt(tr.podcast.subscribed, { count: podcasts.length })}</p>
           {podcasts.length === 0 ? (
             <div className="p-4 rounded-xl bg-[var(--bg-main)] text-center text-xs text-[var(--text-muted)]">{tr.podcast.havenTAdded}</div>
