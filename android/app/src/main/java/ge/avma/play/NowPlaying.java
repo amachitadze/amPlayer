@@ -7,6 +7,8 @@ final class NowPlaying {
     static volatile String album = "";
     static volatile String artworkUrl = "";
     static volatile boolean playing = false;
+    static volatile String mode = "";
+    static volatile boolean sleep = false;
 
     private NowPlaying() { }
 

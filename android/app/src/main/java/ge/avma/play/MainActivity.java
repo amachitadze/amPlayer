@@ -2,6 +2,10 @@ package ge.avma.play;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.widget.Toast;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -38,9 +42,15 @@ public class MainActivity extends Activity {
     private static final String HOST = "music.avma.ge";
     private static final int REQ_FILE = 1;
     private static final int REQ_NOTIFICATIONS = 2;
+    static final String EXTRA_ACTION = "avma_action";
+    private static final String APK_PREFIX = "https://github.com/amachitadze/amPlayer/";
+    private static volatile String pendingAction = null;
+    private String pendingApkUrl = null;
 
     private static WeakReference<MainActivity> instance = new WeakReference<>(null);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    static boolean isAlive() { return instance.get() != null; }
 
     private AvmaWebView web;
     private FrameLayout root;
@@ -67,6 +77,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
         }
 
+        if (getIntent() != null && getIntent().hasExtra(EXTRA_ACTION)) pendingAction = getIntent().getStringExtra(EXTRA_ACTION);
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
@@ -78,6 +89,10 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (intent != null && intent.hasExtra(EXTRA_ACTION)) {
+            dispatch(intent.getStringExtra(EXTRA_ACTION));
+            intent.removeExtra(EXTRA_ACTION);
+        }
         if (intent != null && (Intent.ACTION_SEND.equals(intent.getAction())
                 || Intent.ACTION_VIEW.equals(intent.getAction()))) {
             web.loadUrl(urlFromIntent(intent));
@@ -146,6 +161,11 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 injectVisibilitySpoof(view);
+                final String pa = pendingAction;
+                if (pa != null) {
+                    pendingAction = null;
+                    MAIN.postDelayed(() -> dispatch(pa), 1800);
+                }
             }
         });
 
@@ -237,7 +257,59 @@ public class MainActivity extends Activity {
     // ᲨᲔᲜᲘᲨᲕᲜᲐ: onPause/onStop-ში web.onPause() ს განზრახ არ ვუძახებთ — ის დაკვრას გააჩერებდა.
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // მომხმარებელმა "უცნობი წყაროდან დაყენება" ჩართო და დაბრუნდა: გადმოწერა თავისით გრძელდება
+        if (pendingApkUrl != null && Build.VERSION.SDK_INT >= 26 && getPackageManager().canRequestPackageInstalls()) {
+            String u = pendingApkUrl;
+            pendingApkUrl = null;
+            startApkDownload(u);
+        }
+    }
+
+    private void startApkDownload(String url) {
+        if (url == null || !url.startsWith(APK_PREFIX)) return;
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            pendingApkUrl = url;
+            Toast.makeText(this, R.string.apk_allow, Toast.LENGTH_LONG).show();
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) { }
+            return;
+        }
+        try {
+            final DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url))
+                    .setTitle("AvMa Play")
+                    .setMimeType("application/vnd.android.package-archive")
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "AvMa-Play-update.apk");
+            final long id = dm.enqueue(r);
+            Toast.makeText(this, R.string.apk_downloading, Toast.LENGTH_SHORT).show();
+            BroadcastReceiver rc = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context ctx, Intent intent) {
+                    if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return;
+                    try { unregisterReceiver(this); } catch (Exception ignored) { }
+                    Uri apk = dm.getUriForDownloadedFile(id);
+                    if (apk == null) return;
+                    Intent i = new Intent(Intent.ACTION_VIEW)
+                            .setDataAndType(apk, "application/vnd.android.package-archive")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try { startActivity(i); } catch (Exception ignored) { }
+                }
+            };
+            IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(rc, f, Context.RECEIVER_EXPORTED);
+            else registerReceiver(rc, f);
+        } catch (Exception ignored) { }
+    }
+
+    @Override
     protected void onDestroy() {
+        NowPlaying.playing = false;
+        WidgetUpdater.update(this);
         if (instance.get() == this) instance = new WeakReference<>(null);
         stopService(new Intent(this, PlaybackService.class));
         if (web != null) {
@@ -270,16 +342,33 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return 0; }
         }
 
+        /** რეჟიმი (youtube/radio/podcast/local...) და ძილის ტაიმერის მდგომარეობა — ვიჯეტისთვის */
+        @JavascriptInterface
+        public void setState(String mode, boolean sleep) {
+            NowPlaying.mode = mode == null ? "" : (mode.length() > 30 ? mode.substring(0, 30) : mode);
+            NowPlaying.sleep = sleep;
+            WidgetUpdater.update(MainActivity.this);
+        }
+
+        /** განახლების APK-ს პირდაპირ გადმოწერა და ინსტალაციის დიალოგი */
+        @JavascriptInterface
+        public boolean installApk(final String url) {
+            MAIN.post(() -> startApkDownload(url));
+            return true;
+        }
+
         @JavascriptInterface
         public void updateMetadata(String title, String artist, String album, String artworkUrl) {
             NowPlaying.set(title, artist, album, artworkUrl);
             PlaybackService.refresh(MainActivity.this);
+            WidgetUpdater.trackChanged(MainActivity.this);
         }
 
         @JavascriptInterface
         public void setPlaying(final boolean playing) {
             NowPlaying.playing = playing;
             PlaybackService.refresh(MainActivity.this);
+            WidgetUpdater.update(MainActivity.this);
             if (playing) MAIN.post(MainActivity.this::askBatteryExemptionOnce);
         }
     }

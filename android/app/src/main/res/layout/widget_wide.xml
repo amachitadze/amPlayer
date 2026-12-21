@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="6dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+    <ImageView
+        android:id="@+id/w_disc"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:scaleType="fitCenter" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/w_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#111827"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/w_artist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#6B7280"
+            android:textSize="11sp" />
+    </LinearLayout>
+    <ImageView android:id="@+id/w_prev" android:layout_width="36dp" android:layout_height="36dp" android:padding="7dp" android:src="@drawable/ic_w_prev" />
+    <ImageView android:id="@+id/w_play" android:layout_width="40dp" android:layout_height="40dp" android:scaleType="fitCenter" />
+    <ImageView android:id="@+id/w_next" android:layout_width="36dp" android:layout_height="36dp" android:padding="7dp" android:src="@drawable/ic_w_next" />
+</LinearLayout>

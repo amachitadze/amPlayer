@@ -7,6 +7,7 @@ import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
 import { InstallPrompt } from './components/InstallPrompt';
 import { ApkBanner } from './components/ApkBanner';
+import { NativeSync } from './components/NativeSync';
 import { LandingPage } from './components/LandingPage';
 import { useStore } from './store/useStore';
 
@@ -111,6 +112,7 @@ export default function App() {
       <ThumbArc onOpenMenu={() => setIsMenuOpen(true)} onOpenSettings={() => setIsSettingsOpen(true)} />
       <Settings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       <ApkBanner />
+      <NativeSync />
     </>
   );
 

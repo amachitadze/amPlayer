@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
-import { getNativeVersionCode } from '../lib/nativeBridge';
+import { getNativeVersionCode, nativeInstallApk } from '../lib/nativeBridge';
 import { useT } from '../locales';
 import { fmt } from '../locales';
 
@@ -10,6 +10,7 @@ interface UpdateInfo {
   url: string;
 }
 
+const APK_URL = 'https://github.com/amachitadze/amPlayer/releases/latest/download/app-release.apk';
 const DISMISS_KEY = 'avma_update_dismissed';
 
 /**
@@ -56,12 +57,12 @@ export function UpdateBanner() {
         <p className="text-sm font-bold text-[var(--text-main)] leading-tight">{tr.update.available}</p>
         <p className="text-[11px] text-[var(--text-muted)] leading-tight">{fmt(tr.update.version, { v0: info.versionName })}</p>
       </div>
-      <a
-        href={info.url}
+      <button
+        onClick={() => { if (!nativeInstallApk(APK_URL)) window.location.href = APK_URL; }}
         className="shrink-0 px-3.5 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold active:scale-95 transition-transform"
       >
         {tr.update.download}
-      </a>
+      </button>
       <button onClick={dismiss} aria-label={tr.update.later} title={tr.update.later} className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-main)]">
         <X size={16} />
       </button>

@@ -7,4 +7,10 @@
     <string name="action_pause">პაუზა</string>
     <string name="action_close">დახურვა</string>
     <string name="file_chooser">აირჩიეთ ფაილები</string>
+    <string name="widget_small_desc">დისკი და დაკვრა</string>
+    <string name="widget_medium_desc">ახლა უკრავს: ღილაკებით</string>
+    <string name="widget_wide_desc">ვიწრო ზოლი</string>
+    <string name="widget_open_app">ჯერ გახსენით AvMa Play</string>
+    <string name="apk_allow">ჩართეთ „ამ წყაროდან დაყენება“ და დაბრუნდით</string>
+    <string name="apk_downloading">განახლება იტვირთება…</string>
 </resources>

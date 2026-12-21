@@ -12,7 +12,7 @@ import { buildBackup, applyBackup } from '../lib/backup';
 import { STORAGE_KEY } from '../config';
 import { VinylCustomizerModal } from './VinylCustomizerModal';
 import { useT,fmt,LANGUAGES,LANGUAGE_CODES } from '../locales';
-import { isNativeApp,getNativeVersionCode } from '../lib/nativeBridge';
+import { isNativeApp,getNativeVersionCode,nativeInstallApk } from '../lib/nativeBridge';
 
 const Group = ({ children }: { children: React.ReactNode }) => (
   <div className="rounded-xl bg-[var(--bg-main)] divide-y divide-[var(--border-color)] overflow-hidden">{children}</div>
@@ -136,7 +136,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                       icon={<Package size={19} />}
                       label={native ? translations.settings.apkUpdate : translations.settings.apkInstall}
                       hint={native ? fmt(translations.settings.apkNew, { v: apk.versionName }) : translations.settings.apkHint}
-                      onClick={() => { window.location.href = 'https://github.com/amachitadze/amPlayer/releases/latest/download/app-release.apk'; }}
+                      onClick={() => { if (!nativeInstallApk('https://github.com/amachitadze/amPlayer/releases/latest/download/app-release.apk')) window.location.href = 'https://github.com/amachitadze/amPlayer/releases/latest/download/app-release.apk'; }}
                       right={<Download size={18} className="text-[var(--text-muted)]" />}
                     />
                   ))}

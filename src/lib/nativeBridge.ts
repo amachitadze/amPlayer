@@ -14,6 +14,8 @@ type NativeAction = 'play' | 'pause' | 'previoustrack' | 'nexttrack' | 'seekback
 interface AvmaNativeApi {
   updateMetadata(title: string, artist: string, album: string, artworkUrl: string): void;
   setPlaying(playing: boolean): void;
+  setState?(mode: string, sleep: boolean): void;
+  installApk?(url: string): boolean;
   version?: number;
   getVersionCode?(): number;
 }
@@ -61,4 +63,14 @@ if (typeof window !== 'undefined') {
       handlers.get(action as NativeAction)?.();
     },
   };
+}
+
+/** რეჟიმი და ძილის ტაიმერი ვიჯეტებისთვის (ძველ APK-ში მეთოდი არ არსებობს: არაფერი ხდება) */
+export function nativeSetState(mode: string, sleep: boolean) {
+  try { window.AvmaNative?.setState?.(mode, sleep); } catch { /* იგნორირება */ }
+}
+
+/** განახლების პირდაპირ გადმოწერა და ინსტალაცია. false: ძველი APK/ვები — გამოიყენეთ ბმული */
+export function nativeInstallApk(url: string): boolean {
+  try { return !!window.AvmaNative?.installApk?.(url); } catch { return false; }
 }
