@@ -16,6 +16,7 @@ interface AvmaNativeApi {
   setPlaying(playing: boolean): void;
   setState?(mode: string, sleep: boolean): void;
   installApk?(url: string): boolean;
+  pickFolderNext?(): void;
   version?: number;
   getVersionCode?(): number;
 }
@@ -73,4 +74,9 @@ export function nativeSetState(mode: string, sleep: boolean) {
 /** განახლების პირდაპირ გადმოწერა და ინსტალაცია. false: ძველი APK/ვები — გამოიყენეთ ბმული */
 export function nativeInstallApk(url: string): boolean {
   try { return !!window.AvmaNative?.installApk?.(url); } catch { return false; }
+}
+
+/** APK-ში: შემდეგი ფაილის არჩევა იყოს საქაღალდის არჩევა (ქვესაქაღალდეებიანად) */
+export function nativePickFolderNext(): void {
+  try { window.AvmaNative?.pickFolderNext?.(); } catch { /* ignore */ }
 }

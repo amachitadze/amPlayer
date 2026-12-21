@@ -1,7 +1,7 @@
 import { useShallow } from '../lib/useShallow';
 import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
-import { Car, ChevronDown, Edit2, FolderHeart, Heart, Mic, Moon, Plus, Radio, Search, Settings as SettingsIcon, Trash2, Youtube } from 'lucide-react';
+import { Car, ChevronDown, Edit2, LayoutGrid, List as ListIcon, FolderHeart, Heart, Mic, Moon, Plus, Radio, Search, Settings as SettingsIcon, Trash2, Youtube } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useT } from '../locales';
 import { entryMode } from '../lib/constants';
@@ -55,6 +55,8 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
   const remaining = useSleepCountdown(sleepTimerEndTime);
   const [sleepOpen, setSleepOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [view, setView] = useState<'list' | 'grid'>(() => { try { return localStorage.getItem('avma_menu_view') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } });
+  const changeView = (v: 'list' | 'grid') => { setView(v); try { localStorage.setItem('avma_menu_view', v); } catch { /* ignore */ } };
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
 
@@ -135,19 +137,34 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
 
               {/* კრეიტები: გადაფურცლვა; ხანგრძლივი დაჭერა — სახელის შეცვლა/წაშლა */}
               {children ?? (isPlayer && <div>
-                <p className="text-[12px] font-bold text-[var(--text-muted)] mb-2">{isLocal ? tr.sidebar.localFolders : tr.common.playlists}</p>
-                <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x -mx-4 px-4 pb-1">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-[12px] font-bold text-[var(--text-muted)]">{isLocal ? tr.sidebar.localFolders : tr.common.playlists}</p>
+                  <div className="flex rounded-lg bg-[var(--bg-main)] p-0.5" role="group">
+                    {(['list', 'grid'] as const).map((v) => (
+                      <button key={v} aria-label={v} aria-pressed={view === v} onClick={() => changeView(v)} className={`w-9 h-8 rounded-md flex items-center justify-center transition-colors ${view === v ? 'bg-[var(--surface)] text-[var(--text-main)] shadow-sm' : 'text-[var(--text-muted)]'}`}>
+                        {v === 'list' ? <ListIcon size={16} /> : <LayoutGrid size={16} />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className={view === 'grid' ? 'grid grid-cols-3 gap-2.5' : 'flex flex-col gap-1.5'}>
+                  {/* დამატება — ყოველთვის პირველია */}
+                  <button onClick={() => go(onOpenAdd)} className={view === 'grid' ? 'aspect-square rounded-lg border-2 border-dashed border-[var(--border-color)] flex flex-col items-center justify-center gap-1 p-2 text-[var(--text-muted)] active:scale-95 transition-transform' : 'h-14 rounded-lg border-2 border-dashed border-[var(--border-color)] flex items-center gap-3 px-3 text-[var(--text-muted)] active:scale-[0.98] transition-transform'}>
+                    <Plus size={view === 'grid' ? 26 : 22} className="shrink-0" />
+                    <span className="text-[12px] font-semibold truncate max-w-full">{isLocal ? tr.common.addFolder : tr.common.add}</span>
+                  </button>
                   {!isLocal && (
-                    <button onClick={() => go(() => setCurrentPlaylist('favorites'))} className="snap-start shrink-0 w-[88px] text-left active:scale-95 transition-transform">
-                      <span className={`w-[88px] h-[88px] rounded-lg flex items-center justify-center bg-red-500/10 text-red-500 ${currentId === 'favorites' ? 'ring-2 ring-[var(--text-main)]' : ''}`}><Heart size={30} fill="currentColor" /></span>
-                      <span className="block mt-1 text-[12px] font-semibold truncate">{tr.common.favorites}</span>
+                    <button onClick={() => go(() => setCurrentPlaylist('favorites'))} className={view === 'grid' ? `aspect-square rounded-lg flex flex-col items-center justify-center gap-1 p-2 bg-red-500/10 text-red-500 active:scale-95 transition-transform ${currentId === 'favorites' ? 'ring-2 ring-[var(--text-main)]' : ''}` : `h-14 rounded-lg flex items-center gap-3 px-3 bg-red-500/10 text-red-500 active:scale-[0.98] transition-transform ${currentId === 'favorites' ? 'ring-2 ring-[var(--text-main)]' : ''}`}>
+                      <Heart size={view === 'grid' ? 26 : 22} fill="currentColor" className="shrink-0" />
+                      <span className="text-[12px] font-bold truncate max-w-full">{tr.common.favorites}</span>
                     </button>
                   )}
                   {list.map((p: any) => {
                     const h = hueOf(p.id);
                     const active = currentId === p.id;
+                    const grid = view === 'grid';
                     return (
-                      <div key={p.id} className="snap-start shrink-0 w-[88px] relative">
+                      <div key={p.id} className="relative">
                         <button
                           onClick={() => { if (longPressed.current) { longPressed.current = false; return; } if (editing) { setEditing(null); return; } go(() => setCurrentPlaylist(p.id)); }}
                           onPointerDown={() => startPress(p.id)}
@@ -155,18 +172,24 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
                           onPointerLeave={endPress}
                           onPointerCancel={endPress}
                           onContextMenu={(e) => e.preventDefault()}
-                          className="w-full text-left active:scale-95 transition-transform select-none"
+                          className={grid ? `w-full aspect-square rounded-lg flex flex-col items-center justify-center gap-0.5 p-2 text-center text-white select-none active:scale-95 transition-transform ${active ? 'ring-2 ring-[var(--text-main)] ring-offset-2 ring-offset-[var(--surface)]' : ''}` : `w-full h-14 rounded-lg flex items-center gap-3 px-3 text-left select-none active:scale-[0.98] transition-transform bg-[var(--bg-main)] ${active ? 'ring-2 ring-[var(--text-main)]' : ''}`}
+                          style={grid ? { background: `hsl(${h} 58% 46%)` } : undefined}
                         >
-                          <span
-                            className={`w-[88px] h-[88px] rounded-lg flex items-end p-2 ${active ? 'ring-2 ring-[var(--text-main)] ring-offset-2 ring-offset-[var(--surface)]' : ''}`}
-                            style={{ background: `hsl(${h} 62% 52%)`, boxShadow: `3px -3px 0 -1px hsl(${h} 60% 62% / 0.5), 6px -6px 0 -2px hsl(${h} 60% 62% / 0.25)` }}
-                          >
-                            {p.tracks?.length ? <span className="text-[11px] font-bold text-white/90 tabular-nums">{p.tracks.length}</span> : null}
-                          </span>
-                          <span className={`block mt-1.5 text-[12px] truncate ${active ? 'font-bold' : 'font-semibold text-[var(--text-main)]/85'}`}>{p.title}</span>
+                          {grid ? (
+                            <>
+                              <span className="text-[13px] font-bold leading-tight line-clamp-3 break-words w-full">{p.title}</span>
+                              {p.tracks?.length ? <span className="text-[10px] font-semibold text-white/75 tabular-nums">{p.tracks.length}</span> : null}
+                            </>
+                          ) : (
+                            <>
+                              <span className="w-9 h-9 rounded-md shrink-0" style={{ background: `hsl(${h} 58% 46%)` }} />
+                              <span className={`flex-1 min-w-0 text-[14px] truncate ${active ? 'font-bold' : 'font-semibold'}`}>{p.title}</span>
+                              {p.tracks?.length ? <span className="text-[11px] font-semibold text-[var(--text-muted)] tabular-nums shrink-0">{p.tracks.length}</span> : null}
+                            </>
+                          )}
                         </button>
                         {editing === p.id && (
-                          <span className="absolute inset-x-0 top-0 h-[88px] rounded-lg bg-black/60 flex items-center justify-center gap-3">
+                          <span className="absolute inset-0 rounded-lg bg-black/60 flex items-center justify-center gap-3">
                             <button onClick={() => rename(p.id, p.title)} aria-label={tr.common.rename} className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center active:scale-90"><Edit2 size={18} /></button>
                             <button onClick={() => remove(p.id)} aria-label={tr.messages.confirmDelete} className="w-11 h-11 rounded-full bg-red-500 text-white flex items-center justify-center active:scale-90"><Trash2 size={18} /></button>
                           </span>
@@ -174,10 +197,6 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
                       </div>
                     );
                   })}
-                  <button onClick={() => go(onOpenAdd)} className="snap-start shrink-0 w-[88px] text-left active:scale-95 transition-transform">
-                    <span className="w-[88px] h-[88px] rounded-lg border-2 border-dashed border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)]"><Plus size={26} /></span>
-                    <span className="block mt-1 text-[12px] font-semibold text-[var(--text-muted)] truncate">{isLocal ? tr.common.addFolder : tr.common.add}</span>
-                  </button>
                 </div>
               </div>)}
 

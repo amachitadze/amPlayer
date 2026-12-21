@@ -19,6 +19,7 @@ import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers
 import { useT,getTranslations,fmt } from '../locales';
 import { ui } from '../styles/ui';
 import { formatTime } from '../lib/podcastParser';
+import { nativePickFolderNext } from '../lib/nativeBridge';
 
 export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const { 
@@ -39,6 +40,8 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const desktopPlaylistRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
+  const pickFolder = () => { nativePickFolderNext(); folderInputRef.current?.click(); };
 
   const scrollPlaylist = (direction: 'left' | 'right') => {
     if (desktopPlaylistRef.current) {
@@ -405,8 +408,18 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           ref={fileInputRef}
           type="file"
           multiple
-          accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac"
+          accept="audio/*"
           onChange={(e) => handleFiles(e.target.files)}
+          className="hidden"
+        />
+        <input
+          ref={folderInputRef}
+          type="file"
+          multiple
+          // @ts-ignore - webkitdirectory არასტანდარტული ატრიბუტია
+          webkitdirectory=""
+          accept="audio/*"
+          onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }}
           className="hidden"
         />
 
@@ -431,6 +444,13 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           >
             <FolderPlus size={16} />
             <span>{translations.localPlayer.chooseFiles}</span>
+          </button>
+          <button
+            onClick={pickFolder}
+            className="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-[var(--border-color)] text-[var(--text-main)] text-xs font-bold transition-all inline-flex items-center gap-2 ml-2"
+          >
+            <FolderPlus size={16} />
+            <span>{translations.common.addFolder}</span>
           </button>
         </div>
 
@@ -473,10 +493,20 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         ref={fileInputRef}
         type="file"
         multiple
-        accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac"
+        accept="audio/*"
         onChange={(e) => handleFiles(e.target.files)}
         className="hidden"
       />
+        <input
+          ref={folderInputRef}
+          type="file"
+          multiple
+          // @ts-ignore - webkitdirectory არასტანდარტული ატრიბუტია
+          webkitdirectory=""
+          accept="audio/*"
+          onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }}
+          className="hidden"
+        />
 
       <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[400px] sm:pb-[430px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
         {/* Mobile-Only Header (< md) */}

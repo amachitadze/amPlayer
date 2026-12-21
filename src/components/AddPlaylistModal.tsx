@@ -2,6 +2,7 @@ import { useShallow } from '../lib/useShallow';
 import { useStore } from '../store/useStore';
 import { X,Link as LinkIcon,Music,FolderHeart } from 'lucide-react';
 import { extractPlaylistId,extractVideoId } from '../lib/utils';
+import { nativePickFolderNext } from '../lib/nativeBridge';
 import { motion,AnimatePresence } from 'motion/react';
 import { Sheet } from './Sheet';
 import React,{ useState } from 'react';
@@ -220,7 +221,7 @@ export const AddPlaylistModal = ({ isOpen, onClose, initialUrl = '' }: { isOpen:
                   onChange={(e) => handleAdd(e.target.files)}
                />
                <button
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => { nativePickFolderNext(); fileInputRef.current?.click(); }}
                   disabled={isProcessing}
                   className="w-full py-6 border-2 border-dashed border-emerald-500/30 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-emerald-500 hover:bg-emerald-500/5 transition-all text-emerald-600 group"
                >

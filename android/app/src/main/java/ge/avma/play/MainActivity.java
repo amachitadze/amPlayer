@@ -21,6 +21,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.provider.DocumentsContract;
+import android.database.Cursor;
+import java.util.ArrayList;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -45,6 +48,8 @@ public class MainActivity extends Activity {
     static final String START_URL = "https://music.avma.ge/";
     private static final String HOST = "music.avma.ge";
     private static final int REQ_FILE = 1;
+    private static final int REQ_TREE = 2;
+    private volatile boolean pickFolderNext = false;
     private static final int REQ_NOTIFICATIONS = 2;
     static final String EXTRA_ACTION = "avma_action";
     private static final String APK_PREFIX = "https://github.com/amachitadze/amPlayer/";
@@ -232,7 +237,24 @@ public class MainActivity extends Activity {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = callback;
                 try {
-                    startActivityForResult(params.createIntent(), REQ_FILE);
+                    if (pickFolderNext) {
+                        pickFolderNext = false;
+                        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_TREE);
+                        return true;
+                    }
+                    boolean audio = false;
+                    String[] types = params.getAcceptTypes();
+                    if (types != null) for (String t : types) if (t != null && t.startsWith("audio")) audio = true;
+                    if (audio) {
+                        // "audio/*" + ".mp3" ნარევი ზოგ არჩევანში ფაილებს ბლოკავდა — მხოლოდ MIME ვაძლევთ
+                        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        pick.addCategory(Intent.CATEGORY_OPENABLE);
+                        pick.setType("audio/*");
+                        pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        startActivityForResult(pick, REQ_FILE);
+                    } else {
+                        startActivityForResult(params.createIntent(), REQ_FILE);
+                    }
                 } catch (Exception e) {
                     filePathCallback = null;
                     return false;
@@ -265,6 +287,19 @@ public class MainActivity extends Activity {
                         WebChromeClient.FileChooserParams.parseResult(resultCode, data));
                 filePathCallback = null;
             }
+            return;
+        }
+        if (requestCode == REQ_TREE) {
+            final ValueCallback<Uri[]> cb = filePathCallback;
+            filePathCallback = null;
+            if (cb == null) return;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) { cb.onReceiveValue(null); return; }
+            final Uri tree = data.getData();
+            new Thread(() -> {
+                final ArrayList<Uri> out = new ArrayList<>();
+                try { walkTree(tree, DocumentsContract.getTreeDocumentId(tree), out, 0); } catch (Exception ignored) {}
+                runOnUiThread(() -> cb.onReceiveValue(out.isEmpty() ? null : out.toArray(new Uri[0])));
+            }).start();
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
@@ -363,7 +398,31 @@ public class MainActivity extends Activity {
     }
 
     // ── JS ხიდი (window.AvmaNative) ──────────────────────────────────────────
+    /** საქაღალდის (და ქვესაქაღალდეების) აუდიო ფაილების შეგროვება */
+    private void walkTree(Uri tree, String docId, ArrayList<Uri> out, int depth) {
+        if (depth > 6 || out.size() >= 3000) return;
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+        try (Cursor cur = getContentResolver().query(children, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (cur == null) return;
+            while (cur.moveToNext()) {
+                String id = cur.getString(0), mime = cur.getString(1), name = cur.getString(2);
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    walkTree(tree, id, out, depth + 1);
+                } else if ((mime != null && mime.startsWith("audio/"))
+                        || (name != null && name.toLowerCase().matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus|weba)"))) {
+                    out.add(DocumentsContract.buildDocumentUriUsingTree(tree, id));
+                }
+            }
+        }
+    }
+
     private final class Bridge {
+        @JavascriptInterface
+        public void pickFolderNext() { pickFolderNext = true; }
+
         @JavascriptInterface
         public int getVersion() { return 1; }
 
