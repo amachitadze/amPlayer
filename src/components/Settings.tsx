@@ -1,16 +1,17 @@
-import React,{ useState } from 'react';
+import React,{ useEffect,useState } from 'react';
 import { useStore,Language,Playlist,Theme } from '../store/useStore';
 import { useUIStore } from '../store/useUIStore';
 import {
 Globe,Download,Upload,Trash2,Palette,Smartphone,Disc,
-ChevronRight,ChevronLeft,Info,ExternalLink,ShieldCheck,Settings as SettingsIcon,PlayCircle
+ChevronRight,ChevronLeft,Info,ExternalLink,ShieldCheck,Settings as SettingsIcon,PlayCircle,Check,Package
 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { Sheet } from './Sheet';
 import { exportData } from '../lib/utils';
 import { STORAGE_KEY } from '../config';
 import { VinylCustomizerModal } from './VinylCustomizerModal';
-import { useT,LANGUAGES,LANGUAGE_CODES } from '../locales';
+import { useT,fmt,LANGUAGES,LANGUAGE_CODES } from '../locales';
+import { isNativeApp,getNativeVersionCode } from '../lib/nativeBridge';
 
 const Group = ({ children }: { children: React.ReactNode }) => (
   <div className="rounded-xl bg-[var(--bg-main)] divide-y divide-[var(--border-color)] overflow-hidden">{children}</div>
@@ -47,6 +48,19 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
   } = useStore();
   const { deferredPrompt, isInstalled } = useUIStore();
   const translations = useT();
+  const native = isNativeApp();
+  const [isBrave, setIsBrave] = useState(false);
+  const [apk, setApk] = useState<{ versionCode: number; versionName: string; url: string } | null>(null);
+  useEffect(() => {
+    (navigator as any).brave?.isBrave?.().then((v: boolean) => setIsBrave(!!v)).catch(() => {});
+    fetch('/android-update.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => j && setApk(j)).catch(() => {});
+  }, []);
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const installedCode = native ? getNativeVersionCode() : 0;
+  const apkNewer = !!apk && (!native || (!!installedCode && apk.versionCode > installedCode));
+  const braveUrl = isAndroid
+    ? 'intent://music.avma.ge/#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url=' + encodeURIComponent('https://brave.com/download/') + ';end'
+    : 'https://brave.com/download/';
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
@@ -99,6 +113,30 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                     </select>
                   } />
                   <Row icon={<Disc size={19} />} label={translations.settings.customizeVinylDesign} onClick={() => setIsVinylModalOpen(true)} right={<ChevronRight size={18} className="text-[var(--text-muted)]" />} />
+                </Group>
+
+                {/* დაყენება */}
+                <Group>
+                  {!native && (isInstalled ? (
+                    <Row icon={<Check size={19} />} label={translations.settings.appInstalled} />
+                  ) : !isBrave ? (
+                    <Row icon={<Smartphone size={19} />} label={translations.settings.installBrave} hint={translations.settings.installBraveHint} onClick={() => { window.location.href = braveUrl; }} right={<ExternalLink size={16} className="text-[var(--text-muted)]" />} />
+                  ) : deferredPrompt ? (
+                    <Row icon={<Smartphone size={19} />} label={translations.settings.installApp} hint={translations.settings.installAppHint} onClick={handleInstallClick} right={<ChevronRight size={18} className="text-[var(--text-muted)]" />} />
+                  ) : (
+                    <Row icon={<Smartphone size={19} />} label={translations.settings.installApp} hint={translations.settings.addToHomeHint} />
+                  ))}
+                  {apk && (native && !apkNewer ? (
+                    <Row icon={<Check size={19} />} label={'APK ' + apk.versionName} hint={translations.settings.apkUpToDate} />
+                  ) : (
+                    <Row
+                      icon={<Package size={19} />}
+                      label={native ? translations.settings.apkUpdate : translations.settings.apkInstall}
+                      hint={native ? fmt(translations.settings.apkNew, { v: apk.versionName }) : translations.settings.apkHint}
+                      onClick={() => { window.location.href = 'https://github.com/amachitadze/amPlayer/releases/latest/download/app-release.apk'; }}
+                      right={<Download size={18} className="text-[var(--text-muted)]" />}
+                    />
+                  ))}
                 </Group>
 
                 <Group>

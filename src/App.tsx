@@ -6,6 +6,7 @@ import { Player } from './components/Player';
 import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
 import { InstallPrompt } from './components/InstallPrompt';
+import { ApkBanner } from './components/ApkBanner';
 import { LandingPage } from './components/LandingPage';
 import { useStore } from './store/useStore';
 
@@ -95,7 +96,7 @@ export default function App() {
   }, [appMode, setIsPlaying, setPodcastIsPlaying]);
 
   if (appMode === 'selection') {
-    return <LandingPage />;
+    return <><LandingPage /><ApkBanner /></>;
   }
 
   // ტელეფონის მენიუ + ცერის რკალი ყველა პლეერზე (YouTube/ფაილების მთავარი განლაგება მათ თვითონ ხატავს)
@@ -109,6 +110,7 @@ export default function App() {
       />
       <ThumbArc onOpenMenu={() => setIsMenuOpen(true)} onOpenSettings={() => setIsSettingsOpen(true)} />
       <Settings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <ApkBanner />
     </>
   );
 
