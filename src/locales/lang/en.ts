@@ -336,6 +336,7 @@ export const en: DeepPartial<Translations> = {
     apkHint: 'No browser cache, background playback',
     apkUpToDate: 'Latest version',
     apkNew: 'New version {v}',
+    importNothing: 'No data found in the file',
     installSection: 'Install',
     author: 'Author',
     version: 'Version',

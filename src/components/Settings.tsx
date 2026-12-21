@@ -8,6 +8,7 @@ ChevronRight,ChevronLeft,Info,ExternalLink,ShieldCheck,Settings as SettingsIcon,
 import { AnimatePresence } from 'motion/react';
 import { Sheet } from './Sheet';
 import { exportData } from '../lib/utils';
+import { buildBackup, applyBackup } from '../lib/backup';
 import { STORAGE_KEY } from '../config';
 import { VinylCustomizerModal } from './VinylCustomizerModal';
 import { useT,fmt,LANGUAGES,LANGUAGE_CODES } from '../locales';
@@ -69,24 +70,26 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
   };
 
   const handleExport = () => {
-    exportData(playlists, 'avma-backup');
+    exportData(buildBackup(), 'avma-backup');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          const data = JSON.parse(event.target?.result as string) as Playlist[];
-          setPlaylists(data);
-          alert(translations.messages.importSuccess);
-        } catch (err) {
-          alert('Error importing data');
-        }
-      };
-      reader.readAsText(file);
-    }
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const res = applyBackup(JSON.parse(String(event.target?.result || '')));
+        if (!res) { alert(translations.settings.importNothing); return; }
+        alert(`${translations.messages.importSuccess}\n▶ ${res.playlists}  ♥ ${res.favorites}  🎙 ${res.podcasts}  📻 ${res.radio}`);
+      } catch {
+        alert(translations.settings.importNothing);
+      }
+    };
+    reader.onerror = () => alert(translations.settings.importNothing);
+    reader.readAsText(file);
+    input.value = '';
   };
 
   const title = showAbout ? translations.settings.aboutApp : translations.common.settings;
