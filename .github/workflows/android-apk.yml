@@ -5,7 +5,7 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [fixes-test]
+    branches: [main, fixes-test]
     paths: ['android/**', 'public/android-update.json', '.github/workflows/android-apk.yml']
     tags: ['android-v*']
 
@@ -54,9 +54,20 @@ jobs:
           name: avma-play-apk
           path: android/app/build/outputs/apk/release/*.apk
 
-      # ტეგზე (მაგ. android-v1.1.0) APK ავტომატურად ჩაიდება GitHub Release-ში — განახლების ბანერის ბმული აქ მიდის
+      # ავტომატური გამოშვება: როცა main-ზე იცვლება public/android-update.json (ვერსია იზრდება),
+      # იქმნება Release android-v<versionName> და APK ჩაიდება მასში. ტეგის ხელით დადებაც მუშაობს.
+      - name: Read version
+        id: ver
+        run: |
+          NAME=$(grep -o '"versionName"[^,]*' public/android-update.json | sed 's/.*: *"\(.*\)"/\1/')
+          echo "tag=android-v$NAME" >> "$GITHUB_OUTPUT"
+
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/android-v')
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.ver.outputs.tag }}
+          name: AvMa Play ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           files: android/app/build/outputs/apk/release/*.apk
