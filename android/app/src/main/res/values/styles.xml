@@ -1,5 +1,5 @@
 <resources>
-    <color name="brand">#FDC202</color>
+    <color name="brand">#32353F</color>
     <color name="surface">#F9FAFB</color>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/surface</item>
