@@ -49,7 +49,7 @@ export function CrateRow({ items, currentIndex, onSelect, accent, label }: Props
             aria-selected={current}
             aria-label={it.title}
             onClick={() => onSelect(i)}
-            className="snap-center shrink-0 w-14 h-14 rounded-xl overflow-hidden relative transition-transform duration-200 active:scale-90"
+            className="snap-center shrink-0 w-14 h-14 rounded-lg overflow-hidden relative transition-transform duration-200 active:scale-90"
             style={{
               transform: current ? 'scale(1.14)' : undefined,
               boxShadow: current ? `0 0 0 2px var(--surface), 0 0 0 4px ${accent}, 0 6px 14px ${accent}66` : undefined,

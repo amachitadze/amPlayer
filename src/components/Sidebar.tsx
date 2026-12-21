@@ -93,7 +93,7 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
         }}
       >
         <div
-          className="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center ml-0.5 mb-0.5"
+          className="w-11 h-11 rounded-lg shrink-0 flex items-center justify-center ml-0.5 mb-0.5"
           style={{
             background: `hsl(${hueOf(playlist.id)} 62% 52% / 0.22)`,
             boxShadow: `3px -3px 0 -1px hsl(${hueOf(playlist.id)} 60% 62% / 0.45), 6px -6px 0 -2px hsl(${hueOf(playlist.id)} 60% 62% / 0.22)`,

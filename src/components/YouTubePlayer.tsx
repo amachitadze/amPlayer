@@ -759,7 +759,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       </div>
 
       {/* Mobile-Only Bottom Bar (< md) */}
-      <div className="md:hidden absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/90 backdrop-blur-3xl pb-5 sm:pb-8 pt-1 sm:pt-4 border-t border-[var(--border-color)] rounded-t-[28px] transition-[background-image] duration-700" style={{ backgroundImage: `linear-gradient(to top, ${accent.replace(')', ' / 0.16)')}, transparent 75%)`, paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
+      <div className="md:hidden absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/90 backdrop-blur-3xl pb-5 sm:pb-8 pt-1 sm:pt-4 border-t border-[var(--border-color)] rounded-t-2xl transition-[background-image] duration-700" style={{ backgroundImage: `linear-gradient(to top, ${accent.replace(')', ' / 0.16)')}, transparent 75%)`, paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
         <div className="max-w-4xl mx-auto px-6 sm:px-8">
           <CrateRow
             items={playlistItems.map((id) => ({ id, title: trackTitlesMap[id] || id, cover: coverUrl(id) }))}
@@ -858,7 +858,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                 onClick={c.onClick}
                 aria-label={c.label}
                 aria-pressed={c.on}
-                className="w-14 h-11 rounded-2xl flex items-center justify-center active:scale-90 transition-all"
+                className="w-14 h-11 rounded-xl flex items-center justify-center active:scale-90 transition-all"
                 style={c.on ? { background: c.color, color: '#fff' } : { background: 'var(--bg-main)', color: 'var(--text-muted)' }}
               >
                 {c.icon}
