@@ -783,19 +783,22 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         className={ui.sidebarPanel}
       >
         <div className="mx-auto mt-2.5 mb-0.5 h-1.5 w-11 rounded-full bg-[var(--border-color)] shrink-0" />
-        {/* Drawer Header */}
-        <div className="h-[60px] flex items-center px-4 border-b border-[var(--border-color)] gap-2">
-          <Logo className="h-[55px]" />
-          <button 
-            onClick={() => setIsMenuOpen(false)} 
-            className="ml-auto p-2 hover:bg-[var(--bg-main)] rounded-full text-[var(--text-main)] transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
+        <button onClick={() => setIsMenuOpen(false)} aria-label="close" className="absolute top-1.5 right-2 w-11 h-11 flex items-center justify-center rounded-full text-[var(--text-muted)] z-10"><X size={20} /></button>
 
         {/* Drawer Content */}
         <div className="flex-1 flex flex-col min-h-0 py-2 overflow-hidden">
+          <div className="px-3 pt-1 pb-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => { setIsMenuOpen(false); setAppMode('youtube_search'); }}
+              className="w-full h-12 rounded-xl bg-[var(--bg-main)] flex items-center gap-3 px-3.5 text-[var(--text-muted)] active:scale-[0.98] transition-transform"
+            >
+              <Search size={19} className="shrink-0" />
+              <span className="flex-1 text-left text-sm font-semibold truncate">{tr.common.youtubeSearch}</span>
+              <Youtube size={22} className="text-red-500 shrink-0" />
+            </button>
+          </div>
+
           {/* Prominent Action Button at the very top of Drawer */}
           <div className="px-3 pt-1 pb-3 border-b border-[var(--border-color)] shrink-0">
             <button
@@ -942,15 +945,6 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
               <button type="button" onClick={() => setSearchQuery('')} aria-label="clear" className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[var(--text-muted)]"><X size={18} /></button>
             )}
           </div>
-            <button
-              type="button"
-              onClick={() => setAppMode('youtube_search')}
-              className="mt-2 h-10 w-full rounded-xl bg-[var(--bg-main)] text-[var(--text-muted)] text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
-              title={tr.podcast.searchYoutube}
-            >
-              <Youtube size={16} className="text-red-500" />
-              <span>{tr.podcast.searchYoutube}</span>
-            </button>
         </div>
       </header>
 

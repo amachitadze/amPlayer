@@ -620,16 +620,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         className={ui.sidebarPanel}
       >
         <div className="mx-auto mt-2.5 mb-0.5 h-1.5 w-11 rounded-full bg-[var(--border-color)] shrink-0" />
-        {/* Slide Menu Header */}
-        <div className="h-[60px] flex items-center px-4 border-b border-[var(--border-color)] gap-2">
-          <Logo className="h-[55px]" />
-          <button 
-            onClick={() => setIsMenuOpen(false)} 
-            className="ml-auto p-2 hover:bg-[var(--bg-main)] rounded-full text-[var(--text-main)] transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
+        <button onClick={() => setIsMenuOpen(false)} aria-label="close" className="absolute top-1.5 right-2 w-11 h-11 flex items-center justify-center rounded-full text-[var(--text-muted)] z-10"><X size={20} /></button>
 
         <div className="flex-1 flex flex-col min-h-0 py-2 overflow-hidden">
           {/* Top Section: Auto-Off Sleep Timer on a single horizontal scrolling row */}

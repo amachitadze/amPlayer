@@ -80,14 +80,14 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.7 }}
             onDragEnd={(_, info) => { if (info.offset.y > 110 || info.velocity.y > 600) onClose(); }}
-            className="absolute inset-x-0 bottom-0 h-[90%] overflow-y-auto overscroll-contain rounded-t-2xl bg-[var(--surface)] shadow-[0_-20px_50px_rgba(0,0,0,0.25)]"
+            className="absolute inset-x-0 bottom-0 max-h-[90%] flex flex-col rounded-t-2xl bg-[var(--surface)] shadow-[0_-20px_50px_rgba(0,0,0,0.25)]"
             style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
           >
             <div onPointerDown={(e) => drag.start(e)} className="touch-none select-none cursor-grab pt-2.5 pb-3">
               <div className="mx-auto h-1.5 w-11 rounded-full bg-[var(--border-color)]" />
             </div>
 
-            <div className="px-4 space-y-4">
+            <div className="px-4 pb-4 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
               {/* ძიება */}
               <button onClick={() => go(() => setAppMode('youtube_search'))} className="w-full h-12 rounded-xl bg-[var(--bg-main)] flex items-center gap-3 px-3.5 text-[var(--text-muted)] active:scale-[0.98] transition-transform">
                 <Search size={19} className="shrink-0" />
@@ -153,6 +153,8 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings }: Props
                 </div>
               </div>}
 
+            </div>
+            <div className="px-4 shrink-0">
               {/* ქვედა ხატულები */}
               <div className="flex items-center justify-around border-t border-[var(--border-color)] pt-3">
                 <button onClick={() => go(() => { if (isLocal) setAppMode('youtube'); setCurrentPlaylist('favorites'); })} aria-label={tr.common.favorites} className="w-14 h-12 rounded-xl flex items-center justify-center text-[var(--text-muted)] active:scale-90 transition-transform"><Heart size={22} /></button>
