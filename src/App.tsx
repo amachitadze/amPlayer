@@ -101,6 +101,16 @@ export default function App() {
   }
 
   // ტელეფონის მენიუ + ცერის რკალი ყველა პლეერზე (YouTube/ფაილების მთავარი განლაგება მათ თვითონ ხატავს)
+  // ღილაკი „დამატება" სხვა გვერდებიდან (საწყისი ეკრანი, ცარიელი YouTube გვერდი)
+  useEffect(() => {
+    const open = () => {
+      if (useStore.getState().appMode === 'selection') setAppMode('youtube');
+      setIsAddOpen(true);
+    };
+    window.addEventListener('avma:add', open);
+    return () => window.removeEventListener('avma:add', open);
+  }, [setAppMode]);
+
   const chrome = (
     <>
       <MobileMenu

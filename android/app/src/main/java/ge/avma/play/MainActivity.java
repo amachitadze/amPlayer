@@ -2,7 +2,11 @@ package ge.avma.play;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.widget.EditText;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 import android.widget.Toast;
@@ -191,6 +195,35 @@ public class MainActivity extends Activity {
                 web.setVisibility(View.VISIBLE);
                 getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
                 if (customViewCallback != null) customViewCallback.onCustomViewHidden();
+            }
+
+            // alert / confirm / prompt: WebView-ში თავისით არ ჩანს, ამიტომ ნატიური დიალოგებით ვაჩვენებთ
+            @Override
+            public boolean onJsAlert(WebView view, String url, String message, final JsResult result) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                        .setPositiveButton(android.R.string.ok, (d, w) -> result.confirm())
+                        .setOnCancelListener(d -> result.cancel()).show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsConfirm(WebView view, String url, String message, final JsResult result) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                        .setPositiveButton(android.R.string.ok, (d, w) -> result.confirm())
+                        .setNegativeButton(android.R.string.cancel, (d, w) -> result.cancel())
+                        .setOnCancelListener(d -> result.cancel()).show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsPrompt(WebView view, String url, String message, String def, final JsPromptResult result) {
+                final EditText input = new EditText(MainActivity.this);
+                input.setText(def == null ? "" : def);
+                new AlertDialog.Builder(MainActivity.this).setMessage(message).setView(input)
+                        .setPositiveButton(android.R.string.ok, (d, w) -> result.confirm(input.getText().toString()))
+                        .setNegativeButton(android.R.string.cancel, (d, w) -> result.cancel())
+                        .setOnCancelListener(d -> result.cancel()).show();
+                return true;
             }
 
             // <input type="file"> (ლოკალური მუსიკის არჩევა)

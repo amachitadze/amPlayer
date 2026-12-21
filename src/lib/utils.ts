@@ -79,6 +79,8 @@ export function setSafePlaybackState(isPlaying: boolean) {
   nativeSetPlaying(isPlaying);
 }
 
+const NATIVE_ACTIONS = ['play', 'pause', 'previoustrack', 'nexttrack', 'seekbackward', 'seekforward', 'stop'];
+
 export function setSafeMediaSession(options: {
   title?: string;
   artist?: string;
@@ -86,7 +88,22 @@ export function setSafeMediaSession(options: {
   artwork?: Array<{ src: string; sizes?: string; type?: string }>;
   handlers?: Partial<Record<MediaSessionAction, MediaSessionActionHandler | null>>;
 }) {
-  if (typeof window === 'undefined' || !('mediaSession' in navigator)) return;
+  if (typeof window === 'undefined') return;
+
+  // Android აპი (APK): შეტყობინება, ჩაკეტილი ეკრანი და ვიჯეტები ამ მონაცემებით/ღილაკებით მუშაობს
+  try {
+    const art = options.artwork?.[0]?.src;
+    const absArt = art ? new URL(art, window.location.href).href : '';
+    nativeUpdateMetadata(options.title || '', options.artist || '', options.album || '', absArt);
+  } catch { /* იგნორირება */ }
+  if (options.handlers) {
+    Object.entries(options.handlers).forEach(([action, handler]) => {
+      if (!NATIVE_ACTIONS.includes(action)) return;
+      registerNativeHandler(action, handler ? () => handler({ action } as MediaSessionActionDetails) : null);
+    });
+  }
+
+  if (!('mediaSession' in navigator)) return;
 
   try {
     if (typeof window.MediaMetadata === 'function') {
@@ -121,7 +138,9 @@ export function setSafeMediaSession(options: {
 }
 
 export function clearSafeMediaSessionHandlers(actions: MediaSessionAction[]) {
-  if (typeof window === 'undefined' || !('mediaSession' in navigator)) return;
+  if (typeof window === 'undefined') return;
+  actions.forEach((a) => registerNativeHandler(a, null));
+  if (!('mediaSession' in navigator)) return;
   actions.forEach((action) => {
     try {
       navigator.mediaSession.setActionHandler(action, null);

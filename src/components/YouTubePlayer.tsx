@@ -6,7 +6,8 @@ import { useStore,safeJsonStringify } from '../store/useStore';
 import {
 Play,Pause,SkipBack,SkipForward,Shuffle,
 Menu,Eye,EyeOff,Heart,ListMusic,ChevronDown,ChevronLeft,ChevronRight,X,Clock,Timer,Music,Trash2,Car,
-Search,Youtube,Volume2,VolumeX
+Search,Youtube,Volume2,VolumeX,
+  Plus,
 } from 'lucide-react';
 import { motion,AnimatePresence } from 'motion/react';
 import { VinylRecord,DEFAULT_VINYL_IMAGES } from './VinylRecord';
@@ -615,13 +616,22 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           </motion.div>
           <h2 className="text-2xl font-black text-[var(--text-main)] tracking-tight">{translations.common.appName}</h2>
           <p className="text-[var(--text-muted)] text-sm leading-relaxed">{currentPlaylistId === 'favorites' ? ((translations.common as any).emptyFavorites || 'Your favorites list is empty.') : translations.common.noPlaylists}</p>
-          <button
-            onClick={() => setAppMode('youtube_search')}
-            className="mt-4 px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center space-x-2 mx-auto min-h-[44px]"
-          >
-            <Search size={16} />
-            <span>{translations.youtubePlayer.searchAddYoutube}</span>
-          </button>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button
+              onClick={() => window.dispatchEvent(new Event('avma:add'))}
+              className="px-5 py-2.5 bg-[var(--text-main)] text-[var(--bg-main)] rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] active:scale-95"
+            >
+              <Plus size={16} />
+              <span>{translations.common.add}</span>
+            </button>
+            <button
+              onClick={() => setAppMode('youtube_search')}
+              className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] active:scale-95"
+            >
+              <Search size={16} />
+              <span>{translations.youtubePlayer.searchAddYoutube}</span>
+            </button>
+          </div>
         </div>
       </div>
     );
