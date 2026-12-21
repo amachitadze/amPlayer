@@ -1,7 +1,7 @@
 import { useState,useEffect,lazy,Suspense } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { MobileMenu } from './components/MobileMenu';
-import { ThumbArc } from './components/ThumbArc';
+import { MenuButton } from './components/MenuButton';
 import { Player } from './components/Player';
 import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
@@ -119,7 +119,7 @@ export default function App() {
         onOpenAdd={() => setIsAddOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
-      <ThumbArc onOpenMenu={() => setIsMenuOpen(true)} onOpenSettings={() => setIsSettingsOpen(true)} />
+      <MenuButton onOpenMenu={() => setIsMenuOpen(true)} />
       <Settings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       <ApkBanner />
       <NativeSync />
