@@ -470,7 +470,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         className="hidden"
       />
 
-      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[330px] sm:pb-[380px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
+      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[400px] sm:pb-[430px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
         {/* Mobile-Only Header (< md) */}
         <header className={ui.mobileHeader}>
           <button onClick={onOpenMenu} className={ui.headerBtn}><Menu size={24} /></button>
@@ -506,7 +506,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               style={{ background: `radial-gradient(circle at 50% 50%, ${accent.replace(')', ' / 0.5)')} 0%, transparent 66%)` }}
             />
             <VinylRecord 
-                  sizeClassName="w-[min(92vw,42vh)] h-[min(92vw,42vh)] sm:w-[520px] sm:h-[520px] lg:w-[640px] lg:h-[640px]"
+                  sizeClassName="w-[clamp(170px,min(88vw,calc(100vh_-_500px)),520px)] h-[clamp(170px,min(88vw,calc(100vh_-_500px)),520px)] sm:w-[520px] sm:h-[520px] lg:w-[640px] lg:h-[640px]"
               isPlaying={isPlaying} 
               isBuffering={false} 
               diskImage={localVinylDiskImage || DEFAULT_VINYL_IMAGES.localDiskImage}
