@@ -1,5 +1,7 @@
 import { useState,useEffect,lazy,Suspense } from 'react';
 import { Sidebar } from './components/Sidebar';
+import { MobileMenu } from './components/MobileMenu';
+import { ThumbArc } from './components/ThumbArc';
 import { Player } from './components/Player';
 import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
@@ -133,6 +135,15 @@ export default function App() {
         onOpenAdd={() => setIsAddOpen(true)} 
         onOpenSettings={() => setIsSettingsOpen(true)} 
       />
+
+      {/* ტელეფონზე: კრეიტის უჯრა + ცერის რკალი */}
+      <MobileMenu
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        onOpenAdd={() => setIsAddOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+      />
+      <ThumbArc onOpenMenu={() => setIsMenuOpen(true)} onOpenSettings={() => setIsSettingsOpen(true)} />
 
       {/* მთავარი კონტენტი: ფლეიერი */}
       <main className="flex-1 flex flex-col relative overflow-hidden">
