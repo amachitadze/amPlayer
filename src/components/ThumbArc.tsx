@@ -7,7 +7,7 @@ import { SleepSheet } from './SleepSheet';
 
 const KEY = 'avma_arc_pos';
 const SIZE = 56;
-const TAB = 12; // ეკრანის კიდესა და დისკს შორის ტალღოვანი ხაზების ადგილი
+const W = 44; // კაფსულის სიგანე: ხაზები ეკრანის კიდესა და კაფსულის კიდეს შუაშია
 const R = 92;
 const HOLD_MS = 380;
 
@@ -51,7 +51,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
   const isPlayer = appMode === 'youtube' || appMode === 'local';
   const isRight = pos.side === 'right';
   // დოკის მდგომარეობა: ნახევარი ეკრანის გარეთ; გახსნისას — მთლიანად შიგნით
-  const dockX = isRight ? vw - SIZE - TAB : TAB;
+  const dockX = isRight ? vw - W : 0;
   const openX = dockX;
   const x = drag ? drag.x : open ? openX : dockX;
   const y = drag ? drag.y : pos.y;
@@ -75,7 +75,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
       return;
     }
     setDrag({
-      x: Math.min(window.innerWidth - SIZE, Math.max(0, s.ox + (e.clientX - s.sx))),
+      x: Math.min(window.innerWidth - W, Math.max(0, s.ox + (e.clientX - s.sx))),
       y: clampY(s.oy + (e.clientY - s.sy)),
     });
   };
@@ -85,7 +85,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
     if (s.grabbed && drag) {
       s.grabbed = false;
       setGrab(false);
-      const next: Pos = { side: drag.x + SIZE / 2 > window.innerWidth / 2 ? 'right' : 'left', y: clampY(drag.y) };
+      const next: Pos = { side: drag.x + W / 2 > window.innerWidth / 2 ? 'right' : 'left', y: clampY(drag.y) };
       setPos(next);
       setDrag(null);
       localStorage.setItem(KEY, JSON.stringify(next));
@@ -115,7 +115,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
       <div
         className="fixed z-[56] lg:hidden"
         style={{
-          left: 0, top: 0, width: SIZE, height: SIZE,
+          left: 0, top: 0, width: W, height: SIZE,
           transform: `translate(${x}px, ${y}px)`,
           transition: grab ? 'none' : 'transform 260ms cubic-bezier(.2,.9,.3,1.1)',
           touchAction: 'none',
@@ -139,7 +139,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
                 onPointerLeave={it.hold ? () => clearTimeout(moonTimer.current) : undefined}
                 onContextMenu={(e) => e.preventDefault()}
                 className={`absolute w-11 h-11 rounded-full flex items-center justify-center shadow-lg active:scale-90 backdrop-blur-xl border ${it.on ? 'bg-[var(--text-main)] text-[var(--surface)] border-transparent' : 'bg-[var(--surface)]/85 text-[var(--text-main)] border-[var(--border-color)]'}`}
-                style={{ left: (SIZE - 44) / 2, top: (SIZE - 44) / 2 }}
+                style={{ left: (W - 44) / 2, top: (SIZE - 44) / 2 }}
               >
                 {it.icon}
               </motion.button>
@@ -157,8 +157,8 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
           className="absolute top-0 select-none bg-[#32353F] border-2 border-[#FFC93C]/70 text-[#FFC93C] shadow-[0_6px_20px_rgba(0,0,0,0.3)]"
           style={{
             height: SIZE,
-            width: grab ? SIZE : SIZE + TAB,
-            left: grab ? 0 : isRight ? 0 : -TAB,
+            width: grab ? SIZE : W,
+            left: grab ? (isRight ? W - SIZE : 0) : 0,
             borderRadius: grab ? SIZE / 2 : isRight ? `${SIZE / 2}px 0 0 ${SIZE / 2}px` : `0 ${SIZE / 2}px ${SIZE / 2}px 0`,
             borderRight: !grab && isRight ? 'none' : undefined,
             borderLeft: !grab && !isRight ? 'none' : undefined,
@@ -167,12 +167,12 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
             transition: 'transform 200ms, width 200ms, left 200ms, border-radius 200ms',
           }}
         >
-          {!open && !grab && <span aria-hidden className="absolute top-[-2px] w-[56px] h-[56px] rounded-full border-2 border-[#FFC93C] motion-safe:animate-ping opacity-40 pointer-events-none" style={{ animationDuration: '2.4s', [isRight ? 'left' : 'right']: -2 }} />}
-          <span className="absolute inset-y-0 flex items-center justify-center" style={{ width: SIZE - 4, [isRight ? 'left' : 'right']: 0 }}>
+          {!open && !grab && <span aria-hidden className="absolute -inset-[2px] border-2 border-[#FFC93C] motion-safe:animate-ping opacity-40 pointer-events-none" style={{ animationDuration: '2.4s', borderRadius: isRight ? `${SIZE / 2}px 0 0 ${SIZE / 2}px` : `0 ${SIZE / 2}px ${SIZE / 2}px 0` }} />}
+          <span className="absolute inset-0 flex items-center justify-center">
             {open ? <X size={22} /> : (
               <span className="flex flex-col items-center gap-[5px]">
                 {[0, 1, 2].map((i) => (
-                  <span key={i} className="block h-[3px] w-[22px] rounded-full bg-[#FFC93C] motion-safe:animate-[avma-wave_1.6s_ease-in-out_infinite]" style={{ animationDelay: `${i * 0.18}s` }} />
+                  <span key={i} className="block h-[3px] w-[22px] rounded-full bg-[#FFC93C] motion-safe:animate-[avma-wave_1.6s_ease-in-out_infinite]" style={{ animationDelay: `${(2 - i) * 0.18}s` }} />
                 ))}
               </span>
             )}
