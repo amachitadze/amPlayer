@@ -70,7 +70,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
   };
 
   const handleExport = () => {
-    exportData(buildBackup(), 'avma-backup');
+    exportData(buildBackup(), 'AvMa Player');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
