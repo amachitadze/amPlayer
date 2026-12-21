@@ -52,6 +52,12 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   const remainingTime = useSleepCountdown(sleepTimerEndTime);
 
   const translations = useT();
+  const [queueSearch, setQueueSearch] = useState(false);
+  useEffect(() => {
+    const h = () => { setQueueSearch(true); setShowQueue(true); };
+    window.addEventListener('avma:local-search', h);
+    return () => window.removeEventListener('avma:local-search', h);
+  }, []);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const [volume, setVolume] = useState(100);
@@ -974,7 +980,8 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       <AnimatePresence>
         <QueueSheet
           open={showQueue}
-          onClose={() => setShowQueue(false)}
+          startSearching={queueSearch}
+          onClose={() => { setShowQueue(false); setQueueSearch(false); }}
           title={localPlaylists.find((p) => p.id === currentPlaylistId)?.title || translations.localPlayer.folder2}
           playlistKey={currentPlaylistId || 'local'}
           items={playlistItems.map((id, i) => ({ id, title: trackTitlesMap[id] || fmt(translations.common.songNumber, { v1: i + 1 }) }))}

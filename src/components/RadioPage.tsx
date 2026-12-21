@@ -625,7 +625,15 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         }
       >
         {source === 'world' && (
-          <MenuSection open={menuSection === 'genres'} onToggle={() => setMenuSection('genres')} icon={<Tag2 size={16} />} title={translations.worldRadio.radioGenres} count={WORLD_GENRES.length}>
+          <div className="flex gap-1 p-1 rounded-xl bg-[var(--bg-main)] mb-3" role="tablist">
+            {([['genres', translations.worldRadio.radioGenres, WORLD_GENRES.length], ['stations', translations.common.radioStations, sortedStations.length]] as const).map(([id, label, n]) => (
+              <button key={id} role="tab" aria-selected={menuSection === id} onClick={() => setMenuSection(id)} className={`flex-1 h-10 rounded-lg text-[13px] font-bold flex items-center justify-center gap-1.5 transition-colors ${menuSection === id ? 'bg-[var(--surface)] text-[var(--text-main)] shadow-sm' : 'text-[var(--text-muted)]'}`}>
+                <span className="truncate">{label}</span><span className="text-[11px] tabular-nums opacity-60">{n}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {source === 'world' && menuSection === 'genres' ? (
             <div className="flex flex-col gap-1">
               {WORLD_GENRES.map((g) => {
                 const isSelected = selectedGenre === g.id;
@@ -643,9 +651,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                 );
               })}
             </div>
-          </MenuSection>
-        )}
-        <MenuSection open={source !== 'world' || menuSection === 'stations'} onToggle={() => setMenuSection('stations')} icon={<SourceIcon size={16} />} title={translations.common.radioStations} count={sortedStations.length}>
+        ) : (
           <div className="flex flex-col gap-1">
             {sortedStations.map((station) => {
               const isCurrent = currentStation?.id === station.id;
@@ -666,7 +672,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
               );
             })}
           </div>
-        </MenuSection>
+        )}
       </MobileMenu>
 
       {/* Audio Engine element */}

@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
-import { ChevronDown, Edit2, FolderHeart, Heart, Mic, Moon, Plus, Radio, Search, Settings as SettingsIcon, Trash2, Youtube } from 'lucide-react';
+import { Car, ChevronDown, Edit2, FolderHeart, Heart, Mic, Moon, Plus, Radio, Search, Settings as SettingsIcon, Trash2, Youtube } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useT } from '../locales';
 import { entryMode } from '../lib/constants';
@@ -45,7 +45,7 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
   const drag = useDragControls();
   const {
     appMode, setAppMode, playlists, localPlaylists, youtubePlaylistId, localPlaylistId, setCurrentPlaylist,
-    removePlaylist, removeLocalPlaylist, renamePlaylist, renameLocalPlaylist, sleepTimerEndTime, setSleepTimer,
+    removePlaylist, removeLocalPlaylist, renamePlaylist, renameLocalPlaylist, sleepTimerEndTime, setSleepTimer, setCarModeOpen,
   } = useStore();
   const isLocal = appMode === 'local';
   const isPlayer = appMode === 'youtube' || appMode === 'local';
@@ -106,19 +106,19 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
             dragElastic={{ top: 0, bottom: 0.7 }}
             onDragEnd={(_, info) => { if (info.offset.y > 110 || info.velocity.y > 600) onClose(); }}
             className={`absolute inset-x-0 bottom-0 max-w-[560px] mx-auto ${fill ? 'h-[90%]' : 'max-h-[90%]'} flex flex-col rounded-t-2xl bg-[var(--surface)] shadow-[0_-20px_50px_rgba(0,0,0,0.25)]`}
-            style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+            style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
           >
             <div onPointerDown={(e) => drag.start(e)} className="touch-none select-none cursor-grab pt-2.5 pb-3">
               <div className="mx-auto h-1.5 w-11 rounded-full bg-[var(--border-color)]" />
             </div>
 
-            <div className="px-4 pb-4 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
+            <div className="px-4 pb-3 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain">
               {/* ძიება */}
               {search ?? (
-              <button onClick={() => go(() => setAppMode('youtube_search'))} className="w-full h-12 rounded-xl bg-[var(--bg-main)] flex items-center gap-3 px-3.5 text-[var(--text-muted)] active:scale-[0.98] transition-transform">
+              <button onClick={() => go(() => { if (isLocal) setTimeout(() => window.dispatchEvent(new Event('avma:local-search')), 250); else setAppMode('youtube_search'); })} className="w-full h-12 rounded-xl bg-[var(--bg-main)] flex items-center gap-3 px-3.5 text-[var(--text-muted)] active:scale-[0.98] transition-transform">
                 <Search size={19} className="shrink-0" />
-                <span className="flex-1 text-left text-sm font-semibold truncate">{tr.common.youtubeSearch}</span>
-                <Youtube size={22} className="text-red-500 shrink-0" />
+                <span className="flex-1 text-left text-sm font-semibold truncate">{isLocal ? tr.common.filterTracks : tr.common.youtubeSearch}</span>
+                {isLocal ? <FolderHeart size={22} className="shrink-0" /> : <Youtube size={22} className="text-red-500 shrink-0" />}
               </button>
               )}
 
@@ -183,17 +183,18 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
             </div>
             <div className="px-4 shrink-0">
               {/* ქვედა ხატულები */}
-              <div className="flex items-center justify-around border-t border-[var(--border-color)] pt-3">
-                {isPlayer && <button onClick={() => go(() => { if (isLocal) setAppMode('youtube'); setCurrentPlaylist('favorites'); })} aria-label={tr.common.favorites} className="w-14 h-12 rounded-xl flex items-center justify-center text-[var(--text-muted)] active:scale-90 transition-transform"><Heart size={22} /></button>}
+              <div className="flex items-center justify-around border-t border-[var(--border-color)] pt-1.5">
+                <button onClick={() => go(() => setCarModeOpen(true))} aria-label={tr.common.carMode} className="w-14 h-11 rounded-xl flex items-center justify-center text-[var(--text-muted)] active:scale-90 transition-transform"><Car size={22} /></button>
+                {isPlayer && <button onClick={() => go(() => { if (isLocal) setAppMode('youtube'); setCurrentPlaylist('favorites'); })} aria-label={tr.common.favorites} className="w-14 h-11 rounded-xl flex items-center justify-center text-[var(--text-muted)] active:scale-90 transition-transform"><Heart size={22} /></button>}
                 <button
                   onClick={() => setSleepOpen(true)}
                   aria-label={tr.common.sleepTimer}
                   aria-pressed={!!sleepTimerEndTime}
-                  className={`h-12 px-4 rounded-xl flex items-center justify-center gap-1.5 active:scale-90 transition-transform ${sleepTimerEndTime ? 'bg-[var(--text-main)] text-[var(--surface)]' : 'text-[var(--text-muted)]'}`}
+                  className={`h-11 px-4 rounded-xl flex items-center justify-center gap-1.5 active:scale-90 transition-transform ${sleepTimerEndTime ? 'bg-[var(--text-main)] text-[var(--surface)]' : 'text-[var(--text-muted)]'}`}
                 >
                   <Moon size={22} />{remaining && <span className="text-xs font-bold tabular-nums">{remaining}</span>}
                 </button>
-                <button onClick={() => go(onOpenSettings)} aria-label={tr.common.settings} className="w-14 h-12 rounded-xl flex items-center justify-center text-[var(--text-muted)] active:scale-90 transition-transform"><SettingsIcon size={22} /></button>
+                <button onClick={() => go(onOpenSettings)} aria-label={tr.common.settings} className="w-14 h-11 rounded-xl flex items-center justify-center text-[var(--text-muted)] active:scale-90 transition-transform"><SettingsIcon size={22} /></button>
               </div>
             </div>
           </motion.div>

@@ -25,6 +25,8 @@ interface Props {
   onTogglePlay: () => void;
   onRemove?: (index: number) => void;
   onAdd?: () => void;
+  /** გახსნისას ძიება უკვე ჩართულია */
+  startSearching?: boolean;
   labels: { filter: string; empty: string; remove: string; close: string; add?: string };
 }
 
@@ -45,7 +47,7 @@ export function QueueSheet(p: Props) {
   useEffect(() => {
     if (!p.open) return;
     setQ('');
-    setSearching(false);
+    setSearching(!!p.startSearching);
     setShown(Math.max(PAGE, p.currentIndex + 10));
     const t = setTimeout(() => {
       listRef.current?.querySelector<HTMLElement>('[data-current="true"]')?.scrollIntoView({ block: 'center' });
