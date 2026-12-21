@@ -8,7 +8,7 @@ import { SleepSheet } from './SleepSheet';
 const KEY = 'avma_arc_pos';
 const SIZE = 56;
 const W = 44; // კაფსულის სიგანე: ხაზები ეკრანის კიდესა და კაფსულის კიდეს შუაშია
-const R = 86; // ღილაკების რადიუსი კიდიდან
+const R = 92; // ღილაკების რადიუსი კიდიდან
 const BAND = 126; // ტალღოვანი რკალის რადიუსი
 const HOLD_MS = 380;
 
@@ -104,11 +104,11 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
     { k: 'sleep', icon: <Moon size={20} />, label: tr.common.sleepTimer, run: () => { if (moonLong.current) { moonLong.current = false; return; } setSleepTimer(sleepTimerEndTime ? null : 30); }, keep: true, on: !!sleepTimerEndTime, hold: true },
     { k: 'set', icon: <SettingsIcon size={20} />, label: tr.common.settings, run: onOpenSettings },
   ] as Array<{ k: string; icon: ReactNode; label: string; run: () => void; keep?: boolean; on?: boolean; hold?: boolean }>;
-  const span = items.length > 4 ? 84 : 72;
+  const span = items.length > 4 ? 66 : 54; // ღილაკები სრულად ჩანდეს და ეკრანის კიდეს არ მოუჭრას
   const angles = items.map((_, i) => (items.length === 1 ? 0 : -span + (2 * span * i) / (items.length - 1)));
 
   // ტალღოვანი რკალი: ნახევარწრე ტალღოვანი შიდა კიდით (ლოკალური კოორდინატები: კიდე x = BAND+4 მარჯვნივ / 0 მარცხნივ)
-  const { bandPath, bandEdge } = (() => {
+  const { bandPath, bandEdge, linkPath } = (() => {
     const pts: Array<[number, number]> = [];
     const edgeX = isRight ? BAND + 4 : 0;
     const dir = isRight ? -1 : 1;
@@ -119,7 +119,24 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
     }
     const edge = 'M' + pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L');
     const fill = edge + ' L' + edgeX + ',' + pts[pts.length - 1][1].toFixed(1) + ' L' + edgeX + ',' + pts[0][1].toFixed(1) + ' Z';
-    return { bandPath: fill, bandEdge: edge };
+    // ღილაკების შემაერთებელი ტალღოვანი ხაზი (ცენტრებზე გადის)
+    const left = isRight ? W - BAND - 4 : 0;
+    const top = SIZE / 2 - BAND;
+    const ctr = angles.map((deg) => {
+      const a = (deg * Math.PI) / 180;
+      return [(isRight ? W - Math.cos(a) * R : Math.cos(a) * R) - left, SIZE / 2 + Math.sin(a) * R - top] as [number, number];
+    });
+    let link = '';
+    ctr.forEach((p, i) => {
+      if (i === 0) { link = 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1); return; }
+      const q = ctr[i - 1];
+      const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+      const dx = p[0] - q[0], dy = p[1] - q[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const k = (i % 2 ? 1 : -1) * 11;
+      link += ' Q' + (mx - (dy / len) * k).toFixed(1) + ',' + (my + (dx / len) * k).toFixed(1) + ' ' + p[0].toFixed(1) + ',' + p[1].toFixed(1);
+    });
+    return { bandPath: fill, bandEdge: edge, linkPath: link };
   })();
 
   return (
@@ -158,6 +175,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
             >
               <path d={bandPath} fill="#32353F" />
               <path d={bandEdge} fill="none" stroke="#FFC93C" strokeWidth="2" strokeLinecap="round" />
+              <path d={linkPath} fill="none" stroke="#FFC93C" strokeOpacity="0.9" strokeWidth="2.5" strokeLinecap="round" />
             </motion.svg>
           )}
         </AnimatePresence>
@@ -179,8 +197,8 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
                 onPointerUp={it.hold ? () => clearTimeout(moonTimer.current) : undefined}
                 onPointerLeave={it.hold ? () => clearTimeout(moonTimer.current) : undefined}
                 onContextMenu={(e) => e.preventDefault()}
-                className={`absolute w-11 h-11 rounded-full flex items-center justify-center shadow-md active:scale-90 border-2 ${it.on ? 'bg-white text-[#32353F] border-[#FFC93C]' : 'bg-[#FFC93C] text-[#32353F] border-transparent'}`}
-                style={{ left: (W - 44) / 2, top: (SIZE - 44) / 2 }}
+                className={`absolute w-10 h-10 rounded-full flex items-center justify-center shadow-md active:scale-90 border ${it.on ? 'bg-white text-[#32353F] border-[#FFC93C]' : 'bg-[#FFC93C] text-[#32353F] border-white'}`}
+                style={{ left: (W - 40) / 2, top: (SIZE - 40) / 2 }}
               >
                 {it.icon}
               </motion.button>
