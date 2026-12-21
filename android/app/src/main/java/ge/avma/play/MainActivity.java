@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE); // პოდკასტების http:// აუდიო ფაილებისთვის
         s.setSupportMultipleWindows(false);
         // "; wv" მარკერის მოხსნა: YouTube ჩაშენებულ ფლეერს ჩვეულებრივ Chrome-ად ხედავს
         String ua = s.getUserAgentString().replace("; wv", "");

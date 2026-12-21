@@ -198,8 +198,11 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
 
     // Standard RSS Audio episode
     if (!audio) return;
-    if (audio.src !== currentEpisode.audioUrl) {
-      audio.src = currentEpisode.audioUrl;
+    // http:// აუდიოს HTTPS გვერდი/WebView ბლოკავს (mixed content) — ჯერ https-ით ვცდით
+    const wantedSrc = currentEpisode.audioUrl.replace(/^http:\/\//i, 'https://');
+    if (audio.src !== wantedSrc && audio.src !== currentEpisode.audioUrl) {
+      audio.dataset.triedHttp = '';
+      audio.src = wantedSrc;
       audio.playbackRate = playbackRate;
       const savedProgress = playbackProgress[currentEpisode.id] || 0;
       audio.currentTime = savedProgress;
@@ -676,9 +679,17 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
           // YouTube ეპიზოდზე audio ელემენტი ცარიელია — მისი "შეცდომა" ყალბია
           const el = e.currentTarget;
           if (!el.getAttribute('src') || currentEpisode?.youtubeVideoId || currentEpisode?.sourceType === 'youtube') return;
-          console.warn('Audio playback error:', e);
+          // https-ით არ ჩაირთო — ორიგინალ http მისამართს ვცდილობთ ერთხელ
+          const orig = currentEpisode?.audioUrl || '';
+          if (/^http:\/\//i.test(orig) && el.src.startsWith('https://') && !el.dataset.triedHttp) {
+            el.dataset.triedHttp = '1';
+            el.src = orig;
+            el.play().catch(() => {});
+            return;
+          }
+          console.warn('Audio playback error:', e, el.error?.code, el.error?.message);
           setIsBuffering(false);
-          setPlaybackError(getTranslations().podcast.couldNotPlay);
+          setPlaybackError(`${getTranslations().podcast.couldNotPlay}${el.error?.code ? ` (${el.error.code})` : ''}`);
         }}
       />
 
