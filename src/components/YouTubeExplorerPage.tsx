@@ -211,7 +211,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
           {/* Back button */}
           <button
             onClick={onBack}
-            className="w-10 h-10 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--card-hover)] text-[var(--text-main)] flex items-center justify-center transition-colors shrink-0"
+            className="w-11 h-11 rounded-xl bg-[var(--bg-main)] active:scale-95 text-[var(--text-main)] flex items-center justify-center transition-transform shrink-0"
             title={tr.youtubeExplorer.backStartPage}
           >
             <ArrowLeft size={20} />
@@ -231,7 +231,8 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={tr.youtubeExplorer.searchMusicPodcasts}
-                className="w-full h-11 pl-11 pr-11 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-[var(--text-main)] text-sm focus:outline-none focus:border-red-500 transition-colors placeholder:text-[var(--text-muted)] placeholder:text-xs sm:placeholder:text-sm"
+                enterKeyHint="search"
+                className="w-full h-11 pl-11 pr-11 rounded-xl bg-[var(--bg-main)] text-[var(--text-main)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/20 transition-all placeholder:text-[var(--text-muted)] placeholder:text-xs sm:placeholder:text-sm"
               />
               <div className="absolute left-3.5 text-[var(--text-muted)]">
                 <Search size={18} />
@@ -248,17 +249,10 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
             </div>
           </form>
 
-          {/* Submit Search Button */}
-          <button
-            onClick={() => handleSearch()}
-            className="h-11 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center space-x-1.5 shrink-0 transition-colors shadow-sm"
-          >
-            <span>{tr.common.search}</span>
-          </button>
         </div>
 
-        {/* Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pt-2.5 pb-0.5 no-scrollbar max-w-4xl mx-auto w-full">
+        {/* ფილტრები */}
+        <div className="flex gap-1 p-1 mt-2.5 rounded-xl bg-[var(--bg-main)] max-w-4xl mx-auto w-full" role="tablist">
           {[
             { id: 'all', label: tr.youtubeExplorer.all },
             { id: 'video', label: tr.youtubeExplorer.musicVideo },
@@ -267,12 +261,10 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
           ].map((f) => (
             <button
               key={f.id}
+              role="tab"
+              aria-selected={activeFilter === f.id}
               onClick={() => handleFilterClick(f.id as any)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
-                activeFilter === f.id
-                  ? 'bg-[var(--text-main)] text-[var(--surface)]'
-                  : 'bg-[var(--bg-main)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--card-hover)] border border-[var(--border-color)]'
-              }`}
+              className={`flex-1 h-9 px-1 rounded-lg text-[12px] font-bold truncate transition-colors ${activeFilter === f.id ? 'bg-[var(--surface)] text-[var(--text-main)] shadow-sm' : 'text-[var(--text-muted)]'}`}
             >
               {f.label}
             </button>
@@ -282,32 +274,23 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
 
       {/* 2. MAIN SCROLLABLE CONTENT FEED */}
       <main className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 pb-28 max-w-4xl mx-auto w-full">
-        {/* ახლახან ნაძებნი */}
-        {recent.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
-            {recent.map((q) => (
-              <button
-                key={q}
-                onClick={() => { setSearchQuery(q); handleSearch(q); }}
-                className="h-9 px-3 rounded-xl text-[12px] font-semibold bg-[var(--bg-main)] text-[var(--text-main)] shrink-0 inline-flex items-center gap-1.5 active:scale-95 transition-transform"
-              >
-                <History size={14} className="text-[var(--text-muted)]" />
-                <span className="max-w-[140px] truncate">{q}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Quick Suggestion Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-2 no-scrollbar">
+        {/* ახლახან ნაძებნი + შემოთავაზებები: ერთი რიგი */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-3 no-scrollbar">
+          {recent.map((q) => (
+            <button
+              key={'r' + q}
+              onClick={() => { setSearchQuery(q); handleSearch(q); }}
+              className="h-9 px-3 rounded-xl text-[12px] font-semibold bg-[var(--bg-main)] text-[var(--text-main)] shrink-0 inline-flex items-center gap-1.5 active:scale-95 transition-transform"
+            >
+              <History size={14} className="text-[var(--text-muted)]" />
+              <span className="max-w-[140px] truncate">{q}</span>
+            </button>
+          ))}
           {quickPills.map((pill, i) => (
             <button
-              key={i}
-              onClick={() => {
-                setSearchQuery(pill.query);
-                handleSearch(pill.query);
-              }}
-              className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[var(--surface)] border border-[var(--border-color)] hover:border-red-500/50 text-[var(--text-main)] hover:text-red-500 shrink-0 transition-all active:scale-95"
+              key={'p' + i}
+              onClick={() => { setSearchQuery(pill.query); handleSearch(pill.query); }}
+              className="h-9 px-3 rounded-xl text-[12px] font-semibold bg-[var(--surface)] border border-[var(--border-color)] text-[var(--text-muted)] shrink-0 active:scale-95 transition-transform"
             >
               {pill.label}
             </button>
@@ -378,23 +361,23 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
             {/* Back to search results button */}
             <button
               onClick={() => setSelectedChannel(null)}
-              className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] hover:text-red-500 transition-colors py-2 px-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] shadow-xs"
+              className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] transition-colors h-10 px-3.5 rounded-xl bg-[var(--bg-main)] shadow-xs"
             >
               <ArrowLeft size={15} />
               <span>{tr.youtubeExplorer.backAllResults}</span>
             </button>
 
             {/* Channel Banner Card */}
-            <div className="p-4 sm:p-5 rounded-xl bg-[var(--surface)] border border-orange-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+            <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
               <div className="flex items-center space-x-3.5 min-w-0">
                 {selectedChannel.thumbnail ? (
                   <img
                     src={selectedChannel.thumbnail}
                     alt={selectedChannel.title}
-                    className="w-16 h-16 rounded-full object-cover shrink-0 border-2 border-orange-500/40 shadow-sm"
+                    className="w-14 h-14 rounded-full object-cover shrink-0"
                   />
                 ) : (
-                  <div className="w-16 h-16 rounded-full bg-orange-500/10 text-orange-500 flex items-center justify-center shrink-0">
+                  <div className="w-14 h-14 rounded-full bg-[var(--bg-main)] text-[var(--text-muted)] flex items-center justify-center shrink-0">
                     <Rss size={28} />
                   </div>
                 )}
@@ -403,7 +386,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                     <h3 className="text-base sm:text-lg font-bold text-[var(--text-main)] truncate">
                       {selectedChannel.title}
                     </h3>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-600 font-bold uppercase">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-main)] text-[var(--text-muted)] font-bold">
                       {tr.youtubeExplorer.channel}
                     </span>
                   </div>
@@ -416,7 +399,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
               <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                 <button
                   onClick={() => handleOpenAddModal(selectedChannel)}
-                  className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-md transition-all active:scale-95"
+                  className="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-[var(--text-main)] text-[var(--surface)] font-bold text-xs flex items-center justify-center space-x-1.5 transition-transform active:scale-95"
                 >
                   <Plus size={16} strokeWidth={2.5} />
                   <span>{tr.youtubeExplorer.importPodcast}</span>
@@ -426,7 +409,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                     href={selectedChannel.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl bg-[var(--bg-main)] hover:bg-[var(--border-color)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-red-500 transition-colors flex items-center justify-center"
+                    className="w-11 h-11 rounded-xl bg-[var(--bg-main)] text-[var(--text-muted)] hover:text-red-500 transition-colors flex items-center justify-center"
                     title={tr.youtubeExplorer.openYoutube}
                   >
                     <ExternalLink size={16} />
@@ -492,7 +475,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
         {!selectedChannel && !isLoading && results.length > 0 && (
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-1">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-[12px] font-bold text-[var(--text-muted)]">
                 {fmt(tr.youtubeExplorer.results, { count: results.length })}
               </span>
             </div>
@@ -516,7 +499,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                   return (
                     <div
                       key={item.id}
-                      className="col-span-1 sm:col-span-2 p-3.5 sm:p-4 rounded-xl bg-orange-500/[0.04] border border-orange-500/20 hover:border-orange-500/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
+                      className="col-span-1 sm:col-span-2 p-3 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
                     >
                       <div
                         onClick={() => handleOpenChannel(item)}
@@ -527,19 +510,19 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                           <img
                             src={item.thumbnail}
                             alt={item.title}
-                            className="w-12 h-12 rounded-full object-cover shrink-0 border border-orange-500/30 group-hover:scale-105 transition-transform"
+                            className="w-12 h-12 rounded-full object-cover shrink-0"
                           />
                         ) : (
-                          <div className="w-12 h-12 rounded-full bg-orange-500/10 text-orange-500 flex items-center justify-center shrink-0">
+                          <div className="w-12 h-12 rounded-full bg-[var(--bg-main)] text-[var(--text-muted)] flex items-center justify-center shrink-0">
                             <Rss size={22} />
                           </div>
                         )}
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-bold text-[var(--text-main)] truncate group-hover:text-orange-600 transition-colors">
+                            <h4 className="text-sm font-bold text-[var(--text-main)] truncate">
                               {item.title}
                             </h4>
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-500 font-bold uppercase shrink-0">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-main)] text-[var(--text-muted)] font-bold shrink-0">
                               {getTranslations().youtubeExplorer.channelPodcast}
                             </span>
                           </div>
@@ -552,7 +535,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           onClick={() => handleOpenChannel(item)}
-                          className="px-3.5 py-2 rounded-xl bg-red-600/10 hover:bg-red-600 text-red-600 hover:text-white font-bold text-xs flex items-center space-x-1.5 border border-red-500/20 transition-all active:scale-95"
+                          className="h-11 px-3.5 rounded-xl bg-[var(--bg-main)] text-[var(--text-main)] font-bold text-xs flex items-center space-x-1.5 transition-all active:scale-95"
                           title={getTranslations().youtubeExplorer.browseChannelVideos}
                         >
                           <Play size={13} className="fill-current" />
@@ -560,7 +543,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                         </button>
                         <button
                           onClick={() => handleOpenAddModal(item)}
-                          className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all active:scale-95"
+                          className="h-11 px-3.5 rounded-xl bg-[var(--text-main)] text-[var(--surface)] font-bold text-xs flex items-center space-x-1.5 transition-transform active:scale-95"
                           title={getTranslations().youtubeExplorer.importPodcast}
                         >
                           <Plus size={15} strokeWidth={2.5} />
@@ -576,10 +559,10 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
                   return (
                     <div
                       key={item.id}
-                      className="p-3.5 rounded-xl bg-blue-500/[0.04] border border-blue-500/20 flex items-center justify-between gap-3"
+                      className="p-3 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center space-x-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
+                        <div className="w-11 h-11 rounded-xl bg-[var(--bg-main)] text-[var(--text-muted)] flex items-center justify-center shrink-0">
                           <ListMusic size={20} />
                         </div>
                         <div className="min-w-0">
@@ -594,7 +577,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
 
                       <button
                         onClick={() => handleOpenAddModal(item)}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center space-x-1.5 shrink-0 shadow-md transition-all active:scale-95"
+                        className="h-11 px-3.5 rounded-xl bg-[var(--text-main)] text-[var(--surface)] font-bold text-xs flex items-center space-x-1.5 shrink-0 transition-transform active:scale-95"
                       >
                         <Plus size={14} strokeWidth={2.5} />
                         <span>{getTranslations().common.add}</span>
@@ -619,7 +602,7 @@ export const YouTubeExplorerPage: React.FC<YouTubeExplorerPageProps> = ({ onBack
       </main>
 
       {/* 3. FLOATING SEMI-TRANSPARENT BOTTOM BAR (მობილური ეკრანის ქვედა ნაწილში სადათ და ნაწილობრივ გამჭირვალე ფონზე) */}
-      <footer className="fixed bottom-0 left-0 right-0 z-40 p-3 sm:p-4 bg-[var(--surface)]/90 backdrop-blur-xl border-t border-[var(--border-color)] flex flex-col items-center justify-center" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+      <footer className="fixed bottom-0 left-0 right-0 z-40 p-3 sm:p-4 bg-linear-to-t from-[var(--surface)] from-60% to-transparent flex flex-col items-center justify-center" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
         {playingVideoId && (
           <div className="mb-2 text-center truncate max-w-sm px-2">
             <span className="text-[11px] text-[var(--text-muted)] font-medium">
