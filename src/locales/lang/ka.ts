@@ -332,6 +332,7 @@ export const ka = {
     apkHint: 'ქეშის გარეშე, ფონზე დაკვრით',
     apkUpToDate: 'ბოლო ვერსიაა',
     apkNew: 'ახალი ვერსია {v}',
+    importNothing: 'ფაილში მონაცემები ვერ მოიძებნა',
     installSection: 'დაყენება',
     author: 'ავტორი',
     version: 'ვერსია',

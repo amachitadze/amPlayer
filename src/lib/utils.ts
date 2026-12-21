@@ -18,11 +18,11 @@ export function extractVideoId(url: string): string | null {
 /**
  * მონაცემების ექსპორტი JSON ფაილად თარიღით
  */
-export function exportData(data: any, prefix: string = 'avma-backup') {
+export function exportData(data: any, prefix: string = 'AvMa Player') {
   const now = new Date();
   const dateStr = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
   const timeStr = `${now.getHours().toString().padStart(2, '0')}-${now.getMinutes().toString().padStart(2, '0')}`;
-  const filename = `${prefix}-${dateStr}_${timeStr}.json`;
+  const filename = `${prefix} ${dateStr}.json`;
   
   let jsonString = '{}';
   try {
