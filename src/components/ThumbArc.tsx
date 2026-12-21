@@ -112,7 +112,7 @@ export function ThumbArc({ onOpenMenu, onOpenSettings }: Props) {
     const pts: Array<[number, number]> = [];
     const edgeX = isRight ? BAND + 4 : 0;
     const dir = isRight ? -1 : 1;
-    for (let t = -86; t <= 86; t += 3) {
+    for (let t = -90; t <= 90; t += 3) {
       const a = (t * Math.PI) / 180;
       const r = BAND - 7 + 6 * Math.sin((t * 5 * Math.PI) / 180);
       pts.push([edgeX + dir * r * Math.cos(a), BAND + r * Math.sin(a)]);
