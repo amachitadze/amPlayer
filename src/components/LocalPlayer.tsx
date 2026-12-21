@@ -10,6 +10,9 @@ FolderHeart,Clock,Timer,Car,UploadCloud,FolderPlus,Plus,Volume2,VolumeX
 import { motion,AnimatePresence } from 'motion/react';
 import { get,set as idbSet } from 'idb-keyval';
 import { VinylRecord,DEFAULT_VINYL_IMAGES } from './VinylRecord';
+import { CrateRow,swipeHandlers } from './CrateRow';
+import { QueueSheet } from './QueueSheet';
+import { sleeveColor } from '../lib/coverColor';
 import { CarMode } from './CarMode';
 import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
 import { useT,getTranslations,fmt } from '../locales';
@@ -146,6 +149,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   }, [currentPlaylistId, localPlaylists]);
 
   const currentVideoId = playlistItems[currentIndex] || null;
+  const accent = sleeveColor(currentVideoId || 'local');
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
 
   const togglePlay = () => {
@@ -467,7 +471,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         className="hidden"
       />
 
-      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[260px] sm:pb-[310px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
+      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[400px] sm:pb-[430px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
         {/* Mobile-Only Header (< md) */}
         <header className={ui.mobileHeader}>
           <button onClick={onOpenMenu} className={ui.headerBtn}><Menu size={24} /></button>
@@ -493,8 +497,17 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
         {/* Stable Vinyl Center Area */}
         <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 items-center justify-center pt-8 md:pt-0 lg:pt-0">
-          <div className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2 md:scale-90 lg:scale-90 xl:scale-95 transition-transform">
+          <div {...swipeHandlers(skipPrev, skipNext)} className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2 md:scale-90 lg:scale-90 xl:scale-95 transition-transform">
+            <motion.div
+              key={accent}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8 }}
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: `radial-gradient(circle at 50% 50%, ${accent.replace(')', ' / 0.5)')} 0%, transparent 66%)` }}
+            />
             <VinylRecord 
+                  sizeClassName="w-[clamp(170px,min(88vw,calc(100vh_-_500px)),520px)] h-[clamp(170px,min(88vw,calc(100vh_-_500px)),520px)] sm:w-[520px] sm:h-[520px] lg:w-[640px] lg:h-[640px]"
               isPlaying={isPlaying} 
               isBuffering={false} 
               diskImage={localVinylDiskImage || DEFAULT_VINYL_IMAGES.localDiskImage}
@@ -507,6 +520,14 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       {/* Mobile-Only Bottom Bar (< md) */}
       <div className="md:hidden absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/85 backdrop-blur-3xl pb-6 sm:pb-10 pt-4 sm:pt-6 border-t border-[var(--border-color)]">
         <div className="max-w-4xl mx-auto px-6 sm:px-8">
+          <CrateRow
+            items={playlistItems.map((id) => ({ id, title: trackTitlesMap[id] || id }))}
+            currentIndex={currentIndex}
+            onSelect={(i) => handleLocalPlay(playlistItems[i], i)}
+            accent={accent}
+            label={translations.common.crate}
+          />
+
           {/* Track Title & Artist (Cleanly right above the progress bar line) */}
           {currentVideoId && (
             <motion.div 
@@ -528,7 +549,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
               <span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span>
             </div>
             <div className="relative h-1.5 sm:h-2 w-full bg-[var(--bg-main)] rounded-xl overflow-hidden">
-               <motion.div className="absolute top-0 left-0 h-full bg-emerald-500" style={{ width: `${((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100}%`, boxShadow: `0 0 8px rgba(16,185,129,0.4)` }} />
+               <motion.div className="absolute top-0 left-0 h-full" style={{ background: accent, width: `${((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100}%`, boxShadow: `0 0 8px rgba(16,185,129,0.4)` }} />
                <input type="range" min="0" max={isNaN(duration) ? 0 : duration} value={isNaN(currentTime) ? 0 : currentTime} onChange={handleSeek} className={ui.clickOverlayTop} />
             </div>
           </div>
@@ -927,23 +948,21 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
 
       {/* Mobile Queue Drawer (< md) */}
       <AnimatePresence>
-        {showQueue && (
-          <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowQueue(false)} className="absolute inset-0 bg-black/40 backdrop-blur-sm z-50 md:hidden" />
-          <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} className="absolute bottom-0 left-0 right-0 bg-[var(--surface)] z-[60] rounded-t-[32px] shadow-[0_-20px_40px_rgba(0,0,0,0.1)] md:hidden max-h-[calc(100%-60px)] flex flex-col">
-            <div className="p-6 flex flex-col min-h-0 h-full"><div className="flex items-center justify-between mb-6"><div className="flex items-center space-x-3"><div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center"><FolderHeart size={24} className="text-white" /></div><h3 className="font-black text-xl text-[var(--text-main)] tracking-tight">{translations.localPlayer.folder2}</h3></div><button onClick={() => setShowQueue(false)} className="w-10 h-10 bg-[var(--bg-main)] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><ChevronDown size={24} className="md:hidden" /><X size={24} className="hidden md:block" /></button></div><div className={`flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin border-2 border-dashed border-transparent hover:border-emerald-500/20 rounded-xl transition-all`} onDragOver={(e)=>{e.preventDefault();}} onDrop={(e)=>{e.preventDefault();handleFiles(e.dataTransfer.files);}}>
-              {playlistItems.slice(0, visibleItems).length > 0 ? playlistItems.slice(0, visibleItems).map((id, index) => (
-                  <div key={`${id}-${index}`} className="relative group">
-                    <button onClick={() => handleLocalPlay(id, index)} className={`w-full flex items-center p-4 rounded-xl transition-all ${index === currentIndex ? 'bg-emerald-500/10 border-emerald-500/20 border' : 'hover:bg-[var(--card-hover)] bg-[var(--surface)] border border-transparent'}`}>
-                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${index === currentIndex ? 'bg-emerald-500 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)]'}`}>{index === currentIndex && isPlaying ? <motion.div animate={{ scaleY: [1, 0.4, 1] }} transition={{ duration: 0.5, repeat: Infinity }} className="w-0.5 h-3 bg-current mx-px" /> : index + 1}</div>
-                      <div className="ml-4 text-left overflow-hidden pr-10"><p className={`text-sm font-bold truncate ${index === currentIndex ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>{trackTitlesMap[id] || `Track ${index + 1}`}</p><p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold">Local Audio</p></div>{index === currentIndex && <div className="ml-auto"><div className="w-2 h-2 bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,1)] rounded-xl animate-pulse" /></div>}
-                    </button>
-                    <button onClick={(e)=>{e.stopPropagation();if(window.confirm(getTranslations().localPlayer.remove)){removeLocalTrackFromPlaylist(currentPlaylistId!, id);}}} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-red-500 opacity-0 group-hover:opacity-100"><Trash2 size={16} /></button>
-                  </div>
-              )) : <div className="h-40 flex flex-col items-center justify-center text-center opacity-40"><Music size={48} className="mb-4" /><p className="text-sm font-bold">Queue is empty</p></div>}
-              {visibleItems < playlistItems.length && <button onClick={() => setVisibleItems(prev => prev + 20)} className="w-full py-4 text-[10px] font-black uppercase tracking-[0.2em] rounded-xl transition-all text-emerald-500 hover:bg-emerald-500/5">Load More Items...</button>}
-            </div></div>
-          </motion.div></>
-        )}
+        <QueueSheet
+          open={showQueue}
+          onClose={() => setShowQueue(false)}
+          title={localPlaylists.find((p) => p.id === currentPlaylistId)?.title || translations.localPlayer.folder2}
+          playlistKey={currentPlaylistId || 'local'}
+          items={playlistItems.map((id, i) => ({ id, title: trackTitlesMap[id] || fmt(translations.common.songNumber, { v1: i + 1 }) }))}
+          currentIndex={currentIndex}
+          isPlaying={isPlaying}
+          accent={accent}
+          onSelect={(i) => handleLocalPlay(playlistItems[i], i)}
+          onTogglePlay={togglePlay}
+          onRemove={(i) => { if (window.confirm(translations.localPlayer.remove)) removeLocalTrackFromPlaylist(currentPlaylistId!, playlistItems[i]); }}
+          onAdd={() => fileInputRef.current?.click()}
+          labels={{ filter: translations.common.filterTracks, empty: translations.localPlayer.playlistEmpty, remove: translations.localPlayer.remove, close: translations.common.cancel, add: translations.common.add }}
+        />
       </AnimatePresence>
 
       {/* Drag & Drop Visual Overlay */}

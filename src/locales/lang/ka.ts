@@ -6,6 +6,8 @@ export const meta = { label: 'ქართული' };
 
 export const ka = {
   common: {
+    filterTracks: 'ძიება სიაში',
+    crate: 'კრეიტი',
     appName: 'AvMa Play',
     searchPlaceholder: 'YouTube პლეილისტის ბმული...',
     add: 'დამატება',

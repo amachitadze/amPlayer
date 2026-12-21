@@ -530,7 +530,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
     const glass = 'bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors shrink-0';
     return (
       <section
-        className="sticky top-0 z-10 overflow-hidden rounded-[28px] bg-stone-900 text-white shadow-xl shadow-black/15"
+        className="sticky top-0 z-10 overflow-hidden rounded-2xl bg-stone-900 text-white shadow-xl shadow-black/15"
         aria-label={heroPct > 1 ? tr.podcast.continueListening : tr.podcast.newEpisodes}
       >
         <img src={heroEp.podcastArtwork} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-150 blur-2xl" />
@@ -1189,7 +1189,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
         {selectedPodcast && (
           <div className="space-y-4 sm:space-y-6 max-w-5xl mx-auto w-full min-w-0">
             {/* პოდკასტის ჰერო: ბუნდოვანი ფონი ყდიდან, დიდი ყდა, მთავარი ღილაკი */}
-            <div className="relative overflow-hidden rounded-[28px] border border-[var(--border-color)] bg-[var(--surface)] w-full min-w-0">
+            <div className="relative overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--surface)] w-full min-w-0">
               <img src={selectedPodcast.artwork} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-150 blur-3xl opacity-40 dark:opacity-25" />
               <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[var(--surface)]/40 to-[var(--surface)]" />
               <div className="relative p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6">
@@ -1436,7 +1436,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
                         onClick={() => setSelectedPodcast(podcast)}
                         className="group text-left min-w-0 active:scale-[0.97] transition-transform"
                       >
-                        <div className="relative aspect-square rounded-[22px] overflow-hidden bg-[var(--bg-main)] shadow-md shadow-black/10 ring-1 ring-black/5">
+                        <div className="relative aspect-square rounded-xl overflow-hidden bg-[var(--bg-main)] shadow-md shadow-black/10 ring-1 ring-black/5">
                           <img src={podcast.artwork} alt={podcast.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
                         </div>
                         <h3 className="mt-2 text-[13px] font-bold leading-snug line-clamp-2 group-hover:text-orange-600 transition-colors">{podcast.title}</h3>

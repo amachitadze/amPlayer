@@ -10,6 +10,9 @@ Search,Youtube,Volume2,VolumeX
 } from 'lucide-react';
 import { motion,AnimatePresence } from 'motion/react';
 import { VinylRecord,DEFAULT_VINYL_IMAGES } from './VinylRecord';
+import { CrateRow,swipeHandlers } from './CrateRow';
+import { QueueSheet } from './QueueSheet';
+import { getCoverColor,sleeveColor } from '../lib/coverColor';
 import { CarMode } from './CarMode';
 import { setSafePlaybackState, setSafeMediaSession,clearSafeMediaSessionHandlers } from '../lib/utils';
 import { useT,getTranslations,fmt } from '../locales';
@@ -180,6 +183,16 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
   }, [playlistItems, trackTitlesMap]);
 
   const currentVideoId = playlistItems[currentIndex] || null;
+  const pct = Math.min(100, Math.max(0, ((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100));
+  const coverUrl = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+  const [accent, setAccent] = useState('hsl(14 80% 55%)');
+  useEffect(() => {
+    if (!currentVideoId) return;
+    let off = false;
+    setAccent(sleeveColor(currentVideoId));
+    getCoverColor(coverUrl(currentVideoId), currentVideoId).then((c) => { if (!off) setAccent(c); });
+    return () => { off = true; };
+  }, [currentVideoId]);
   const isFavorite = currentVideoId ? favorites.includes(currentVideoId) : false;
 
   const showNotification = (title: string, author: string) => {
@@ -660,7 +673,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         className="hidden"
         onTimeUpdate={handleAudioClockTick}
       />
-      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[260px] sm:pb-[310px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
+      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[400px] sm:pb-[430px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
         <header className={ui.mobileHeader}>
           <button onClick={onOpenMenu} className={ui.headerBtn}><Menu size={24} /></button>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
@@ -691,14 +704,25 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         </header>
 
         <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 items-center justify-center pt-8 md:pt-0 lg:pt-0">
-          <div className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2 md:scale-90 lg:scale-90 xl:scale-95 transition-transform">
+          <div {...swipeHandlers(skipPrev, skipNext)} className="flex-1 flex flex-col items-center justify-center relative min-h-0 w-full py-2 md:scale-90 lg:scale-90 xl:scale-95 transition-transform">
+            {!showVideo && (
+              <motion.div
+                key={accent}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.8 }}
+                className="absolute inset-0 pointer-events-none"
+                style={{ background: `radial-gradient(circle at 50% 50%, ${accent.replace(')', ' / 0.5)')} 0%, transparent 66%)` }}
+              />
+            )}
             <AnimatePresence mode="wait">
               {!showVideo && (
                 <VinylRecord 
+                  sizeClassName="w-[clamp(170px,min(88vw,calc(100vh_-_500px)),520px)] h-[clamp(170px,min(88vw,calc(100vh_-_500px)),520px)] sm:w-[520px] sm:h-[520px] lg:w-[640px] lg:h-[640px]"
                   isPlaying={isPlaying} 
                   isBuffering={isBuffering} 
                   diskImage={youtubeVinylDiskImage || DEFAULT_VINYL_IMAGES.youtubeDiskImage}
-                  centerArtwork={youtubeCenterArtwork}
+                  centerArtwork={youtubeCenterArtwork || (currentVideoId ? coverUrl(currentVideoId) : null)}
                 />
               )}
             </AnimatePresence>
@@ -735,16 +759,25 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       </div>
 
       {/* Mobile-Only Bottom Bar (< md) */}
-      <div className="md:hidden absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/85 backdrop-blur-3xl pb-6 sm:pb-10 pt-4 sm:pt-6 border-t border-[var(--border-color)]">
+      <div className="md:hidden absolute bottom-0 left-0 right-0 z-40 bg-[var(--surface)]/90 backdrop-blur-3xl pb-5 sm:pb-8 pt-1 sm:pt-4 border-t border-[var(--border-color)] rounded-t-2xl transition-[background-image] duration-700" style={{ backgroundImage: `linear-gradient(to top, ${accent.replace(')', ' / 0.16)')}, transparent 75%)`, paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
         <div className="max-w-4xl mx-auto px-6 sm:px-8">
-          {/* Track Title & Artist (Cleanly right above the progress bar line) */}
+          <CrateRow
+            items={playlistItems.map((id) => ({ id, title: trackTitlesMap[id] || id, cover: coverUrl(id) }))}
+            currentIndex={currentIndex}
+            onSelect={playAt}
+            accent={accent}
+            label={translations.common.crate}
+          />
+
+          {/* სათაური + არხი: ორ ხაზამდე, არხი — მსუბუქი ბმული აქცენტის ფერში */}
           {!showVideo && playerRef.current?.getVideoData?.()?.title && (
-            <motion.div 
-              initial={{ opacity: 0, y: 5 }} 
-              animate={{ opacity: 1, y: 0 }} 
-              className="text-center w-full mb-3 px-2 flex flex-col items-center"
+            <motion.div
+              key={currentVideoId}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-center w-full mb-2 px-1 flex flex-col items-center"
             >
-              <h3 className="text-base sm:text-lg md:text-xl font-bold tracking-tight truncate leading-tight text-[var(--text-main)] max-w-2xl mx-auto">
+              <h3 className="text-[17px] font-bold leading-snug text-[var(--text-main)] line-clamp-2 break-words w-full">
                 {playerRef.current.getVideoData().title}
               </h3>
               <button
@@ -756,44 +789,81 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                     setAppMode('youtube_search');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 mt-1 rounded-full bg-[var(--surface)] hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-500 border border-[var(--border-color)] hover:border-red-500/30 text-[10px] sm:text-xs font-bold tracking-wide uppercase transition-all group max-w-sm truncate"
+                className="mt-0.5 min-h-[32px] inline-flex items-center gap-1 max-w-full text-[13px] font-semibold active:opacity-60"
+                style={{ color: accent }}
                 title={translations.youtubePlayer.browseVideosChannel}
               >
-                <Youtube size={13} className="text-red-500 shrink-0" />
-                <span className="truncate">
-                  {playerRef.current.getVideoData().author || "YouTube Music"}
-                </span>
-                <span className="text-[9px] text-red-500 font-extrabold opacity-75 group-hover:opacity-100 shrink-0">
-                  {translations.youtubePlayer.viewChannel}
-                </span>
+                <Youtube size={14} className="shrink-0" />
+                <span className="truncate">{playerRef.current.getVideoData().author || 'YouTube Music'}</span>
+                <ChevronRight size={14} className="shrink-0 opacity-70" />
               </button>
             </motion.div>
           )}
 
-          <div className="relative w-full mb-6 group">
-            <div className="flex items-center justify-between mb-2 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">
-              <span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span>
+          {/* გადახვევა: მსხვილი ზონა ცერისთვის, ღილაკი აქცენტის ფერში */}
+          <div className="relative w-full mb-2 select-none">
+            <div className="relative h-9 flex items-center">
+              <div className="relative h-2 w-full rounded-full bg-[var(--bg-main)] overflow-hidden">
+                <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: accent }} />
+              </div>
+              <div
+                className="absolute top-1/2 w-5 h-5 -mt-2.5 -ml-2.5 rounded-full border-2 border-white shadow-md pointer-events-none"
+                style={{ left: `${pct}%`, background: accent }}
+              />
+              <input
+                type="range"
+                min="0"
+                max={isNaN(duration) ? 0 : duration}
+                value={isNaN(currentTime) ? 0 : currentTime}
+                onChange={handleSeek}
+                aria-label={translations.podcast.seek}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              />
             </div>
-            <div className="relative h-1.5 sm:h-2 w-full bg-[var(--bg-main)] rounded-xl overflow-hidden">
-               <motion.div className="absolute top-0 left-0 h-full bg-primary-500" style={{ width: `${((isNaN(currentTime) ? 0 : currentTime) / (isNaN(duration) || duration <= 0 ? 1 : duration)) * 100}%`, boxShadow: `0 0 8px rgba(253,194,2,0.4)` }} />
-               <input type="range" min="0" max={isNaN(duration) ? 0 : duration} value={isNaN(currentTime) ? 0 : currentTime} onChange={handleSeek} className={ui.clickOverlayTop} />
+            <div className="flex items-center justify-between -mt-1 text-[11px] font-semibold tabular-nums text-[var(--text-muted)]">
+              <span>{formatTime(currentTime)}</span>
+              <span>-{formatTime(Math.max(0, (duration || 0) - (currentTime || 0)))}</span>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-2 sm:gap-4 mb-8">
-            <div className="flex items-center space-x-2 sm:space-x-12">
-              <button onClick={onOpenMenu} className="text-[var(--text-main)] transition-all active:scale-90 p-2 bg-[var(--bg-main)] rounded-xl"><Menu size={20} className="sm:w-8 sm:h-8" /></button>
-              <button onClick={() => setShowQueue(!showQueue)} className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl ${showQueue ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}><ListMusic size={18} className="sm:w-7 sm:h-7" /></button>
-              <button onClick={toggleShuffle} className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl hidden sm:flex ${isShuffled ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)] hover:text-[var(--text-main)]'}`}><Shuffle size={18} className="sm:w-7 sm:h-7" /></button>
-            </div>
-            <div className="flex items-center space-x-4 sm:space-x-12">
-              <button onClick={skipPrev} className={ui.iconZoomBig}><SkipBack className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
-              <button onClick={togglePlay} className="w-16 h-16 sm:w-24 sm:h-24 rounded-[50px] flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-all bg-black text-white">{isPlaying ? <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-primary-500" fill="currentColor" /> : <Play className="w-8 h-8 sm:w-12 sm:h-12 ml-1 sm:ml-2" fill="currentColor" />}</button>
-              <button onClick={skipNext} className={ui.iconZoomBig}><SkipForward className="w-8 h-8 sm:w-10 sm:h-10" fill="currentColor" /></button>
-            </div>
-            <div className="flex items-center space-x-2 sm:space-x-12">
-              <button onClick={() => currentVideoId && toggleFavorite(currentVideoId)} className={`transition-all hover:scale-110 active:scale-95 p-2 rounded-xl border border-[var(--border-color)] ${isFavorite ? 'bg-red-500 text-white border-transparent shadow-lg shadow-red-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}><Heart size={18} className="sm:w-7 sm:h-7" fill={isFavorite ? "currentColor" : "none"} /></button>
-              <button onClick={() => setShowVideo(!showVideo)} className={`transition-all active:scale-90 p-2 rounded-xl border border-[var(--border-color)] ${showVideo ? 'bg-primary-500 text-black shadow-lg shadow-primary-500/20' : 'text-[var(--text-muted)] bg-[var(--bg-main)]'}`}>{showVideo ? <EyeOff size={18} className="sm:w-7 sm:h-7" /> : <Eye size={18} className="sm:w-7 sm:h-7" />}</button>
-            </div>
+
+          {/* მართვა: დიდი დაკვრა ცენტრში (ცერის ბუდეში), ზედმეტი ღილაკების გარეშე */}
+          <div className="flex items-center justify-center gap-8 mb-3">
+            <button onClick={() => { try { navigator.vibrate?.(8); } catch {} skipPrev(); }} aria-label={translations.player.prev} className="w-14 h-14 rounded-full flex items-center justify-center text-[var(--text-main)] active:scale-90 transition-transform">
+              <SkipBack size={30} fill="currentColor" />
+            </button>
+            <button
+              onClick={() => { try { navigator.vibrate?.(10); } catch {} togglePlay(); }}
+              aria-label={isPlaying ? translations.player.pause : translations.player.play}
+              className="relative w-[76px] h-[76px] rounded-full flex items-center justify-center text-white active:scale-95 transition-transform"
+              style={{ background: accent, boxShadow: `0 10px 28px ${accent.replace(')', ' / 0.45)')}` }}
+            >
+              {isPlaying && <span className="absolute inset-0 rounded-full animate-ping opacity-20" style={{ background: accent }} />}
+              {isPlaying ? <Pause size={34} fill="currentColor" className="relative" /> : <Play size={34} fill="currentColor" className="relative ml-1" />}
+            </button>
+            <button onClick={() => { try { navigator.vibrate?.(8); } catch {} skipNext(); }} aria-label={translations.player.next} className="w-14 h-14 rounded-full flex items-center justify-center text-[var(--text-main)] active:scale-90 transition-transform">
+              <SkipForward size={30} fill="currentColor" />
+            </button>
+          </div>
+
+          {/* ოთხი მეორეხარისხოვანი ღილაკი: ფავორიტი, შერევა, რიგი, ვიდეო */}
+          <div className="flex items-center justify-around px-2 pb-1">
+            {([
+              { key: 'fav', on: isFavorite, onClick: () => currentVideoId && toggleFavorite(currentVideoId), label: translations.common.addFavorites, icon: <Heart size={21} fill={isFavorite ? 'currentColor' : 'none'} />, color: '#ef4444' },
+              { key: 'shuffle', on: isShuffled, onClick: toggleShuffle, label: translations.common.shuffle, icon: <Shuffle size={21} />, color: accent },
+              { key: 'queue', on: showQueue, onClick: () => setShowQueue(!showQueue), label: translations.youtubePlayer.list, icon: <ListMusic size={21} />, color: accent },
+              { key: 'video', on: showVideo, onClick: () => setShowVideo(!showVideo), label: translations.podcast.showVideo, icon: showVideo ? <EyeOff size={21} /> : <Eye size={21} />, color: accent },
+            ]).map((c) => (
+              <button
+                key={c.key}
+                onClick={c.onClick}
+                aria-label={c.label}
+                aria-pressed={c.on}
+                className="w-14 h-11 rounded-xl flex items-center justify-center active:scale-90 transition-all"
+                style={c.on ? { background: c.color, color: '#fff' } : { background: 'var(--bg-main)', color: 'var(--text-muted)' }}
+              >
+                {c.icon}
+              </button>
+            ))}
           </div>
           <div className="relative w-full group px-2 max-w-lg mx-auto hidden sm:block">
             <div className="absolute inset-x-2 flex items-center top-[12px]"><div className="w-full h-[6px] bg-[var(--bg-main)] rounded-xl" /></div>
@@ -1008,7 +1078,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
                 className={`p-1.5 rounded-lg transition-all ${
                   isShuffled ? 'text-primary-500' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
-                title={translations.common.shuffle}
+                title={translations.player.shuffle}
               >
                 <Shuffle size={16} />
               </button>
@@ -1186,27 +1256,24 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       </div>
 
       <AnimatePresence>
-        {showQueue && (
-          <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowQueue(false)} className="absolute inset-0 bg-black/40 backdrop-blur-sm z-50 md:hidden" />
-          <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} className="absolute bottom-0 left-0 right-0 bg-[var(--surface)] z-[60] rounded-t-[32px] shadow-[0_-20px_40px_rgba(0,0,0,0.1)] md:hidden max-h-[calc(100%-60px)] flex flex-col">
-            <div className="p-6 flex flex-col min-h-0 h-full"><div className="flex items-center justify-between mb-6"><div className="flex items-center space-x-3"><div className="w-10 h-10 bg-primary-500 rounded-xl flex items-center justify-center"><ListMusic size={24} className="text-black" /></div><h3 className="font-black text-xl text-[var(--text-main)] tracking-tight">{translations.youtubePlayer.list}</h3></div><button onClick={() => setShowQueue(false)} className="w-10 h-10 bg-[var(--bg-main)] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><ChevronDown size={24} className="md:hidden" /><X size={24} className="hidden md:block" /></button></div><div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin">
-              {playlistItems.slice(0, visibleItems).length > 0 ? playlistItems.slice(0, visibleItems).map((id, index) => {
-                const currentPlaylist = playlists.find(p => p.id === currentPlaylistId);
-                const isCustom = currentPlaylist?.type === 'custom';
-                return (
-                  <div key={`${id}-${index}`} className="relative group">
-                    <button onClick={() => playAt(index)} className={`w-full flex items-center p-4 rounded-xl transition-all ${index === currentIndex ? 'bg-primary-500/10 border-primary-500/20 border' : 'hover:bg-[var(--card-hover)] bg-[var(--surface)] border border-transparent'}`}>
-                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${index === currentIndex ? 'bg-primary-500 text-white' : 'bg-[var(--bg-main)] text-[var(--text-muted)] group-hover:bg-primary-500/20 group-hover:text-primary-600'}`}>{index === currentIndex && isPlaying ? <motion.div animate={{ scaleY: [1, 0.4, 1] }} transition={{ duration: 0.5, repeat: Infinity }} className="w-0.5 h-3 bg-current mx-px" /> : index + 1}</div>
-                      <div className="ml-4 text-left overflow-hidden pr-10"><p className={`text-sm font-bold truncate ${index === currentIndex ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`}>{trackTitlesMap[id] || (index === currentIndex && playerRef.current?.getVideoData?.()?.title ? playerRef.current.getVideoData().title : `Track ${index + 1}`)}</p><p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-bold">YouTube Track</p></div>{index === currentIndex && <div className="ml-auto"><div className="w-2 h-2 bg-primary-500 shadow-[0_0_8px_rgba(253,194,2,1)] rounded-xl animate-pulse" /></div>}
-                    </button>
-                    {isCustom && (<button onClick={(e) => { e.stopPropagation(); if (window.confirm(getTranslations().youtubePlayer.sureWantRemove)) { removeTrackFromPlaylist(currentPlaylistId!, id); } }} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-red-500/40 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100 z-10"><Trash2 size={16} /></button>)}
-                  </div>
-                );
-              }) : <div className="h-40 flex flex-col items-center justify-center text-center opacity-40"><Music size={48} className="mb-4" /><p className="text-sm font-bold">Queue is empty</p></div>}
-              {visibleItems < playlistItems.length && <button onClick={() => setVisibleItems(prev => prev + 20)} className="w-full py-4 text-[10px] font-black uppercase tracking-[0.2em] rounded-xl transition-all text-primary-500 hover:bg-primary-500/5">Load More Items...</button>}
-            </div></div>
-          </motion.div></>
-        )}
+        <QueueSheet
+          open={showQueue}
+          onClose={() => setShowQueue(false)}
+          title={currentPlaylistId === 'favorites' ? translations.common.favorites : (playlists.find((p) => p.id === currentPlaylistId)?.title || translations.youtubePlayer.list)}
+          playlistKey={currentPlaylistId || 'queue'}
+          items={playlistItems.map((id, i) => ({
+            id,
+            cover: coverUrl(id),
+            title: trackTitlesMap[id] || (i === currentIndex && playerRef.current?.getVideoData?.()?.title ? playerRef.current.getVideoData().title : fmt(translations.common.songNumber, { v1: i + 1 })),
+          }))}
+          currentIndex={currentIndex}
+          isPlaying={isPlaying}
+          accent={accent}
+          onSelect={playAt}
+          onTogglePlay={togglePlay}
+          onRemove={playlists.find((p) => p.id === currentPlaylistId)?.type === 'custom' ? (i) => { if (window.confirm(translations.youtubePlayer.sureWantRemove)) removeTrackFromPlaylist(currentPlaylistId!, playlistItems[i]); } : undefined}
+          labels={{ filter: translations.common.filterTracks, empty: translations.localPlayer.playlistEmpty, remove: translations.localPlayer.remove, close: translations.common.cancel }}
+        />
       </AnimatePresence>
 
       <CarMode
