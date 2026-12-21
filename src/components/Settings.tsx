@@ -158,6 +158,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                           <option value="peach">{translations.common.themes.peach}</option>
                           <option value="sage">{translations.common.themes.sage}</option>
                           <option value="dark">{translations.common.themes.dark}</option>
+                          <option value="espresso">{translations.common.themes.espresso}</option>
                           <option value="retro">{translations.common.themes.retro}</option>
                           <option value="cyberpunk">{translations.common.themes.cyberpunk}</option>
                         </select>

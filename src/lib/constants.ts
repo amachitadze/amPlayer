@@ -1,3 +1,4 @@
+import { getLanguage } from '../locales';
 /**
  * მონაცემთა იდენტიფიკატორები (არა ინტერფეისის ტექსტი).
  * ისინი ინახება მომხმარებლის მონაცემებში, ამიტომ ენის ფაილში არ გადადის:
@@ -13,7 +14,16 @@ const RADIO_TAB_KEY = 'avma_radio_tab';
 export const rememberRadioTab = (mode: string) => {
   try { localStorage.setItem(RADIO_TAB_KEY, mode); } catch { /* იგნორირება */ }
 };
+/** ენის მიხედვით ნაგულისხმევი ტაბი: ქართულზე ქართული რადიო, სხვა ენაზე მსოფლიო */
+const languageRadioTab = (): 'radio' | 'world_radio' => (getLanguage() === 'ka' ? 'radio' : 'world_radio');
+
+/** ენას რადიოს ჟანრი ('es' → ესპანური სადგურები) */
+export const languageRadioGenre = (): string => ({ es: 'spanish' } as Record<string, string>)[getLanguage()] || 'all';
+
 export const entryMode = <T extends string>(id: T): T | 'radio' | 'world_radio' => {
   if (id !== 'radio') return id;
-  try { return localStorage.getItem(RADIO_TAB_KEY) === 'world_radio' ? 'world_radio' : 'radio'; } catch { return 'radio'; }
+  try {
+    const saved = localStorage.getItem(RADIO_TAB_KEY);
+    return saved === 'world_radio' || saved === 'radio' ? saved : languageRadioTab();
+  } catch { return languageRadioTab(); }
 };

@@ -15,6 +15,7 @@ interface AvmaNativeApi {
   updateMetadata(title: string, artist: string, album: string, artworkUrl: string): void;
   setPlaying(playing: boolean): void;
   version?: number;
+  getVersionCode?(): number;
 }
 
 declare global {
@@ -29,6 +30,13 @@ const handlers = new Map<string, () => void>();
 
 export const isNativeApp = (): boolean =>
   typeof window !== 'undefined' && typeof window.AvmaNative?.updateMetadata === 'function';
+
+/** დაინსტალირებული APK-ის versionCode (0 — ვებში ან ძველ აპში) */
+export function getNativeVersionCode(): number {
+  try {
+    return Number(window.AvmaNative?.getVersionCode?.() ?? 0) || 0;
+  } catch { return 0; }
+}
 
 export function registerNativeHandler(action: string, handler: (() => void) | null | undefined) {
   if (handler) handlers.set(action, handler);

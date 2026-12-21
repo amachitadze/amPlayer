@@ -2,10 +2,10 @@
 @import "./styles/palette.css";
 
 /* dark: ვარიანტები აპის თემას მიჰყვება (data-theme), და არა მოწყობილობის პარამეტრს */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="espresso"], [data-theme="espresso"] *));
 
 @theme {
-  --font-sans: "Inter", "Noto Sans Georgian", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Google Sans Flex", "Noto Sans Georgian", "Inter", ui-sans-serif, system-ui, sans-serif;
   --radius-xl: 12px;
   --radius-2xl: 12px;
   --radius-3xl: 12px;
@@ -14,16 +14,17 @@
   --color-primary-500: var(--primary-500);
 }
 
+/* სადა თეთრი — ნაგულისხმევი */
 :root {
-  --primary-50: #FFF8E1;
+  --primary-50: #FFF9E6;
   --primary-500: #fdc202;
-  --bg-main: #FAFAF7;
+  --bg-main: #F9FAFB;
   --surface: #FFFFFF;
-  --text-main: #26211C;
-  --text-muted: #7B7268;
-  --border-color: #EDEAE3;
+  --text-main: #111827;
+  --text-muted: #6B7280;
+  --border-color: #F3F4F6;
   --card-bg: #FFFFFF;
-  --card-hover: #F5F3EE;
+  --card-hover: #F9FAFB;
 }
 
 /* თბილი კრემი */
@@ -65,7 +66,21 @@
   --card-hover: #EAF1E6;
 }
 
+/* მუქი */
 [data-theme='dark'] {
+  --primary-50: #1E1B00;
+  --primary-500: #fdc202;
+  --bg-main: #0F172A;
+  --surface: #1E293B;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+  --border-color: #334155;
+  --card-bg: #1E293B;
+  --card-hover: #334155;
+}
+
+/* ესპრესო (თბილი მუქი) */
+[data-theme='espresso'] {
   --primary-50: #2A2200;
   --primary-500: #fdc202;
   --bg-main: #1A1613;
@@ -125,11 +140,11 @@
     background: transparent;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #E3D8C6;
+    background: var(--border-color);
     border-radius: 12px;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #CDBFA8;
+    background: var(--text-muted);
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 4px;

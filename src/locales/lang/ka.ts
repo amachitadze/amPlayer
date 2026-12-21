@@ -25,6 +25,7 @@ export const ka = {
       peach: 'ატმისფერი',
       sage: 'სალბისფერი',
       dark: 'მუქი',
+      espresso: 'ესპრესო',
       retro: 'რეტრო',
       cyberpunk: 'კიბერპანკი',
     },
@@ -181,6 +182,12 @@ export const ka = {
     installAvmaPlay: 'დააინსტალირე avma play',
     useAppDevice: 'გამოიყენე აპლიკაცია თქვენს მოწყობილობაში უფრო სწრაფად და კომფორტულად.',
     install: 'ინსტალაცია',
+    chooseType: 'აირჩიეთ ინსტალაციის ტიპი',
+    pwaTitle: 'ვებ-აპი (PWA)',
+    pwaDesc: 'ბრაუზერიდან, ყველა მოწყობილობაზე',
+    apkTitle: 'Android აპლიკაცია (APK)',
+    apkDesc: 'ფონური დაკვრა ბრაუზერის გარეშე',
+    download: 'გადმოწერა',
   },
   landing: {
     youtubeSearchDiscovery: 'YouTube ძიება & აღმოჩენა',
@@ -285,6 +292,7 @@ export const ka = {
     sleepTimer2: 'ავტო გათიშვა (Sleep Timer)',
     episodeDetailsDescription: 'ეპიზოდის დეტალები და აღწერა',
     closePlayer2: 'პლეერის დახურვა',
+    continueListening: 'განაგრძეთ მოსმენა',
   },
   radio: {
     playbackFailed: 'ვერ მოხერხდა დაკვრა',
@@ -511,6 +519,12 @@ export const ka = {
   podcastDefaults: {
     title: 'პოდკასტი',
     category: 'ზოგადი',
+  },
+  update: {
+    available: 'ხელმისაწვდომია ახალი ვერსია',
+    version: 'ვერსია {v0}',
+    download: 'გადმოწერა',
+    later: 'მოგვიანებით',
   },
 };
 

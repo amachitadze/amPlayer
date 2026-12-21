@@ -263,6 +263,14 @@ public class MainActivity extends Activity {
         public int getVersion() { return 1; }
 
         @JavascriptInterface
+        public int getVersionCode() {
+            try {
+                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                return (int) (android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode);
+            } catch (Exception e) { return 0; }
+        }
+
+        @JavascriptInterface
         public void updateMetadata(String title, String artist, String album, String artworkUrl) {
             NowPlaying.set(title, artist, album, artworkUrl);
             PlaybackService.refresh(MainActivity.this);

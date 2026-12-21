@@ -29,6 +29,7 @@ export const en: DeepPartial<Translations> = {
       peach: 'Peach',
       sage: 'Sage',
       dark: 'Dark',
+      espresso: 'Espresso',
       retro: 'Retro',
       cyberpunk: 'Cyberpunk',
     },
@@ -185,6 +186,12 @@ export const en: DeepPartial<Translations> = {
     installAvmaPlay: 'Install avma play',
     useAppDevice: 'Use the app on your device faster and more comfortably.',
     install: 'Install',
+    chooseType: 'Choose how to install',
+    pwaTitle: 'Web app (PWA)',
+    pwaDesc: 'From the browser, on any device',
+    apkTitle: 'Android app (APK)',
+    apkDesc: 'Background playback, no browser needed',
+    download: 'Download',
   },
   landing: {
     youtubeSearchDiscovery: 'YouTube search & discovery',
@@ -289,6 +296,7 @@ export const en: DeepPartial<Translations> = {
     sleepTimer2: 'Sleep timer',
     episodeDetailsDescription: 'Episode details and description',
     closePlayer2: 'Close player',
+    continueListening: 'Continue listening',
   },
   radio: {
     playbackFailed: 'Playback failed',
@@ -515,6 +523,12 @@ export const en: DeepPartial<Translations> = {
   podcastDefaults: {
     title: 'Podcast',
     category: 'General',
+  },
+  update: {
+    available: 'A new version is available',
+    version: 'Version {v0}',
+    download: 'Download',
+    later: 'Later',
   },
 };
 
