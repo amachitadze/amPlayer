@@ -291,7 +291,7 @@ export const Sidebar = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/40 backdrop-blur-md z-[60] lg:hidden"
+            className="hidden"
           />
         )}
       </AnimatePresence>
@@ -306,7 +306,7 @@ export const Sidebar = ({
               : -320,
         }}
         transition={{ type: "spring", damping: 25, stiffness: 200 }}
-        className={`fixed lg:static inset-y-0 left-0 ${
+        className={`max-lg:hidden fixed lg:static inset-y-0 left-0 ${
           isSidebarCollapsed ? "lg:w-[72px]" : "lg:w-[280px]"
         } w-[320px] bg-[var(--surface)] border-r border-[var(--border-color)] flex flex-col z-[70] shadow-2xl lg:shadow-none lg:translate-x-0 transition-[width] duration-300 ${
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
