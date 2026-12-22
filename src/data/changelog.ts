@@ -7,6 +7,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.6.9',
+    ka: [
+      'პლანშეტისა და კომპიუტერის ვერსია განახლდა ახალ დიზაინთან შესაბამისად',
+      'რადიოს კომპიუტერის ვერსიას მარცხენა მენიუ აქვს: რეჟიმები, ძიება და სადგურები',
+      'შეკეცილ მენიუში სადგურების ხატულები და ძიების ღილაკი ჩანს',
+      'გვერდით მენიუში პლეილისტებს ყდების კოლაჟი აქვს',
+    ],
+    en: [
+      'Tablet and desktop versions updated to match the new design',
+      'Radio on desktop now has a left menu: modes, search and stations',
+      'The collapsed menu shows station icons and a search button',
+      'Playlists in the side menu use the cover collage',
+    ],
+  },
+  {
     version: '1.6.8',
     ka: [
       'პლეილისტებს აქვს ყდების კოლაჟი, ტრეკების რაოდენობა მარცხნივაა',
