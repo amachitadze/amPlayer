@@ -508,7 +508,7 @@ export const LocalPlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           className="hidden"
         />
 
-      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[406px] sm:pb-[436px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
+      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[406px] sm:pb-[436px] md:pb-24 lg:pb-24 pt-[65px] lg:pt-4 [@media(max-height:500px)]:pt-4">
         {/* Mobile-Only Header (< md) */}
         <header className={ui.mobileHeader}>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>

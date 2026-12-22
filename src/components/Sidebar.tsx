@@ -95,46 +95,10 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
           if (!isCollapsed) setEditingPlaylistId(playlist.id);
         }}
       >
-        <div
-          className="w-11 h-11 rounded-lg shrink-0 flex items-center justify-center ml-0.5 mb-0.5"
-          style={{
-            background: `hsl(${hueOf(playlist.id)} 62% 52% / 0.22)`,
-            boxShadow: `3px -3px 0 -1px hsl(${hueOf(playlist.id)} 60% 62% / 0.45), 6px -6px 0 -2px hsl(${hueOf(playlist.id)} 60% 62% / 0.22)`,
-          }}
-        >
-          {playlist.type === "local" ? (
-            <FolderHeart
-              size={18}
-              className={
-                "text-emerald-600"
-              }
-            />
-          ) : playlist.type === "custom" ? (
-            <Library
-              size={18}
-              className={
-                currentPlaylistId === playlist.id
-                  ? "text-primary-500"
-                  : "text-[var(--text-muted)]"
-              }
-            />
-          ) : (
-            <Music
-              size={18}
-              className={
-                currentPlaylistId === playlist.id
-                  ? "text-primary-500"
-                  : "text-[var(--text-muted)]"
-              }
-            />
-          )}
-        </div>
+        <PlaylistChip p={playlist} h={hueOf(playlist.id)} active={currentPlaylistId === playlist.id} local={isLocal || playlist.type === 'local'} compact={isCollapsed} />
         {!isCollapsed && (
           <span className="ml-4 min-w-0 pr-2">
             <span className="block font-bold text-sm truncate">{playlist.title}</span>
-            {playlist.tracks && playlist.tracks.length > 0 && (
-              <span className="block text-[11px] opacity-60 leading-tight">{playlist.tracks.length}</span>
-            )}
           </span>
         )}
       </div>
@@ -185,6 +149,8 @@ const PlaylistItem: React.FC<PlaylistItemProps> = ({
     </Reorder.Item>
   );
 };
+
+import { PlaylistChip } from './PlaylistChip';
 
 export const Sidebar = ({
   isOpen,
@@ -299,13 +265,7 @@ export const Sidebar = ({
 
       <motion.aside
         initial={false}
-        animate={{
-          x: isOpen
-            ? 0
-            : typeof window !== "undefined" && window.innerWidth >= 1024
-              ? 0
-              : -320,
-        }}
+        animate={{ x: 0 }}
         transition={{ type: "spring", damping: 25, stiffness: 200 }}
         className={`max-lg:hidden fixed lg:static inset-y-0 left-0 ${
           isSidebarCollapsed ? "lg:w-[72px]" : "lg:w-[280px]"

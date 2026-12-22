@@ -70,13 +70,13 @@ export const LandingPage: React.FC = () => {
         <BrandLogo className="h-[52px] landscape:h-9 w-auto" />
       </header>
 
-      <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto p-3 flex flex-col portrait:justify-center landscape:flex-row gap-3">
+      <main className="flex-1 min-h-0 w-full max-w-4xl mx-auto p-3 flex flex-col portrait:justify-center landscape:flex-row lg:landscape:flex-col lg:portrait:flex-col lg:flex-none lg:my-auto lg:max-w-5xl lg:p-6 lg:gap-4 gap-3">
         {/* განაგრძეთ */}
         <motion.button
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           onClick={() => setAppMode(entryMode((resumeCat || youtubeCat).id))}
-          className="group shrink-0 landscape:shrink landscape:w-[38%] flex flex-col items-center justify-center gap-2 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] p-4 landscape:p-3 text-center active:scale-[0.99] transition-transform"
+          className="group shrink-0 landscape:shrink landscape:w-[38%] lg:landscape:w-full lg:portrait:w-full flex flex-col items-center justify-center gap-2 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] p-4 landscape:p-3 text-center active:scale-[0.99] transition-transform"
         >
           <span className="relative w-24 h-24 landscape:w-20 landscape:h-20 rounded-full bg-[#15161a] border-2 border-[var(--primary-500)] flex items-center justify-center shadow-sm">
             <span className="absolute inset-2 rounded-full border border-white/10" />
@@ -97,14 +97,14 @@ export const LandingPage: React.FC = () => {
         </motion.button>
 
         {/* წყაროები */}
-        <div className="flex-1 min-h-0 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 portrait:flex-none portrait:auto-rows-[132px] landscape:auto-rows-fr">
+        <div className="flex-1 min-h-0 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 portrait:flex-none portrait:auto-rows-[132px] landscape:auto-rows-fr lg:landscape:flex-none lg:landscape:auto-rows-[200px] lg:portrait:auto-rows-[200px] lg:landscape:grid-cols-[repeat(4,minmax(0,1fr))] lg:portrait:grid-cols-[repeat(4,minmax(0,1fr))]">
           {tiles.map((cat, i) => (
             <motion.div
               key={cat.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.04 * (i + 1) }}
-              className="relative landscape:min-h-[88px]"
+              className="relative landscape:min-h-[88px] lg:landscape:min-h-0"
             >
               <button
                 onClick={() => setAppMode(entryMode(cat.id))}
