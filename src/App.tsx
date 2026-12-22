@@ -2,6 +2,7 @@ import { useState,useEffect,lazy,Suspense } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { MobileMenu } from './components/MobileMenu';
 import { MenuButton } from './components/MenuButton';
+import { WhatsNew } from './components/WhatsNew';
 import { Player } from './components/Player';
 import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
@@ -107,7 +108,7 @@ export default function App() {
   }, [setAppMode]);
 
   if (appMode === 'selection') {
-    return <><LandingPage /><ApkBanner /></>;
+    return <><LandingPage /><ApkBanner /><WhatsNew /></>;
   }
 
   // ტელეფონის მენიუ + ცერის რკალი ყველა პლეერზე (YouTube/ფაილების მთავარი განლაგება მათ თვითონ ხატავს)
@@ -121,7 +122,7 @@ export default function App() {
       />
       <MenuButton onOpenMenu={() => setIsMenuOpen(true)} />
       <Settings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
-      <ApkBanner />
+      <ApkBanner /><WhatsNew />
       <NativeSync />
     </>
   );

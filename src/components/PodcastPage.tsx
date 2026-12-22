@@ -11,7 +11,7 @@ import { motion,AnimatePresence } from 'motion/react';
 import YouTube from 'react-youtube';
 import { useStore } from '../store/useStore';
 import { Podcast,PodcastEpisode } from '../types/podcast';
-import { formatTime,formatDuration,parsePodcastFeed,getFriendlyPodcastSourceUrl } from '../lib/podcastParser';
+import { formatTime,formatDuration,parsePodcastFeed,getFriendlyPodcastSourceUrl,isShortEpisode } from '../lib/podcastParser';
 import { AddPodcastModal } from './AddPodcastModal';
 import { PodcastEpisodeDetailsModal } from './PodcastEpisodeDetailsModal';
 import { Logo } from './Logo';
@@ -81,13 +81,13 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
       .filter((p) => !p.episodes.some((ep) => ep.audioUrl && ep.audioUrl.includes('soundhelix.com')))
       .map((p) => {
         const hasShorts = p.episodes.some(
-          (ep) => ep.audioUrl?.includes('/shorts/') || /#shorts?\b/i.test(ep.title)
+          (ep) => isShortEpisode(ep, useStore.getState().podcastEpisodeDurations?.[ep.id])
         );
 
         if (hasShorts) {
           hasChanges = true;
           const filteredEpisodes = p.episodes.filter(
-            (ep) => !ep.audioUrl?.includes('/shorts/') && !/#shorts?\b/i.test(ep.title)
+            (ep) => !isShortEpisode(ep, useStore.getState().podcastEpisodeDurations?.[ep.id])
           );
           return {
             ...p,
@@ -475,7 +475,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   // All recent episodes from all subscribed podcasts (excluding any shorts)
   const allEpisodes = podcasts
     .flatMap((p) => p.episodes)
-    .filter((ep) => !ep.audioUrl?.includes('/shorts/') && !/#shorts?\b/i.test(ep.title))
+    .filter((ep) => !isShortEpisode(ep, podcastEpisodeDurations?.[ep.id]))
     .sort((a, b) => {
       const dateA = parseEpisodeDate(a.publishedAt);
       const dateB = parseEpisodeDate(b.publishedAt);
@@ -507,7 +507,7 @@ export const PodcastPage: React.FC<PodcastPageProps> = ({ onBack }) => {
   );
 
   const filteredEpisodes = (selectedPodcast ? selectedPodcast.episodes : allEpisodes)
-    .filter((ep) => !ep.audioUrl?.includes('/shorts/') && !/#shorts?\b/i.test(ep.title))
+    .filter((ep) => !isShortEpisode(ep, podcastEpisodeDurations?.[ep.id]))
     .filter(
       (ep) =>
         ep.title.toLowerCase().includes(searchQuery.toLowerCase()) ||

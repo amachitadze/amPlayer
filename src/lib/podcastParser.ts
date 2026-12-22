@@ -1077,3 +1077,17 @@ function hashString(str: string): number {
   }
   return hash;
 }
+
+/** YouTube Shorts-ის ზღვარი (წმ): ამაზე მოკლე ვიდეო პოდკასტად არ ითვლება */
+export const SHORT_MAX_SECONDS = 180;
+
+/** Shorts / ძალიან მოკლე YouTube ვიდეო — პოდკასტებში არ გვჭირდება */
+export function isShortEpisode(
+  ep: { audioUrl?: string; title?: string; duration?: number; sourceType?: string; youtubeVideoId?: string },
+  knownDuration?: number,
+): boolean {
+  if (ep.audioUrl?.includes('/shorts/') || /#shorts?\b/i.test(ep.title || '')) return true;
+  const isYoutube = ep.sourceType === 'youtube' || !!ep.youtubeVideoId || /youtube\.com|youtu\.be/.test(ep.audioUrl || '');
+  const d = knownDuration || ep.duration || 0;
+  return isYoutube && d > 0 && d <= SHORT_MAX_SECONDS;
+}

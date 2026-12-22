@@ -306,7 +306,7 @@ export async function fetchYouTubeChannelVideos(channelIdOrHandle: string, fallb
       // Strictly exclude any shorts!
       const isShort =
         durationStr.toUpperCase().includes('SHORTS') ||
-        (durSec > 0 && durSec <= 65 && title?.toLowerCase().includes('#short')) ||
+        (durSec > 0 && durSec <= 180) ||
         /#shorts?\b/i.test(title || '');
 
       if (videoId && title && !seenIds.has(videoId) && !isShort) {
@@ -341,7 +341,7 @@ export async function fetchYouTubeChannelVideos(channelIdOrHandle: string, fallb
       const durSec = parseDurationToSeconds(durationStr);
       const isShort =
         durationStr.toUpperCase().includes('SHORTS') ||
-        (durSec > 0 && durSec <= 65 && title?.toLowerCase().includes('#short')) ||
+        (durSec > 0 && durSec <= 180) ||
         /#shorts?\b/i.test(title || '');
 
       if (videoId && title && !seenIds.has(videoId) && !isShort) {
