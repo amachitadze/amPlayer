@@ -47,6 +47,7 @@ interface RadioPageProps {
 export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const appMode = useStore((state) => state.appMode);
+  const toggleSidebarCollapsed = useStore((state) => state.toggleSidebarCollapsed);
   const setAppMode = useStore((state) => state.setAppMode);
   /** ტაბი = appMode ('radio' ქართული, 'world_radio' მსოფლიო): CarMode და ლოგო ამავეს იყენებს */
   const source: 'georgian' | 'world' = appMode === 'radio' ? 'georgian' : 'world';
@@ -677,6 +678,18 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       onOpenAdd={() => {}}
       onOpenSettings={() => setIsSettingsOpen(true)}
       content={<div className="space-y-3">{searchNode}{listNode}</div>}
+      collapsedContent={
+        <div className="flex flex-col items-center gap-2">
+          <button type="button" onClick={toggleSidebarCollapsed} title={source === 'world' ? translations.worldRadio.searchInternationalRadio : translations.radio.searchRadioStation} className="w-[48px] h-[48px] rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-main)] hover:border-blue-500/50 transition-all">
+            <Search2 size={20} />
+          </button>
+          {sortedStations.map((station) => (
+            <button key={station.id} type="button" title={station.name} onClick={() => handlePlayStation(station)} className={`p-1 rounded-xl transition-all ${currentStation?.id === station.id ? 'bg-blue-500/10 ring-1 ring-blue-500/40' : 'hover:bg-[var(--card-hover)]'}`}>
+              <StationLogo logo={station.logo} name={station.name} isPlaying={currentStation?.id === station.id && isPlaying} size={40} className="rounded-lg shrink-0" />
+            </button>
+          ))}
+        </div>
+      }
     />
     <div className="flex flex-col flex-1 min-w-0 h-full bg-[var(--bg-main)] relative">
       {/* გრანდ მენიუ */}

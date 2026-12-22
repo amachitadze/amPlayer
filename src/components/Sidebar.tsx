@@ -158,12 +158,14 @@ export const Sidebar = ({
   onOpenAdd,
   onOpenSettings,
   content,
+  collapsedContent,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onOpenAdd: () => void;
   onOpenSettings: () => void;
   content?: React.ReactNode;
+  collapsedContent?: React.ReactNode;
 }) => {
   const {
     playlists,
@@ -334,7 +336,7 @@ export const Sidebar = ({
             </div>
           )}
 
-          {content ? (!isSidebarCollapsed && content) : (<>
+          {content ? (isSidebarCollapsed ? collapsedContent : content) : (<>
           {/* YouTube ძიება Button */}
           <button
             onClick={() => {

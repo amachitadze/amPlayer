@@ -51,7 +51,7 @@ export const en: DeepPartial<Translations> = {
     georgianRadio: 'Georgian radio',
     radio: 'Radio',
     podcasts: 'Podcasts',
-    radioStations: 'Radio stations',
+    radioStations: 'Stations',
     internationalRadio: 'International radio',
     search: 'Search',
     close: 'Close',
@@ -376,7 +376,7 @@ export const en: DeepPartial<Translations> = {
     design5: 'Design 5',
   },
   worldRadio: {
-    radioGenres: 'Radio genres',
+    radioGenres: 'Genres',
     genres: '{count} genres',
     searchInternationalRadio: 'Search international radio station...',
     internationalTuner: 'International tuner',

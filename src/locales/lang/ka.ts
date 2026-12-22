@@ -47,7 +47,7 @@ export const ka = {
     georgianRadio: 'ქართული რადიო',
     radio: 'რადიო',
     podcasts: 'პოდკასტები',
-    radioStations: 'რადიო სადგურები',
+    radioStations: 'სადგურები',
     internationalRadio: 'საერთაშორისო რადიო',
     search: 'ძიება',
     close: 'დახურვა',
@@ -372,7 +372,7 @@ export const ka = {
     design5: 'დიზაინი 5',
   },
   worldRadio: {
-    radioGenres: 'რადიოს ჟანრები',
+    radioGenres: 'ჟანრები',
     genres: '{count} ჟანრი',
     searchInternationalRadio: 'მოძებნე საერთაშორისო რადიო სადგური...',
     internationalTuner: 'საერთაშორისო ტუნერი',
