@@ -115,7 +115,7 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
               <div className="mx-auto h-1.5 w-11 rounded-full bg-[var(--border-color)]" />
             </div>
 
-            <div className="px-4 pb-3 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain">
+            <div className="px-4 pb-2 space-y-3 shrink-0">
               {/* ძიება */}
               {search ?? (
               <button onClick={() => go(() => { if (isLocal) setTimeout(() => window.dispatchEvent(new Event('avma:local-search')), 250); else setAppMode('youtube_search'); })} className="w-full h-12 rounded-xl bg-[var(--bg-main)] flex items-center gap-3 px-3.5 text-[var(--text-muted)] active:scale-[0.98] transition-transform">
@@ -135,6 +135,8 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
                 ))}
               </div>
 
+              </div>
+            <div className="px-4 pb-3 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain">
               {/* კრეიტები: გადაფურცლვა; ხანგრძლივი დაჭერა — სახელის შეცვლა/წაშლა */}
               {children ?? (isPlayer && <div>
                 <div className="flex items-center justify-between mb-2">

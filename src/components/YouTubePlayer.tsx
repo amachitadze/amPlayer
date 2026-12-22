@@ -648,7 +648,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
         className="hidden"
         onTimeUpdate={handleAudioClockTick}
       />
-      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[416px] sm:pb-[446px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
+      <div className="flex-1 flex flex-col p-2 sm:p-6 md:p-8 lg:p-12 overflow-hidden pb-[406px] sm:pb-[436px] md:pb-24 lg:pb-24 pt-[65px] md:pt-4 lg:pt-4">
         <header className={ui.mobileHeader}>
           <div className="flex-1 flex justify-center"><Logo className="h-[55px]" /></div>
         </header>
@@ -668,7 +668,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
             <AnimatePresence mode="wait">
               {!showVideo && (
                 <VinylRecord 
-                  sizeClassName="w-[clamp(170px,min(88vw,calc(100vh_-_516px)),520px)] h-[clamp(170px,min(88vw,calc(100vh_-_516px)),520px)] sm:w-[520px] sm:h-[520px] lg:w-[640px] lg:h-[640px]"
+                  sizeClassName="w-[clamp(170px,min(88vw,calc(100vh_-_506px)),520px)] h-[clamp(170px,min(88vw,calc(100vh_-_506px)),520px)] sm:w-[520px] sm:h-[520px] lg:w-[640px] lg:h-[640px]"
                   isPlaying={isPlaying} 
                   isBuffering={isBuffering} 
                   diskImage={youtubeVinylDiskImage || DEFAULT_VINYL_IMAGES.youtubeDiskImage}
@@ -777,7 +777,7 @@ export const YouTubePlayer = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
           </div>
 
           {/* მართვა: დიდი დაკვრა ცენტრში (ცერის ბუდეში), ზედმეტი ღილაკების გარეშე */}
-          <div className="flex items-center justify-center gap-8 h-[104px] -mt-1 mb-1">
+          <div className="flex items-center justify-center gap-8 h-[76px] -mt-[8.25px] mb-[26.25px]">
             <button onClick={() => { try { navigator.vibrate?.(8); } catch {} skipPrev(); }} aria-label={translations.player.prev} className="w-14 h-14 rounded-full flex items-center justify-center text-[var(--text-main)] active:scale-90 transition-transform">
               <SkipBack size={30} fill="currentColor" />
             </button>
