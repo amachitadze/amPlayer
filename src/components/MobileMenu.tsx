@@ -37,6 +37,29 @@ export function MenuSection({ open, onToggle, icon, title, count, children }: { 
   );
 }
 
+/** პლეილისტის ხატულა: ყდების კოლაჟი + რაოდენობა მარცხნივ; აქტიურს ვინილი გამოუჩანს */
+function PlaylistChip({ p, h, active, local }: { p: any; h: number; active: boolean; local: boolean }) {
+  const ids: string[] = (p.tracks || []).filter((id: string) => !local && /^[\w-]{11}$/.test(id)).slice(0, 4);
+  const n = p.tracks?.length || 0;
+  const tints = [46, 58, 38, 52];
+  const cell = (i: number) => (ids[i]
+    ? <img key={i} src={`https://i.ytimg.com/vi/${ids[i]}/default.jpg`} alt="" loading="lazy" className="w-full h-full object-cover" />
+    : <span key={i} className="block w-full h-full" style={{ background: `hsl(${h} 50% ${tints[i]}%)` }} />);
+  return (
+    <span className="relative w-12 h-12 shrink-0 mr-6">
+      {active && (
+        <span aria-hidden className="absolute -right-5 top-1.5 w-9 h-9 rounded-full bg-[#1d1d20]" style={{ boxShadow: 'inset 0 0 0 5px #2b2b30' }}>
+          <span className="absolute left-[13px] top-[13px] w-2.5 h-2.5 rounded-full bg-[#FFC93C]" />
+        </span>
+      )}
+      <span className="absolute inset-0 rounded-lg overflow-hidden z-[1] grid grid-cols-2 grid-rows-2 gap-px bg-[var(--bg-main)]">
+        {ids.length === 1 ? <span className="col-span-2 row-span-2">{cell(0)}</span> : [0, 1, 2, 3].map(cell)}
+      </span>
+      {n > 0 && <span className="absolute left-1 bottom-1 min-w-[18px] h-[16px] px-1 rounded-md bg-black/70 text-white text-[11px] font-bold leading-[16px] text-center tabular-nums">{n}</span>}
+    </span>
+  );
+}
+
 /** სიის ერთი სტრიქონი გადასაადგილებელი სახელურით */
 function ReorderRow({ p, children }: { key?: string; p: any; children: (start: (e: RPointerEvent) => void) => ReactNode }) {
   const ctl = useDragControls();
@@ -132,9 +155,8 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
                             </>
                           ) : (
                             <>
-                              <span className="w-9 h-9 rounded-md shrink-0" style={{ background: `hsl(${h} 58% 46%)` }} />
+                              <PlaylistChip p={p} h={h} active={active} local={isLocal} />
                               <span className={`flex-1 min-w-0 text-[14px] truncate ${active ? 'font-bold' : 'font-semibold'}`}>{p.title}</span>
-                              {p.tracks?.length ? <span className="text-[11px] font-semibold text-[var(--text-muted)] tabular-nums shrink-0">{p.tracks.length}</span> : null}
                             </>
                           )}
                         </button>
