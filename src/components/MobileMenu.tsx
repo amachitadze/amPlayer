@@ -98,20 +98,24 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
           <motion.div
             role="dialog"
             aria-label={tr.common.playlists}
-            initial={{ y: '-100%' }}
+            initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: '-100%' }}
+            exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 32, stiffness: 320 }}
             drag="y"
             dragControls={drag}
             dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0.7, bottom: 0 }}
-            onDragEnd={(_, info) => { if (info.offset.y < -110 || info.velocity.y < -600) onClose(); }}
-            className={`absolute inset-x-0 top-0 max-w-[560px] mx-auto ${fill ? 'h-[90%]' : 'max-h-[90%]'} flex flex-col rounded-b-2xl bg-[var(--surface)] shadow-[0_20px_50px_rgba(0,0,0,0.25)]`}
-            style={{ paddingTop: 'env(safe-area-inset-top)' }}
+            dragElastic={{ top: 0, bottom: 0.7 }}
+            onDragEnd={(_, info) => { if (info.offset.y > 110 || info.velocity.y > 600) onClose(); }}
+            className={`absolute inset-x-0 bottom-0 max-w-[560px] mx-auto ${fill ? 'h-[90%]' : 'max-h-[90%]'} flex flex-col rounded-t-2xl bg-[var(--surface)] shadow-[0_-20px_50px_rgba(0,0,0,0.25)]`}
+            style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
           >
-            <div className="px-4 pt-3 pb-3 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain">
+            <div onPointerDown={(e) => drag.start(e)} className="touch-none select-none cursor-grab pt-2.5 pb-3">
+              <div className="mx-auto h-1.5 w-11 rounded-full bg-[var(--border-color)]" />
+            </div>
+
+            <div className="px-4 pb-3 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain">
               {/* ძიება */}
               {search ?? (
               <button onClick={() => go(() => { if (isLocal) setTimeout(() => window.dispatchEvent(new Event('avma:local-search')), 250); else setAppMode('youtube_search'); })} className="w-full h-12 rounded-xl bg-[var(--bg-main)] flex items-center gap-3 px-3.5 text-[var(--text-muted)] active:scale-[0.98] transition-transform">
@@ -213,10 +217,6 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
                 <button onClick={() => go(onOpenSettings)} aria-label={tr.common.settings} className="w-14 h-11 rounded-xl flex items-center justify-center text-[var(--text-muted)] active:scale-90 transition-transform"><SettingsIcon size={22} /></button>
               </div>
             </div>
-            <div onPointerDown={(e) => drag.start(e)} className="touch-none select-none cursor-grab pt-2 pb-2.5">
-              <div className="mx-auto h-1.5 w-11 rounded-full bg-[var(--border-color)]" />
-            </div>
-
           </motion.div>
         </div>
       )}
