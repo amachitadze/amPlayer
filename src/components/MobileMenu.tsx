@@ -1,7 +1,7 @@
 import { useShallow } from '../lib/useShallow';
-import { useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useDragControls } from 'motion/react';
-import { Car, ChevronDown, Edit2, LayoutGrid, List as ListIcon, FolderHeart, Heart, Mic, Moon, Plus, Radio, Search, Settings as SettingsIcon, Trash2, Youtube } from 'lucide-react';
+import { useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { AnimatePresence, motion, Reorder, useDragControls } from 'motion/react';
+import { Car, ChevronDown, ChevronLeft, ChevronRight, GripVertical, Edit2, LayoutGrid, List as ListIcon, FolderHeart, Heart, Mic, Moon, Plus, Radio, Search, Settings as SettingsIcon, Trash2, Youtube } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useT } from '../locales';
 import { entryMode } from '../lib/constants';
@@ -37,6 +37,16 @@ export function MenuSection({ open, onToggle, icon, title, count, children }: { 
   );
 }
 
+/** სიის ერთი სტრიქონი გადასაადგილებელი სახელურით */
+function ReorderRow({ p, children }: { key?: string; p: any; children: (start: (e: RPointerEvent) => void) => ReactNode }) {
+  const ctl = useDragControls();
+  return (
+    <Reorder.Item as="div" value={p} dragListener={false} dragControls={ctl} className="list-none">
+      {children((e) => ctl.start(e))}
+    </Reorder.Item>
+  );
+}
+
 /**
  * ტელეფონის მენიუ — „კრეიტის უჯრა": ქვემოდან ამოდის, ძიება + რეჟიმები + კრეიტები (გადაფურცლვით).
  * ქვევით გადათრევა ან მუქ ფონზე შეხება ხურავს.
@@ -48,6 +58,8 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
     appMode, setAppMode, playlists, localPlaylists, youtubePlaylistId, localPlaylistId, setCurrentPlaylist,
     removePlaylist, removeLocalPlaylist, renamePlaylist, renameLocalPlaylist, sleepTimerEndTime, setSleepTimer, setCarModeOpen,
   } = useStore(useShallow((s) => ({ appMode: s.appMode, setAppMode: s.setAppMode, playlists: s.playlists, localPlaylists: s.localPlaylists, youtubePlaylistId: s.youtubePlaylistId, localPlaylistId: s.localPlaylistId, setCurrentPlaylist: s.setCurrentPlaylist, removePlaylist: s.removePlaylist, removeLocalPlaylist: s.removeLocalPlaylist, renamePlaylist: s.renamePlaylist, renameLocalPlaylist: s.renameLocalPlaylist, sleepTimerEndTime: s.sleepTimerEndTime, setSleepTimer: s.setSleepTimer, setCarModeOpen: s.setCarModeOpen })));
+  const setPlaylists = useStore((st) => st.setPlaylists);
+  const setLocalPlaylists = useStore((st) => st.setLocalPlaylists);
   const isLocal = appMode === 'local';
   const isPlayer = appMode === 'youtube' || appMode === 'local';
   const list = isLocal ? localPlaylists : playlists;
@@ -60,6 +72,15 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
 
+  const setList = (items: any[]) => (isLocal ? setLocalPlaylists : setPlaylists)(items);
+  const move = (id: string, dir: -1 | 1) => {
+    const arr = [...(list as any[])];
+    const i = arr.findIndex((x) => x.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    setList(arr);
+  };
   const go = (fn: () => void) => { fn(); onClose(); };
   const startPress = (id: string) => {
     longPressed.current = false;
@@ -87,6 +108,51 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
     { id: 'radio', mode: entryMode('radio'), icon: <Radio size={22} />, label: tr.common.radio, on: appMode === 'radio' || appMode === 'world_radio' },
     { id: 'podcast', mode: 'podcast', icon: <Mic size={22} />, label: tr.common.podcast, on: appMode === 'podcast' },
   ] as const;
+
+  const renderPlaylist = (p: any, startDrag?: (e: RPointerEvent) => void) => {
+                    const h = hueOf(p.id);
+                    const active = currentId === p.id;
+                    const grid = view === 'grid';
+                    return (
+                      <div key={p.id} className="relative">
+                        <button
+                          onClick={() => { if (longPressed.current) { longPressed.current = false; return; } if (editing) { setEditing(null); return; } go(() => setCurrentPlaylist(p.id)); }}
+                          onPointerDown={() => startPress(p.id)}
+                          onPointerUp={endPress}
+                          onPointerLeave={endPress}
+                          onPointerCancel={endPress}
+                          onContextMenu={(e) => e.preventDefault()}
+                          className={grid ? `w-full aspect-square rounded-lg flex flex-col items-center justify-center gap-0.5 p-2 text-center text-white select-none active:scale-95 transition-transform ${active ? 'ring-2 ring-[var(--text-main)] ring-offset-2 ring-offset-[var(--surface)]' : ''}` : `w-full h-14 rounded-lg flex items-center gap-3 px-3 text-left select-none active:scale-[0.98] transition-transform bg-[var(--bg-main)] ${active ? 'ring-2 ring-[var(--text-main)]' : ''}`}
+                          style={grid ? { background: `hsl(${h} 58% 46%)` } : undefined}
+                        >
+                          {grid ? (
+                            <>
+                              <span className="text-[13px] font-bold leading-tight line-clamp-3 break-words w-full">{p.title}</span>
+                              {p.tracks?.length ? <span className="text-[10px] font-semibold text-white/75 tabular-nums">{p.tracks.length}</span> : null}
+                            </>
+                          ) : (
+                            <>
+                              <span className="w-9 h-9 rounded-md shrink-0" style={{ background: `hsl(${h} 58% 46%)` }} />
+                              <span className={`flex-1 min-w-0 text-[14px] truncate ${active ? 'font-bold' : 'font-semibold'}`}>{p.title}</span>
+                              {p.tracks?.length ? <span className="text-[11px] font-semibold text-[var(--text-muted)] tabular-nums shrink-0">{p.tracks.length}</span> : null}
+                            </>
+                          )}
+                        </button>
+                        {startDrag && (
+                          <span onPointerDown={(e) => startDrag(e)} onContextMenu={(e) => e.preventDefault()} aria-label="reorder" className="absolute right-0 top-0 h-full w-12 flex items-center justify-center touch-none cursor-grab text-[var(--text-muted)]">
+                            <GripVertical size={20} />
+                          </span>
+                        )}
+                        {editing === p.id && (
+                          <span className="absolute inset-0 rounded-lg bg-black/60 flex items-center justify-center gap-3">
+                            {!startDrag && <button onClick={() => move(p.id, -1)} aria-label="←" className="w-10 h-10 rounded-full bg-white/90 text-black flex items-center justify-center"><ChevronLeft size={20} /></button>}
+                            <button onClick={() => rename(p.id, p.title)} aria-label={tr.common.rename} className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center active:scale-90"><Edit2 size={18} /></button>
+                            <button onClick={() => remove(p.id)} aria-label={tr.messages.confirmDelete} className="w-11 h-11 rounded-full bg-red-500 text-white flex items-center justify-center active:scale-90"><Trash2 size={18} /></button>
+                          </span>
+                        )}
+                      </div>
+                    );
+  };
 
   return (
     <>
@@ -161,44 +227,11 @@ export function MobileMenu({ isOpen, onClose, onOpenAdd, onOpenSettings, search,
                       <span className="text-[12px] font-bold truncate max-w-full">{tr.common.favorites}</span>
                     </button>
                   )}
-                  {list.map((p: any) => {
-                    const h = hueOf(p.id);
-                    const active = currentId === p.id;
-                    const grid = view === 'grid';
-                    return (
-                      <div key={p.id} className="relative">
-                        <button
-                          onClick={() => { if (longPressed.current) { longPressed.current = false; return; } if (editing) { setEditing(null); return; } go(() => setCurrentPlaylist(p.id)); }}
-                          onPointerDown={() => startPress(p.id)}
-                          onPointerUp={endPress}
-                          onPointerLeave={endPress}
-                          onPointerCancel={endPress}
-                          onContextMenu={(e) => e.preventDefault()}
-                          className={grid ? `w-full aspect-square rounded-lg flex flex-col items-center justify-center gap-0.5 p-2 text-center text-white select-none active:scale-95 transition-transform ${active ? 'ring-2 ring-[var(--text-main)] ring-offset-2 ring-offset-[var(--surface)]' : ''}` : `w-full h-14 rounded-lg flex items-center gap-3 px-3 text-left select-none active:scale-[0.98] transition-transform bg-[var(--bg-main)] ${active ? 'ring-2 ring-[var(--text-main)]' : ''}`}
-                          style={grid ? { background: `hsl(${h} 58% 46%)` } : undefined}
-                        >
-                          {grid ? (
-                            <>
-                              <span className="text-[13px] font-bold leading-tight line-clamp-3 break-words w-full">{p.title}</span>
-                              {p.tracks?.length ? <span className="text-[10px] font-semibold text-white/75 tabular-nums">{p.tracks.length}</span> : null}
-                            </>
-                          ) : (
-                            <>
-                              <span className="w-9 h-9 rounded-md shrink-0" style={{ background: `hsl(${h} 58% 46%)` }} />
-                              <span className={`flex-1 min-w-0 text-[14px] truncate ${active ? 'font-bold' : 'font-semibold'}`}>{p.title}</span>
-                              {p.tracks?.length ? <span className="text-[11px] font-semibold text-[var(--text-muted)] tabular-nums shrink-0">{p.tracks.length}</span> : null}
-                            </>
-                          )}
-                        </button>
-                        {editing === p.id && (
-                          <span className="absolute inset-0 rounded-lg bg-black/60 flex items-center justify-center gap-3">
-                            <button onClick={() => rename(p.id, p.title)} aria-label={tr.common.rename} className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center active:scale-90"><Edit2 size={18} /></button>
-                            <button onClick={() => remove(p.id)} aria-label={tr.messages.confirmDelete} className="w-11 h-11 rounded-full bg-red-500 text-white flex items-center justify-center active:scale-90"><Trash2 size={18} /></button>
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {view === 'list' ? (
+                    <Reorder.Group as="div" axis="y" values={list as any[]} onReorder={setList} className="flex flex-col gap-1.5">
+                      {list.map((p: any) => <ReorderRow key={p.id} p={p}>{(startDrag) => renderPlaylist(p, startDrag)}</ReorderRow>)}
+                    </Reorder.Group>
+                  ) : list.map((p: any) => renderPlaylist(p))}
                 </div>
               </div>)}
 
