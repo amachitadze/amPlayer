@@ -7,6 +7,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.6.8',
+    ka: [
+      'პლეილისტებს აქვს ყდების კოლაჟი, ტრეკების რაოდენობა მარცხნივაა',
+      'ჩართულ პლეილისტს გვერდიდან ვინილი გამოუჩანს',
+      'გრანდ მენიუში პლეილისტების გადაადგილება დაბრუნდა',
+      'დაკვრის ღილაკები პროგრესსა და ქვედა ღილაკებს შორის ცენტრშია',
+    ],
+    en: [
+      'Playlists show a cover collage, with the track count on the left',
+      'The active playlist shows a vinyl peeking out',
+      'Playlist reordering is back in the main menu',
+      'Playback buttons are centered between the progress bar and the bottom buttons',
+    ],
+  },
+  {
     version: '1.6.7',
     ka: [
       'პოდკასტებში YouTube Shorts და ძალიან მოკლე ვიდეოები აღარ ჩანს',
