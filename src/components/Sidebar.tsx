@@ -157,11 +157,13 @@ export const Sidebar = ({
   onClose,
   onOpenAdd,
   onOpenSettings,
+  content,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onOpenAdd: () => void;
   onOpenSettings: () => void;
+  content?: React.ReactNode;
 }) => {
   const {
     playlists,
@@ -332,6 +334,7 @@ export const Sidebar = ({
             </div>
           )}
 
+          {content ? (!isSidebarCollapsed && content) : (<>
           {/* YouTube ძიება Button */}
           <button
             onClick={() => {
@@ -486,6 +489,7 @@ export const Sidebar = ({
               </Reorder.Group>
             </div>
           </div>
+          </>)}
         </div>
 
         <div className="h-[60px] border-t border-[var(--border-color)]">

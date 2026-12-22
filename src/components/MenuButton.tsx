@@ -8,7 +8,7 @@ export function MenuButton({ onOpenMenu }: { onOpenMenu: () => void }) {
   const appMode = useStore((s) => s.appMode);
   const ownMenu = appMode === 'radio' || appMode === 'world_radio' || appMode === 'podcast';
   // რადიოს ჰედერი ყველა ზომაზე ერთნაირია → ღილაკი ყოველთვის ჩანს; YouTube/ფაილებზე დიდ ეკრანს გვერდითი მენიუ აქვს
-  const wide = ownMenu && appMode !== 'podcast' ? '' : appMode === 'youtube' || appMode === 'local' ? 'lg:hidden' : 'md:hidden';
+  const wide = appMode === 'radio' || appMode === 'world_radio' ? 'lg:hidden' : ownMenu && appMode !== 'podcast' ? '' : appMode === 'youtube' || appMode === 'local' ? 'lg:hidden' : 'md:hidden';
   return (
     <button
       onClick={() => { if (ownMenu) window.dispatchEvent(new Event('avma:library')); else onOpenMenu(); }}

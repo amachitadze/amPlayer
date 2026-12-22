@@ -2,6 +2,7 @@ import React,{ useState,useRef,useEffect,useMemo } from 'react';
 import { useSleepCountdown } from '../hooks/useSleepCountdown';
 import { Logo } from './Logo';
 import { MobileMenu, MenuSection } from './MobileMenu';
+import { Sidebar } from './Sidebar';
 import { ChevronDown as ChevDown2, Search as Search2, X as X2, Tag as Tag2, Radio as Radio2, Youtube as Youtube2 } from 'lucide-react';
 
 import {
@@ -601,16 +602,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
     }));
   }, [sortedStations, stations, allStations, radioFavorites, worldRadioFavorites]);
 
-  return (
-    <div className="flex flex-col h-full bg-[var(--bg-main)] relative">
-      {/* გრანდ მენიუ */}
-      <MobileMenu
-        isOpen={isMenuOpen}
-        onClose={() => setIsMenuOpen(false)}
-        onOpenAdd={() => {}}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        fill
-        search={
+  const searchNode = (
           <div className="relative">
             <Search2 size={19} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
@@ -622,8 +614,9 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             />
             {searchQuery && <button type="button" aria-label="clear" onClick={() => setSearchQuery('')} className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-[var(--text-muted)]"><X2 size={18} /></button>}
           </div>
-        }
-      >
+  );
+  const listNode = (
+    <>
         {source === 'world' && (
           <div className="flex gap-1 p-1 rounded-xl bg-[var(--bg-main)] mb-3" role="tablist">
             {([['genres', translations.worldRadio.radioGenres, WORLD_GENRES.length], ['stations', translations.common.radioStations, sortedStations.length]] as const).map(([id, label, n]) => (
@@ -673,6 +666,29 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
             })}
           </div>
         )}
+    </>
+  );
+
+  return (
+    <div className="flex h-full bg-[var(--bg-main)]">
+    <Sidebar
+      isOpen={false}
+      onClose={() => {}}
+      onOpenAdd={() => {}}
+      onOpenSettings={() => setIsSettingsOpen(true)}
+      content={<div className="space-y-3">{searchNode}{listNode}</div>}
+    />
+    <div className="flex flex-col flex-1 min-w-0 h-full bg-[var(--bg-main)] relative">
+      {/* გრანდ მენიუ */}
+      <MobileMenu
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        onOpenAdd={() => {}}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        fill
+        search={searchNode}
+      >
+        {listNode}
       </MobileMenu>
 
       {/* Audio Engine element */}
@@ -713,7 +729,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
       />
 
       {/* Header */}
-      <header className="flex flex-col bg-[var(--surface)] after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-5 after:bg-linear-to-b after:from-[var(--surface)] after:to-transparent after:pointer-events-none sticky top-0 z-20 transition-all duration-300">
+      <header className="flex lg:hidden flex-col bg-[var(--surface)] after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-5 after:bg-linear-to-b after:from-[var(--surface)] after:to-transparent after:pointer-events-none sticky top-0 z-20 transition-all duration-300">
         <div className="h-[60px] flex items-center justify-center px-4">
           <Logo className="h-[55px]" />
         </div>
@@ -1515,6 +1531,7 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
         currentStationId={currentStation?.id}
         onSelectRadioStation={(station) => handlePlayStation(station)}
       />
+    </div>
     </div>
   );
 };
