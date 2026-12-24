@@ -38,7 +38,8 @@ export interface RadioItem {
 const GEORGIAN_ITEMS: RadioItem[] = GEORGIAN_RADIO_STATIONS.map((s) => ({ ...s, source: 'georgian' as const }));
 const WORLD_ITEMS: RadioItem[] = WORLD_RADIO_STATIONS.map((s) => ({ ...s, source: 'world' as const }));
 /** ჟანრი (მსოფლიო) ან აღწერა (ქართული) */
-const genreOf = (s: RadioItem) => (s.genre ? genreLabel(s.genre) : s.description);
+// აღწერა, რომელიც მხოლოდ სიხშირეა (მაგ. "FM 88.5"), არ გამოჩნდეს — სიხშირე უკვე ცალკე ჩანს
+const genreOf = (s: RadioItem) => (s.genre ? genreLabel(s.genre) : /^\s*FM\s*[\d.,]+\s*(MHz)?\s*$/i.test(s.description || "") ? "" : s.description);
 
 interface RadioPageProps {
   onBack: () => void;
@@ -951,9 +952,11 @@ export const RadioPage: React.FC<RadioPageProps> = ({ onBack }) => {
                       <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full shrink-0">
                         FM {stationFreq.toFixed(1)}
                       </span>
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] bg-[var(--bg-main)] px-2 py-0.5 rounded-full shrink-0 border border-[var(--border-color)]">
-                        {genreOf(activeStation)}
-                      </span>
+                      {genreOf(activeStation) && (
+                        <span className="text-[10px] font-bold text-[var(--text-muted)] bg-[var(--bg-main)] px-2 py-0.5 rounded-full shrink-0 border border-[var(--border-color)]">
+                          {genreOf(activeStation)}
+                        </span>
+                      )}
                       
                       {isConnectingActive ? (
                         <span className="text-blue-500 text-[10px] font-bold flex items-center gap-1">
@@ -1724,7 +1727,7 @@ const RadioCard: React.FC<{
         </h3>
         <p className="mt-0.5 truncate text-[11px] leading-tight text-[var(--text-muted)]">
           <span className="font-semibold">{genreOf(station)}</span>
-          {sub && <span> · {sub}</span>}
+          {sub && <span>{genreOf(station) ? " · " : ""}{sub}</span>}
         </p>
       </div>
 
