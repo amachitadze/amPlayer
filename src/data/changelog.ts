@@ -7,6 +7,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.6.10',
+    ka: [
+      'რადიოზე სიხშირე აღარ მეორდება',
+      'გასუფთავდა გამოუყენებელი YouTube ავტორიზაციის კოდი',
+    ],
+    en: [
+      'Radio no longer shows the frequency twice',
+      'Removed unused YouTube sign-in code',
+    ],
+  },
+  {
     version: '1.6.9',
     ka: [
       'პლანშეტისა და კომპიუტერის ვერსია განახლდა ახალ დიზაინთან შესაბამისად',

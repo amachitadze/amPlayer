@@ -345,7 +345,6 @@ export const ka = {
     chooseAddHome: 'აირჩიეთ "Add to Home Screen" ან "Install App"',
   },
   sidebar: {
-    connected: 'დაკავშირებულია',
     localFolders: 'ლოკალური საქაღალდეები',
     collapseMenu: 'მენიუს დაკეცვა',
     expandMenu: 'მენიუს გაშლა',

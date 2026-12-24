@@ -150,29 +150,6 @@ export interface Playlist {
   tracks?: string[]; // ვიდეოების ID-ების მასივი (custom და local ტიპისთვის)
 }
 
-export interface YouTubeAuthUser {
-  id: string;
-  name: string;
-  email: string;
-  avatar?: string;
-}
-
-export interface YouTubeAuthState {
-  isAuthenticated: boolean;
-  user: YouTubeAuthUser | null;
-  accessToken: string | null;
-  expiresAt: number | null;
-}
-
-export interface UserRemotePlaylist {
-  id: string;
-  title: string;
-  description?: string;
-  thumbnail?: string;
-  itemCount?: number;
-  privacyStatus?: string;
-}
-
 interface AppState {
   language: Language;
   theme: Theme;
@@ -180,14 +157,6 @@ interface AppState {
   localPlaylists: Playlist[];
   
   // YouTube auth and user playlists
-  youtubeAuth: YouTubeAuthState;
-  userRemotePlaylists: UserRemotePlaylist[];
-  googleClientId: string;
-  setGoogleClientId: (id: string) => void;
-  setYouTubeAuth: (auth: Partial<YouTubeAuthState>) => void;
-  logoutYouTube: () => void;
-  setUserRemotePlaylists: (playlists: UserRemotePlaylist[]) => void;
-  syncYouTubePlaylistTracks: (playlistId: string) => Promise<{ success: boolean; count: number }>;
 
   
   // Podcast state
@@ -347,15 +316,6 @@ export const useStore = create<AppState>()(
       playlists: [],
       localPlaylists: [],
       
-      // YouTube auth and user playlists
-      youtubeAuth: {
-        isAuthenticated: false,
-        user: null,
-        accessToken: null,
-        expiresAt: null,
-      },
-      userRemotePlaylists: [],
-      googleClientId: '',
       
       // Podcast initial state
       podcasts: [],
@@ -441,66 +401,6 @@ export const useStore = create<AppState>()(
       })),
 
       setLocalPlaylists: (localPlaylists) => set({ localPlaylists }),
-
-      setGoogleClientId: (googleClientId) => set({ googleClientId }),
-
-      setYouTubeAuth: (auth) => set((state) => ({
-        youtubeAuth: { ...state.youtubeAuth, ...auth },
-      })),
-
-      logoutYouTube: () => set({
-        youtubeAuth: { isAuthenticated: false, user: null, accessToken: null, expiresAt: null },
-        userRemotePlaylists: [],
-      }),
-
-      setUserRemotePlaylists: (userRemotePlaylists) => set({ userRemotePlaylists }),
-
-      syncYouTubePlaylistTracks: async (playlistId: string) => {
-        try {
-          const auth = get().youtubeAuth;
-          const token = auth?.isAuthenticated && auth?.accessToken ? auth.accessToken : undefined;
-          const res = await fetch('/api/youtube/sync-playlist', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({ playlistId, accessToken: token }),
-          });
-          const data = await res.json();
-          if (data.success && Array.isArray(data.videoIds)) {
-            if (data.titles && typeof data.titles === 'object') {
-              try {
-                const rawCached = localStorage.getItem('avma_titles_cache');
-                const titlesMap = rawCached ? JSON.parse(rawCached) : {};
-                Object.assign(titlesMap, data.titles);
-                localStorage.setItem('avma_titles_cache', safeJsonStringify(titlesMap));
-              } catch {}
-            }
-
-            if (get().youtubePlaylistId === playlistId) {
-              try {
-                localStorage.setItem('avma_playlist_cache', safeJsonStringify(data.videoIds));
-              } catch {}
-            }
-
-            set((state) => ({
-              playlists: state.playlists.map((p) => {
-                if (p.id === playlistId && p.type === 'custom') {
-                  return { ...p, tracks: data.videoIds };
-                }
-                return p;
-              }),
-            }));
-
-            return { success: true, count: data.videoIds.length };
-          }
-          return { success: false, count: 0 };
-        } catch (e) {
-          console.error('syncYouTubePlaylistTracks error:', e);
-          return { success: false, count: 0 };
-        }
-      },
 
       addTrackToCustomPlaylist: (playlistId, videoId, videoTitle) => {
         if (videoTitle) {

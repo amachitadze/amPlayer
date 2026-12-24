@@ -185,10 +185,9 @@ export const Sidebar = ({
     toggleSidebarCollapsed,
     sleepTimerEndTime,
     setSleepTimer,
-    youtubeAuth,
     setYoutubeVideoId,
     setIsPlaying,
-  } = useStore(useShallow((s) => ({ playlists: s.playlists, localPlaylists: s.localPlaylists, youtubePlaylistId: s.youtubePlaylistId, localPlaylistId: s.localPlaylistId, setCurrentPlaylist: s.setCurrentPlaylist, removePlaylist: s.removePlaylist, removeLocalPlaylist: s.removeLocalPlaylist, renamePlaylist: s.renamePlaylist, renameLocalPlaylist: s.renameLocalPlaylist, setPlaylists: s.setPlaylists, setLocalPlaylists: s.setLocalPlaylists, appMode: s.appMode, setAppMode: s.setAppMode, isSidebarCollapsed: s.isSidebarCollapsed, toggleSidebarCollapsed: s.toggleSidebarCollapsed, sleepTimerEndTime: s.sleepTimerEndTime, setSleepTimer: s.setSleepTimer, youtubeAuth: s.youtubeAuth, setYoutubeVideoId: s.setYoutubeVideoId, setIsPlaying: s.setIsPlaying })));
+  } = useStore(useShallow((s) => ({ playlists: s.playlists, localPlaylists: s.localPlaylists, youtubePlaylistId: s.youtubePlaylistId, localPlaylistId: s.localPlaylistId, setCurrentPlaylist: s.setCurrentPlaylist, removePlaylist: s.removePlaylist, removeLocalPlaylist: s.removeLocalPlaylist, renamePlaylist: s.renamePlaylist, renameLocalPlaylist: s.renameLocalPlaylist, setPlaylists: s.setPlaylists, setLocalPlaylists: s.setLocalPlaylists, appMode: s.appMode, setAppMode: s.setAppMode, isSidebarCollapsed: s.isSidebarCollapsed, toggleSidebarCollapsed: s.toggleSidebarCollapsed, sleepTimerEndTime: s.sleepTimerEndTime, setSleepTimer: s.setSleepTimer, setYoutubeVideoId: s.setYoutubeVideoId, setIsPlaying: s.setIsPlaying })));
   const translations = useT();
 
   const isLocal = appMode === "local";
@@ -388,25 +387,6 @@ export const Sidebar = ({
               </span>
             )}
           </button>
-
-          {/* YouTube User Auth info if logged in */}
-          {youtubeAuth.isAuthenticated && !isSidebarCollapsed && (
-            <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] flex items-center justify-between">
-              <div className="flex items-center space-x-2.5 min-w-0">
-                {youtubeAuth.user?.avatar ? (
-                  <img src={youtubeAuth.user.avatar} className="w-6 h-6 rounded-full shrink-0 border border-[var(--border-color)]" alt="" />
-                ) : (
-                  <Youtube size={16} className="text-red-500 shrink-0" />
-                )}
-                <span className="text-xs font-bold text-[var(--text-main)] truncate block">
-                  {youtubeAuth.user?.name || "YouTube"}
-                </span>
-              </div>
-              <span className="text-[10px] text-emerald-500 font-bold px-1.5 py-0.5 bg-emerald-500/10 rounded-md shrink-0">
-                {translations.sidebar.connected}
-              </span>
-            </div>
-          )}
 
           <div className="space-y-1">
             {!isSidebarCollapsed && (

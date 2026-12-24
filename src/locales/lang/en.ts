@@ -349,7 +349,6 @@ export const en: DeepPartial<Translations> = {
     chooseAddHome: 'Choose "Add to Home Screen" or "Install App"',
   },
   sidebar: {
-    connected: 'Connected',
     localFolders: 'Local folders',
     collapseMenu: 'Collapse menu',
     expandMenu: 'Expand menu',

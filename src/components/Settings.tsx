@@ -44,10 +44,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
     playlists, setPlaylists, 
     autoPlayLast, setAutoPlayLast,
     setCurrentPlaylist, setCurrentVideoId,
-    youtubeAuth, setYouTubeAuth, logoutYouTube,
-    userRemotePlaylists, setUserRemotePlaylists,
-    googleClientId, setGoogleClientId
-  } = useStore(useShallow((s) => ({ language: s.language, setLanguage: s.setLanguage, theme: s.theme, setTheme: s.setTheme, playlists: s.playlists, setPlaylists: s.setPlaylists, autoPlayLast: s.autoPlayLast, setAutoPlayLast: s.setAutoPlayLast, setCurrentPlaylist: s.setCurrentPlaylist, setCurrentVideoId: s.setCurrentVideoId, youtubeAuth: s.youtubeAuth, setYouTubeAuth: s.setYouTubeAuth, logoutYouTube: s.logoutYouTube, userRemotePlaylists: s.userRemotePlaylists, setUserRemotePlaylists: s.setUserRemotePlaylists, googleClientId: s.googleClientId, setGoogleClientId: s.setGoogleClientId })));
+  } = useStore(useShallow((s) => ({ language: s.language, setLanguage: s.setLanguage, theme: s.theme, setTheme: s.setTheme, playlists: s.playlists, setPlaylists: s.setPlaylists, autoPlayLast: s.autoPlayLast, setAutoPlayLast: s.setAutoPlayLast, setCurrentPlaylist: s.setCurrentPlaylist, setCurrentVideoId: s.setCurrentVideoId, })));
   const { deferredPrompt, isInstalled } = useUIStore();
   const translations = useT();
   const native = isNativeApp();
