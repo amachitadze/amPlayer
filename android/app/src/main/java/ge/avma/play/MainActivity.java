@@ -3,13 +3,12 @@ package ge.avma.play;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.widget.EditText;
-import android.content.BroadcastReceiver;
-import android.content.IntentFilter;
-import android.widget.Toast;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -51,10 +50,9 @@ public class MainActivity extends Activity {
     private static final int REQ_TREE = 2;
     private volatile boolean pickFolderNext = false;
     private static final int REQ_NOTIFICATIONS = 2;
+    private static final int TEST_NOTIF_ID = 77;
     static final String EXTRA_ACTION = "avma_action";
-    private static final String APK_PREFIX = "https://github.com/amachitadze/amPlayer/";
     private static volatile String pendingAction = null;
-    private String pendingApkUrl = null;
 
     private static WeakReference<MainActivity> instance = new WeakReference<>(null);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -79,12 +77,6 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setupWebView(web);
-
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
-        }
 
         if (getIntent() != null && getIntent().hasExtra(EXTRA_ACTION)) pendingAction = getIntent().getStringExtra(EXTRA_ACTION);
         if (savedInstanceState != null) {
@@ -327,51 +319,87 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // მომხმარებელმა "უცნობი წყაროდან დაყენება" ჩართო და დაბრუნდა: გადმოწერა თავისით გრძელდება
-        if (pendingApkUrl != null && Build.VERSION.SDK_INT >= 26 && getPackageManager().canRequestPackageInstalls()) {
-            String u = pendingApkUrl;
-            pendingApkUrl = null;
-            startApkDownload(u);
+        emit("avma:resume"); // სისტემური პარამეტრებიდან დაბრუნება: სტატუსები თავიდან შემოწმდეს
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        emit("avma:resume");
+    }
+
+    /** ვებ გვერდზე მოვლენის გაგზავნა */
+    private void emit(final String event) {
+        MAIN.post(() -> {
+            if (web != null) web.evaluateJavascript("window.dispatchEvent(new Event('" + event + "'))", null);
+        });
+    }
+
+    // ── ნებართვები და შეტყობინებები ───────────────────────────────────────────
+    private boolean notificationsOn() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || !nm.areNotificationsEnabled()) return false;
+        NotificationChannel ch = nm.getNotificationChannel(PlaybackService.CHANNEL_ID);
+        return ch == null || ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
+    }
+
+    private boolean batteryUnrestricted() {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    private void open(Intent i) {
+        try {
+            startActivity(i);
+        } catch (Exception e) {
+            try { startActivity(appDetails()); } catch (Exception ignored) { }
         }
     }
 
-    private void startApkDownload(String url) {
-        if (url == null || !url.startsWith(APK_PREFIX)) return;
-        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-            pendingApkUrl = url;
-            Toast.makeText(this, R.string.apk_allow, Toast.LENGTH_LONG).show();
-            try {
-                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + getPackageName())));
-            } catch (Exception ignored) { }
-            return;
+    private Intent appDetails() {
+        return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+    }
+
+    /** ჯერ სისტემური ფანჯარა; თუ მომხმარებელმა უარი უკვე საბოლოოდ თქვა — პარამეტრები */
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            SharedPreferences p = getSharedPreferences("avma", Context.MODE_PRIVATE);
+            if (!p.getBoolean("notifAsked", false)
+                    || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+                p.edit().putBoolean("notifAsked", true).apply();
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
+                return;
+            }
         }
-        try {
-            final DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url))
-                    .setTitle("AvMa Play")
-                    .setMimeType("application/vnd.android.package-archive")
-                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "AvMa-Play-update.apk");
-            final long id = dm.enqueue(r);
-            Toast.makeText(this, R.string.apk_downloading, Toast.LENGTH_SHORT).show();
-            BroadcastReceiver rc = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context ctx, Intent intent) {
-                    if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return;
-                    try { unregisterReceiver(this); } catch (Exception ignored) { }
-                    Uri apk = dm.getUriForDownloadedFile(id);
-                    if (apk == null) return;
-                    Intent i = new Intent(Intent.ACTION_VIEW)
-                            .setDataAndType(apk, "application/vnd.android.package-archive")
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    try { startActivity(i); } catch (Exception ignored) { }
-                }
-            };
-            IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
-            if (Build.VERSION.SDK_INT >= 33) registerReceiver(rc, f, Context.RECEIVER_EXPORTED);
-            else registerReceiver(rc, f);
-        } catch (Exception ignored) { }
+        open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+
+    private void askBattery() {
+        if (batteryUnrestricted()) {
+            open(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        } else {
+            open(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName())));
+        }
+    }
+
+    /** სატესტო შეტყობინება იმავე არხით, რომელსაც დაკვრა იყენებს */
+    private boolean postTest() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || !notificationsOn()) return false;
+        nm.createNotificationChannel(new NotificationChannel(PlaybackService.CHANNEL_ID,
+                getString(R.string.channel_playback), NotificationManager.IMPORTANCE_LOW));
+        nm.notify(TEST_NOTIF_ID, new Notification.Builder(this, PlaybackService.CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_music)
+                .setContentTitle("AvMa Play")
+                .setContentText(getString(R.string.test_notification))
+                .setTimeoutAfter(60000)
+                .setAutoCancel(true)
+                .build());
+        return true;
     }
 
     @Override
@@ -424,7 +452,7 @@ public class MainActivity extends Activity {
         public void pickFolderNext() { pickFolderNext = true; }
 
         @JavascriptInterface
-        public int getVersion() { return 1; }
+        public int getVersion() { return 2; }
 
         @JavascriptInterface
         public int getVersionCode() {
@@ -442,12 +470,29 @@ public class MainActivity extends Activity {
             WidgetUpdater.update(MainActivity.this);
         }
 
-        /** განახლების APK-ს პირდაპირ გადმოწერა და ინსტალაციის დიალოგი */
+        /** ნებართვების მდგომარეობა (JSON) */
         @JavascriptInterface
-        public boolean installApk(final String url) {
-            MAIN.post(() -> startApkDownload(url));
-            return true;
+        public String getStatus() {
+            try {
+                return new org.json.JSONObject()
+                        .put("notifications", notificationsOn())
+                        .put("battery", batteryUnrestricted())
+                        .put("manufacturer", Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase())
+                        .toString();
+            } catch (Exception e) { return ""; }
         }
+
+        @JavascriptInterface
+        public void requestNotifications() { MAIN.post(MainActivity.this::askNotifications); }
+
+        @JavascriptInterface
+        public void requestBattery() { MAIN.post(MainActivity.this::askBattery); }
+
+        @JavascriptInterface
+        public void openAppSettings() { MAIN.post(() -> open(appDetails())); }
+
+        @JavascriptInterface
+        public boolean sendTestNotification() { return postTest(); }
 
         @JavascriptInterface
         public void updateMetadata(String title, String artist, String album, String artworkUrl) {
@@ -461,21 +506,6 @@ public class MainActivity extends Activity {
             NowPlaying.playing = playing;
             PlaybackService.refresh(MainActivity.this);
             WidgetUpdater.update(MainActivity.this);
-            if (playing) MAIN.post(MainActivity.this::askBatteryExemptionOnce);
         }
-    }
-
-    /** ერთხელ სთხოვს ბატარეის ოპტიმიზაციის გამორთვას, რომ სისტემამ ფონური დაკვრა არ შეწყვიტოს */
-    private void askBatteryExemptionOnce() {
-        try {
-            SharedPreferences p = getSharedPreferences("avma", Context.MODE_PRIVATE);
-            if (p.getBoolean("batteryAsked", false)) return;
-            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
-            p.edit().putBoolean("batteryAsked", true).apply();
-            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:" + getPackageName()));
-            startActivity(i);
-        } catch (Exception ignored) { }
     }
 }

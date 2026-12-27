@@ -36,6 +36,9 @@ jobs:
             echo "AVMA_KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
             echo "AVMA_KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
             echo "AVMA_KEY_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::KEYSTORE_BASE64 is missing - a release signed with a temporary key could not update installed apps"
+            exit 1
           else
             keytool -genkeypair -keystore "$RUNNER_TEMP/avma.keystore" -storepass android -keypass android \
               -alias avma -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AvMa Play"

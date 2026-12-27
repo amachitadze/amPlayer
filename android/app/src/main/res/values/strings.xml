@@ -11,6 +11,5 @@
     <string name="widget_medium_desc">ახლა უკრავს: ღილაკებით</string>
     <string name="widget_wide_desc">ვიწრო ზოლი</string>
     <string name="widget_open_app">ჯერ გახსენით AvMa Play</string>
-    <string name="apk_allow">ჩართეთ „ამ წყაროდან დაყენება“ და დაბრუნდით</string>
-    <string name="apk_downloading">განახლება იტვირთება…</string>
+    <string name="test_notification">სატესტო შეტყობინება</string>
 </resources>

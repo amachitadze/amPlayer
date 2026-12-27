@@ -4,6 +4,9 @@ import { Download,X,Smartphone,Globe } from 'lucide-react';
 import { useUIStore } from '../store/useUIStore';
 import { useT } from '../locales';
 import { isNativeApp } from '../lib/nativeBridge';
+import { isAndroid, isStandalone } from '../lib/platform';
+
+const LATER = 'avma_install_later';
 
 export const InstallPrompt = () => {
   const tr = useT();
@@ -22,14 +25,15 @@ export const InstallPrompt = () => {
 
   useEffect(() => {
     // Check if already installed
-    if (window.matchMedia('(display-mode: standalone)').matches) {
+    if (isStandalone()) {
       setIsInstalled(true);
     }
 
     const handler = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      setIsVisible(true);
+      // Android-ზე ერთი შეთავაზება საკმარისია (ApkBanner); უარი 7 დღით ახსოვს
+      if (!isAndroid() && !(Number(localStorage.getItem(LATER)) > Date.now())) setIsVisible(true);
     };
 
     window.addEventListener('beforeinstallprompt', handler);
@@ -114,7 +118,7 @@ export const InstallPrompt = () => {
           <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary-500/10 rounded-full blur-2xl group-hover:bg-primary-500/20 transition-colors" />
           
           <button 
-            onClick={() => setIsVisible(false)}
+            onClick={() => { localStorage.setItem(LATER, String(Date.now() + 7 * 864e5)); setIsVisible(false); }}
             className="absolute top-2 right-2 p-1 hover:bg-[var(--card-hover)] rounded-lg transition-colors text-[var(--text-muted)]"
           >
             <X size={16} />

@@ -15,7 +15,11 @@ interface AvmaNativeApi {
   updateMetadata(title: string, artist: string, album: string, artworkUrl: string): void;
   setPlaying(playing: boolean): void;
   setState?(mode: string, sleep: boolean): void;
-  installApk?(url: string): boolean;
+  getStatus?(): string;
+  requestNotifications?(): void;
+  requestBattery?(): void;
+  openAppSettings?(): void;
+  sendTestNotification?(): boolean;
   pickFolderNext?(): void;
   version?: number;
   getVersionCode?(): number;
@@ -55,6 +59,7 @@ export function nativeUpdateMetadata(title: string, artist: string, album: strin
 export function nativeSetPlaying(playing: boolean) {
   try {
     window.AvmaNative?.setPlaying(playing);
+    if (playing && window.AvmaNative) window.dispatchEvent(new Event('avma:playing'));
   } catch { /* იგივე */ }
 }
 
@@ -71,10 +76,19 @@ export function nativeSetState(mode: string, sleep: boolean) {
   try { window.AvmaNative?.setState?.(mode, sleep); } catch { /* იგნორირება */ }
 }
 
-/** განახლების პირდაპირ გადმოწერა და ინსტალაცია. false: ძველი APK/ვები — გამოიყენეთ ბმული */
-export function nativeInstallApk(url: string): boolean {
-  try { return !!window.AvmaNative?.installApk?.(url); } catch { return false; }
+export interface NativeStatus { notifications: boolean; battery: boolean; manufacturer: string }
+
+/** null — ვები ან ძველი APK (სტატუსის შემოწმება არ შეუძლია) */
+export function getNativeStatus(): NativeStatus | null {
+  try {
+    const raw = window.AvmaNative?.getStatus?.();
+    return raw ? (JSON.parse(raw) as NativeStatus) : null;
+  } catch { return null; }
 }
+export const requestNotifications = () => window.AvmaNative?.requestNotifications?.();
+export const requestBattery = () => window.AvmaNative?.requestBattery?.();
+export const openAppSettings = () => window.AvmaNative?.openAppSettings?.();
+export const sendTestNotification = (): boolean => !!window.AvmaNative?.sendTestNotification?.();
 
 /** APK-ში: შემდეგი ფაილის არჩევა იყოს საქაღალდის არჩევა (ქვესაქაღალდეებიანად) */
 export function nativePickFolderNext(): void {

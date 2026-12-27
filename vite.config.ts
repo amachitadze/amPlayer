@@ -1,11 +1,21 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
+import { CHANGELOG } from './src/data/changelog';
+
+/** /version.json — ღია აპი ამით იგებს, რომ საიტი განახლდა */
+const versionFile = (): Plugin => ({
+  name: 'avma-version',
+  generateBundle() {
+    const { version, ka, en } = CHANGELOG[0];
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version, notes: { ka, en } }) });
+  },
+});
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), versionFile()],
     build: {
       rollupOptions: {
         output: {

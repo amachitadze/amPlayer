@@ -1,1 +1,20 @@
-{"versionCode":19,"versionName":"1.6.10","url":"https://github.com/amachitadze/amPlayer/releases/latest"}
+{
+ "versionCode": 20,
+ "versionName": "1.7.0",
+ "minVersionCode": 0,
+ "url": "https://github.com/amachitadze/amPlayer/releases/latest",
+ "notes": {
+  "ka": [
+   "აპი აჩვენებს ნებართვების მდგომარეობას და აქვს სატესტო შეტყობინება",
+   "ნებართვას გთხოვთ მხოლოდ მაშინ, როცა დაკვრისთვის საჭიროა",
+   "ახალი ვერსიისას ჩანს, რა შეიცვალა; პარამეტრებში შეგიძლიათ შეამოწმოთ",
+   "APK ახლდება ბრაუზერით და მხოლოდ მაშინ, როცა Android-ის ნაწილი იცვლება"
+  ],
+  "en": [
+   "The app shows permission status and can send a test notification",
+   "Permissions are asked only when playback needs them",
+   "New versions show what changed; you can check in Settings",
+   "The APK updates through the browser, only when its Android part changes"
+  ]
+ }
+}

@@ -29,7 +29,7 @@ import java.net.URL;
  * ღილაკები ბრძანებას გვერდს უგზავნის (MainActivity.dispatch).
  */
 public class PlaybackService extends Service {
-    private static final String CHANNEL_ID = "playback";
+    static final String CHANNEL_ID = "playback";
     private static final int NOTIF_ID = 1;
     private static final String ACTION_REFRESH = "ge.avma.play.REFRESH";
     private static final String ACTION_PREV = "ge.avma.play.PREV";

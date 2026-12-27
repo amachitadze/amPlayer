@@ -13,7 +13,11 @@ import { buildBackup, applyBackup } from '../lib/backup';
 import { STORAGE_KEY } from '../config';
 import { VinylCustomizerModal } from './VinylCustomizerModal';
 import { useT,fmt,LANGUAGES,LANGUAGE_CODES } from '../locales';
-import { isNativeApp,getNativeVersionCode,nativeInstallApk } from '../lib/nativeBridge';
+import { isNativeApp,getNativeVersionCode } from '../lib/nativeBridge';
+import { APK_URL, applyUpdate, checkUpdate, type Update } from '../lib/update';
+import { isIOS } from '../lib/platform';
+import { CURRENT_VERSION } from '../data/changelog';
+import { DeviceStatus } from './DeviceStatus';
 
 const Group = ({ children }: { children: React.ReactNode }) => (
   <div className="rounded-xl bg-[var(--bg-main)] divide-y divide-[var(--border-color)] overflow-hidden">{children}</div>
@@ -60,6 +64,10 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
   const braveUrl = isAndroid
     ? 'intent://music.avma.ge/#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url=' + encodeURIComponent('https://brave.com/download/') + ';end'
     : 'https://brave.com/download/';
+
+  const [check, setCheck] = useState<'idle' | 'busy' | Update | null | undefined>('idle');
+  const runCheck = async () => { setCheck('busy'); setCheck(await checkUpdate()); };
+  const found = check && typeof check === 'object' ? check : null;
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
@@ -125,19 +133,34 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                   ) : deferredPrompt ? (
                     <Row icon={<Smartphone size={19} />} label={translations.settings.installApp} hint={translations.settings.installAppHint} onClick={handleInstallClick} right={<ChevronRight size={18} className="text-[var(--text-muted)]" />} />
                   ) : (
-                    <Row icon={<Smartphone size={19} />} label={translations.settings.installApp} hint={translations.settings.addToHomeHint} />
+                    <Row icon={<Smartphone size={19} />} label={translations.settings.installApp} hint={isIOS() ? translations.settings.iosHint : translations.settings.addToHomeHint} />
                   ))}
-                  {apk && (native && !apkNewer ? (
+                  {apk && (native || isAndroid) && (native && !apkNewer ? (
                     <Row icon={<Check size={19} />} label={'APK ' + apk.versionName} hint={translations.settings.apkUpToDate} />
                   ) : (
                     <Row
                       icon={<Package size={19} />}
                       label={native ? translations.settings.apkUpdate : translations.settings.apkInstall}
                       hint={native ? fmt(translations.settings.apkNew, { v: apk.versionName }) : translations.settings.apkHint}
-                      onClick={() => { if (!nativeInstallApk('https://github.com/amachitadze/amPlayer/releases/latest/download/app-release.apk')) window.location.href = 'https://github.com/amachitadze/amPlayer/releases/latest/download/app-release.apk'; }}
+                      onClick={() => { window.location.href = APK_URL; }}
                       right={<Download size={18} className="text-[var(--text-muted)]" />}
                     />
                   ))}
+                </Group>
+
+                {native && <DeviceStatus />}
+
+                <Group>
+                  <Row
+                    icon={<Download size={19} />}
+                    label={fmt(translations.update.version, { v0: CURRENT_VERSION })}
+                    hint={check === 'busy' ? translations.update.checking
+                      : check === null ? translations.update.upToDate
+                      : check === undefined ? translations.update.checkFailed
+                      : found ? translations.update.available + ': ' + (found.kind === 'apk' ? 'APK ' : '') + found.version
+                      : translations.update.check}
+                    onClick={() => (found ? applyUpdate(found) : runCheck())}
+                  />
                 </Group>
 
                 <Group>
@@ -183,7 +206,7 @@ export const Settings = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => 
                   <ChevronLeft size={18} />{translations.settings.back}
                 </button>
                 <Group>
-                  <Row icon={<ShieldCheck size={19} />} label="avma play" hint={translations.settings.version + ' 3.0.0'} />
+                  <Row icon={<ShieldCheck size={19} />} label="avma play" hint={translations.settings.version + ' ' + CURRENT_VERSION} />
                   <Row icon={<ExternalLink size={19} />} label={translations.settings.author} right={<a href="https://avma.vercel.app/" target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-[var(--text-main)]">avma</a>} />
                 </Group>
                 <p className="px-1 text-xs leading-relaxed text-[var(--text-muted)]">

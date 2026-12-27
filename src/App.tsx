@@ -8,6 +8,7 @@ import { AddPlaylistModal } from './components/AddPlaylistModal';
 import { Settings } from './components/Settings';
 import { InstallPrompt } from './components/InstallPrompt';
 import { ApkBanner } from './components/ApkBanner';
+import { PermissionHint } from './components/PermissionHint';
 import { NativeSync } from './components/NativeSync';
 import { LandingPage } from './components/LandingPage';
 import { useStore } from './store/useStore';
@@ -123,6 +124,7 @@ export default function App() {
       <MenuButton onOpenMenu={() => setIsMenuOpen(true)} />
       <Settings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       <ApkBanner /><WhatsNew />
+      <PermissionHint />
       <NativeSync />
     </>
   );

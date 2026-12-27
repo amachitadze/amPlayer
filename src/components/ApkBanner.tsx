@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Download, Smartphone, X } from 'lucide-react';
 import { isNativeApp } from '../lib/nativeBridge';
+import { isAndroid, isStandalone } from '../lib/platform';
+import { APK_URL } from '../lib/update';
 import { useT } from '../locales';
 
 const KEY = 'avma_apk_banner_until';
-const APK_URL = 'https://github.com/amachitadze/amPlayer/releases/latest/download/app-release.apk';
 
 /** ვებ ვერსიაში (Android): შეთავაზება APK-ის დაყენებაზე. დახურვა — 7 დღით. */
 export function ApkBanner() {
@@ -12,7 +13,7 @@ export function ApkBanner() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (isNativeApp() || !/Android/i.test(navigator.userAgent)) return;
+    if (isNativeApp() || !isAndroid() || isStandalone()) return;
     if (Number(localStorage.getItem(KEY)) > Date.now()) return;
     const t = setTimeout(() => setShow(true), 2500);
     return () => clearTimeout(t);

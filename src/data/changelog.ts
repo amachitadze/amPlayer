@@ -7,6 +7,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.7.0',
+    ka: ["აპი აჩვენებს ნებართვების მდგომარეობას და აქვს სატესტო შეტყობინება","ნებართვას გთხოვთ მხოლოდ მაშინ, როცა დაკვრისთვის საჭიროა","ახალი ვერსიისას ჩანს, რა შეიცვალა; პარამეტრებში შეგიძლიათ შეამოწმოთ","APK ახლდება ბრაუზერით და მხოლოდ მაშინ, როცა Android-ის ნაწილი იცვლება"],
+    en: ["The app shows permission status and can send a test notification","Permissions are asked only when playback needs them","New versions show what changed; you can check in Settings","The APK updates through the browser, only when its Android part changes"],
+  },
+  {
     version: '1.6.10',
     ka: [
       'რადიოზე სიხშირე აღარ მეორდება',

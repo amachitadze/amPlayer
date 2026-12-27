@@ -21,6 +21,8 @@ self.addEventListener('fetch', (e) => {
   // მხოლოდ საკუთარი დომენი; API და მედია არ იქეშება
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || req.headers.has('range')) return;
+  // ვერსიის ფაილები ყოველთვის ქსელიდან (ქეშში არ გროვდება)
+  if (url.pathname === '/version.json' || url.pathname === '/android-update.json') return;
 
   // ნავიგაცია: ჯერ ქსელი, ოფლაინში — ქეშირებული index
   if (req.mode === 'navigate') {
